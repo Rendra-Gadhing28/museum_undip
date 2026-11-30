@@ -1,22 +1,12 @@
-export { GalleryScene } from './GalleryScene'
-export { GalleryEnvironment } from './GalleryEnvironment'
-export { GalleryLighting } from './GalleryLighting'
-export { CeilingRoof } from './CeilingRoof'
-export { Chandelier } from './Chandelier'
-export { RedCarpet } from './RedCarpet'
-export { FoundersWing } from './FoundersWing'
-export { HistoryArchivesWing } from './HistoryArchivesWing'
-export { MiniatureMap } from './MiniatureMap'
-export { CeremonialPodium } from './CeremonialPodium'
-export { DiponegoroStatue } from './DiponegoroStatue'
-export { GarudaPancasila } from './GarudaPancasila'
-export { Bookshelf, GlassTable, Armchair, VisitorLounge } from './MuseumFurniture'
-export { DirectoryBoard } from './DirectoryBoard'
-export { WayfindingPrompt } from './WayfindingPrompt'
-export { FirstPersonControls } from './FirstPersonControls'
-export { MobileControls } from './MobileControls'
-export { DesktopHints } from './DesktopHints'
-export { ExhibitInformationPanel } from './ExhibitInformationPanel'
-export { UNDIP_FOUNDERS, HISTORY_EXHIBITS } from './data/exhibits'
-export * from './types'
-export * from './layout'
+/**
+ * Museum Virtual Undip — Master Zone Registry
+ * Titik masuk utama modular untuk seluruh zona pameran museum virtual.
+ */
+export { MasterMuseum, ZONES_DATA } from './MasterMuseum'
+export { ZoneTransitionLoader } from './shared/ZoneTransitionLoader'
+export { useZoneTransition } from './shared/useZoneTransition'
+export type {
+  ZoneDisplayInfo,
+  ZoneTransitionPhase,
+  ZoneTransitionLoaderProps,
+} from './shared/ZoneTransitionLoader'

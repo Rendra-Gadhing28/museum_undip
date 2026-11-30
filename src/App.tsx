@@ -1,13 +1,12 @@
-import { GalleryScene } from './gallery'
+import { MasterMuseum } from './gallery'
 
 /**
- * Museum Virtual Undip — application shell.
- * The interactive 3D portrait gallery corridor is implemented as a
- * self-contained feature under `src/gallery/` so it can later be embedded
- * in a larger virtual museum (2D map + multiple exhibition locations).
+ * Museum Virtual Undip — Scalable Multi-Zone Architecture.
+ * Incorporates 5 zones partitioned by historical gallery walls,
+ * smart memory caching, and a scalable left sidebar selector.
  */
 function App() {
-  return <GalleryScene />
+  return <MasterMuseum />
 }
 
 export default App
