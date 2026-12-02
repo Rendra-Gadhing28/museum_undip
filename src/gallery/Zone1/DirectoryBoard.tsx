@@ -121,8 +121,8 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // LEFT WALL DOORS (SISI KIRI - LANTAI 1)
   const leftDoors = [
-    { num: 'PINTU 02', title: 'Sejarah & Pidato', sub: 'Perjalanan & Dies Natalis', y: mapY + 140 },
-    { num: 'PINTU 01', title: 'Perintis & Pendiri', sub: 'Pancamitra 1956', y: mapY + 300 },
+    { num: 'PINTU 02', title: 'Patriotisme Diponegoro', sub: 'Penegerian 1960–1961', y: mapY + 140 },
+    { num: 'PINTU 01', title: 'Undip For All', sub: 'The Founders 1956', y: mapY + 300 },
   ]
   leftDoors.forEach((d) => {
     ctx.fillStyle = '#182638'
@@ -143,9 +143,9 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // RIGHT WALL DOORS (SISI KANAN - LANTAI 1 & MEZZANINE)
   const rightDoors = [
-    { num: 'PINTU 05 (Lt. 2)', title: 'Koleksi Khusus', sub: 'Mahakarya & Arsip Rektor', y: mapY + 30 },
-    { num: 'PINTU 04', title: 'Kampus & Fisik', sub: 'Pleburan – Tembalang', y: mapY + 160 },
-    { num: 'PINTU 03', title: 'Rektorat & Pimpinan', sub: '13 Era Kepemimpinan', y: mapY + 300 },
+    { num: 'PINTU 05 (Lt. 2)', title: 'Makin Jaya', sub: 'Milestone & Prestasi', y: mapY + 30 },
+    { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
+    { num: 'PINTU 03', title: 'Dharma Rektorat', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
   ]
   rightDoors.forEach((d) => {
     ctx.fillStyle = '#182638'
@@ -171,11 +171,11 @@ function createDirectoryTexture(): THREE.CanvasTexture {
   ctx.fillText('Daftar Ruangan Galeri Pameran:', 100, 835)
 
   const directoryList = [
-    { tag: '01', name: 'Ruang Perintis & Pendiri Undip', loc: 'Dinding Kiri • Depan', desc: 'Arsip pendirian oleh Yayasan Universitas Semarang 1956.' },
-    { tag: '02', name: 'Ruang Sejarah Perjalanan & Pidato', loc: 'Dinding Kiri • Belakang', desc: 'Peresmian universitas & pidato kebangsaan Presiden Sukarno.' },
-    { tag: '03', name: 'Ruang Rektorat & Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Potret & rekam jejak pengabdian 13 Rektor Universitas Diponegoro.' },
-    { tag: '04', name: 'Ruang Kampus & Infrastruktur', loc: 'Dinding Kanan • Belakang', desc: 'Evolusi kampus Pleburan hingga masterplan kampus Tembalang.' },
-    { tag: '05', name: 'Ruang Koleksi Khusus & Mahakarya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Cetak biru Muladi Dome, karya inovasi, dan artefak bersejarah.' },
+    { tag: '01', name: 'Ruang Prakarsa — Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Prasasti The Founders (8 Pendiri) & Akta Yayasan 1956.' },
+    { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Penegerian Universitas Diponegoro.' },
+    { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Estafet Tri Dharma Rektorat Undip beserta masa jabatan.' },
+    { tag: '04', name: 'Ruang Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
+    { tag: '05', name: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Milestone, Muladi Dome, & Prestasi Nasional hingga Dunia.' },
   ]
 
   directoryList.forEach((item, idx) => {

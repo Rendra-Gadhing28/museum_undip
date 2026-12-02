@@ -348,14 +348,11 @@ function MonumentalRecessedPortal({
         </Text>
       </group>
 
-      {/* 4. Pedestal Marmer & Patung Pangeran Diponegoro */}
+      {/* 4. Patung Pangeran Diponegoro langsung di atas lantai tanpa blok tambahan */}
       <group position={[0, 0, 1.2]}>
-        <mesh position={[0, 0.45, 0]} material={mats.marblePedestal} geometry={geoms.pedestalBase} />
-        <mesh position={[0, 0.92, 0]} material={mats.goldTrim} geometry={geoms.pedestalTrim} />
-
         {/* Patung Monumental Diponegoro */}
         <DiponegoroStatue
-          position={[0, 0.94, 0]}
+          position={[0, 0, 0]}
           rotationY={0}
           scale={0.95}
           isSelected={selectedHistoryId === 'artwork-diponegoro-center'}
@@ -365,20 +362,6 @@ function MonumentalRecessedPortal({
           }}
           onHover={onHover}
         />
-
-        {/* Plakat Emas Inskripsi Pidato Soekarno */}
-        <group position={[0, 0.45, 0.72]}>
-          <mesh material={mats.plaqueBrass} geometry={geoms.plaque} />
-          <Text position={[0, 0.17, 0.02]} fontSize={0.058} color={C.deepNavy} anchorX="center" anchorY="middle">
-            "KOBARKAN API PERJUANGAN DIPONEGORO"
-          </Text>
-          <Text position={[0, 0.01, 0.02]} fontSize={0.040} color="#1f180d" maxWidth={1.25} textAlign="center" anchorX="center" anchorY="middle">
-            "Universitas Diponegoro harus menjadi universitas pejuang kemerdekaan dan benteng ilmu pengetahuan."
-          </Text>
-          <Text position={[0, -0.17, 0.02]} fontSize={0.036} color="#2b2011" anchorX="center" anchorY="middle">
-            — Ir. Soekarno, Dies Natalis III Undip, 9 Januari 1960
-          </Text>
-        </group>
       </group>
 
       {/* 5. Pencahayaan Sorot Monumental Sentral Patung Diponegoro */}

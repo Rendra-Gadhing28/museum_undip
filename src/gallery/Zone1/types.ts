@@ -54,6 +54,7 @@ export interface CeremonialPodiumProps {
   isSelected: boolean
   isHovered: boolean
   isMobile?: boolean
+  showBoardVideo?: boolean
   onSelect: () => void
   onHover: (id: string | null) => void
   onSelectPrasasti?: () => void
@@ -72,6 +73,7 @@ export interface ThirdPersonControlsProps {
   resetSignal: number
   targetPosition?: [number, number, number] | null
   spawnPosition?: [number, number, number]
+  spawnYaw?: number
   bounds?: { minX: number; maxX: number; minZ: number; maxZ: number }
   moveInputRef: RefObject<{ forward: number; strafe: number }>
   hoveredRef: RefObject<string | null>
@@ -82,6 +84,7 @@ export interface ThirdPersonControlsProps {
   isSubRoom?: boolean
   focusTarget?: FrameCameraFocusTarget | null
   onFocusArrived?: () => void
+  avatarId?: 'male' | 'female'
 }
 
 export type FirstPersonControlsProps = ThirdPersonControlsProps

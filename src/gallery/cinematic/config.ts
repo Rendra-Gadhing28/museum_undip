@@ -58,9 +58,9 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'prologue',
     chapterNumber: null,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Aula Utama — Base Zone 1',
+    title: 'Atrium Diponegoro',
     description:
-      'Pusat orientasi Zona 1 (The Origin of Undip). Atrium megah 2 lantai yang menghubungkan lima galeri arsip sejarah pendirian hingga transformasi fisik kampus.',
+      'Gerbang sejarah Universitas Diponegoro — Bermartabat dan Bermanfaat.',
     telemetryLabel: 'BASE ZONE 1 • GRAND ATRIUM',
     duration: 5.5,
     cameraPoints: [
@@ -83,19 +83,21 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room1',
     chapterNumber: 1,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang 01 — Arsip Pendiri & Yayasan',
+    title: 'Ruang Prakarsa — Undip For All',
     description:
-      'Memuat Akta Notaris Yayasan Universitas Semarang 1956, Statuta 1957, foto kampus awal, dan biografi lima tokoh Pancamitra pendiri Undip.',
+      'Prasasti 8 Tokoh Pendiri dan cita-cita pendidikan tinggi untuk seluruh bangsa.',
     telemetryLabel: 'PINTU 01 • ERA PRAKARSA (1956)',
     duration: 4.8,
     cameraPoints: [
       [0, 2.5, 9.0],
-      [-7.5, 2.6, 6.8],
+      [-5.2, 2.6, 7.6],
+      [-10.2, 2.65, 5.6],
       [-13.8, 2.7, 4.0],
     ],
     lookAtPoints: [
-      [-8.0, 3.4, 5.5],
-      [LEFT_DOOR_X, 4.2, 4.0],
+      [0, 2.4, -2.0],
+      [-6.5, 3.0, 2.0],
+      [LEFT_DOOR_X, 3.9, 3.6],
       [LEFT_DOOR_X, 4.2, 4.0],
     ],
     fov: 55,
@@ -106,9 +108,9 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room2',
     chapterNumber: 2,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang 02 — Penegerian & Pidato Soekarno',
+    title: 'Ruang Patriotisme Diponegoro',
     description:
-      'Menyajikan Keputusan Presiden tentang penegerian Undip, Lembaran Negara, dokumentasi pidato Presiden Soekarno, dan karya sejarah Diponegoro.',
+      'Nilai jujur, berani, adil serta tonggak penegerian Universitas Diponegoro.',
     telemetryLabel: 'PINTU 02 • PENEGERIAN (1960)',
     duration: 4.8,
     cameraPoints: [
@@ -129,21 +131,21 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room3',
     chapterNumber: 3,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang 03 — Galeri Rektorat & Pimpinan',
+    title: 'Ruang Dharma Kepemimpinan',
     description:
-      'Menghimpun potret resmi dan rekam jejak pengabdian 13 rektor Universitas Diponegoro dari masa perintisan hingga kepemimpinan masa kini.',
+      'Estafet pengabdian para Rektor menjaga marwah Tri Dharma Perguruan Tinggi.',
     telemetryLabel: 'PINTU 03 • KEPEMIMPINAN REKTORAT',
     duration: 5.4,
     cameraPoints: [
       [-13.8, 2.7, -4.0],
-      [-5.5, 2.7, 0.4],
-      [5.5, 2.7, 0.5],
+      [-6.5, 2.7, -1.0],
+      [4.5, 2.7, 0.8],
       [13.8, 2.7, 4.0],
     ],
     lookAtPoints: [
-      [-4.0, 3.2, 0],
-      [4.0, 3.2, 0.5],
-      [RIGHT_DOOR_X, 4.2, 3.0],
+      [LEFT_DOOR_X, 4.2, -4.0],
+      [-4.0, 3.4, -1.0],
+      [5.5, 3.6, 1.5],
       [RIGHT_DOOR_X, 4.2, 4.0],
     ],
     fov: 55,
@@ -154,9 +156,9 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room4',
     chapterNumber: 4,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang 04 — Transformasi Kampus Fisik',
+    title: 'Ruang Widya Puraya',
     description:
-      'Merekam peralihan kampus Pleburan ke kawasan terpadu Tembalang (ADB/OECF), Gedung Widya Puraya, Rumah Sakit RSND, dan Waduk Edukasi.',
+      'Maket ikonik dan transformasi kawasan kampus dari Pleburan hingga Tembalang.',
     telemetryLabel: 'PINTU 04 • PLEBURAN–TEMBALANG',
     duration: 4.8,
     cameraPoints: [
@@ -177,9 +179,9 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room5',
     chapterNumber: 5,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang 05 — Koleksi Khusus & Mahakarya',
+    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
     description:
-      'Terletak di balkon Mezzanine Lantai 2. Menampilkan cetak biru ikonik Muladi Dome, mahakarya Dies Natalis, serta memorabilia emas universitas.',
+      'Milestone institusi, Muladi Dome, dan prestasi Undip tingkat nasional hingga dunia.',
     telemetryLabel: 'PINTU 05 • BALKON MEZZANINE LANTAI 2',
     duration: 5.6,
     cameraPoints: [
@@ -204,7 +206,7 @@ export const CHAPTERS: ChapterConfig[] = [
     totalTechChapters: TOTAL_TECH_CHAPTERS,
     title: 'Selamat Menjelajah',
     description:
-      'Gunakan tangga kembar marmer untuk menuju balkon lantai 2 atau masuki galeri pameran di lantai dasar.',
+      'Masuki ruang pameran di lantai dasar atau naik ke balkon Mezzanine lantai 2.',
     telemetryLabel: 'SIAP MENJELAJAH • ATRIUM UTAMA',
     duration: 5.2,
     cameraPoints: [

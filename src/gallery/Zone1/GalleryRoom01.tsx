@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import type { Founder, HistoryExhibit } from './data/exhibits'
-import { FounderCard } from './FoundersWing'
+import { TheFoundersPrasasti } from './TheFoundersPrasasti'
 import { SalonItem } from './HistoryArchivesWing'
 import { PortalDoor } from './PortalDoor'
 import { assetCache } from './cache'
@@ -237,10 +237,10 @@ function HistoricalTimelineWall({
 
 /**
  * Founders Wall di Dinding Kanan (Right Wall)
- * Menampilkan dokumentasi dan potret Pancamitra Pendiri Utama Undip 1956.
+ * Menampilkan Prasasti Monumental "THE FOUNDERS OF DIPONEGORO UNIVERSITY" (8 Tokoh Pendiri 1956)
+ * berlatar Black-Coral dengan 8 kepingan medali emas interaktif.
  */
 function FoundersGalleryWall({
-  length,
   halfWidth,
   founders,
   selectedFounderId,
@@ -258,43 +258,19 @@ function FoundersGalleryWall({
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
 }) {
-  const wallX = halfWidth - 0.12
+  const wallX = halfWidth - 0.18
 
   return (
-    <group>
-      {/* Header Sayap Pendiri */}
-      <group position={[wallX, 4.3, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[length - 3, 0.6, 0.06]} />
-          <meshStandardMaterial color={C.navy} />
-        </mesh>
-        <Text position={[0, 0, 0.04]} fontSize={0.28} color={C.gold} anchorX="center" anchorY="middle">
-          PANCAMITRA PERINTIS &amp; TOKOH PENDIRI UTAMA UNDIP (1956)
-        </Text>
-      </group>
-
-      {/* Potret Tokoh Pendiri Berbingkai Kayu Walnut & Emas */}
-      {founders.map((founder, idx) => {
-        const spacing = (length - 4.4) / Math.max(1, founders.length - 1)
-        const itemZ = -length / 2 + 2.2 + idx * spacing
-        return (
-          <group key={founder.id}>
-            <FounderCard
-              founder={founder}
-              index={idx}
-              position={[wallX - 0.04, 2.5, itemZ]}
-              rotationY={-Math.PI / 2}
-              isMainFounder={true}
-              isSelected={selectedFounderId === founder.id}
-              isHovered={hoveredId === founder.id}
-              isMobile={isMobile}
-              onSelect={onSelectFounder}
-              onHover={onHover}
-            />
-          </group>
-        )
-      })}
-    </group>
+    <TheFoundersPrasasti
+      founders={founders}
+      position={[wallX, 0, 0]}
+      rotationY={-Math.PI / 2}
+      selectedFounderId={selectedFounderId}
+      hoveredId={hoveredId}
+      isMobile={isMobile}
+      onSelectFounder={onSelectFounder}
+      onHover={onHover}
+    />
   )
 }
 
@@ -322,10 +298,10 @@ export function GalleryRoom01({
   onHover,
   onExitRoom,
 }: GalleryRoom01Props) {
-  // Dimensi terkalibrasi proporsional (14m x 18m x 5.4m)
+  // Dimensi terkalibrasi proporsional (14m x 18m x 7.2m — plafon lebih tinggi untuk Prasasti The Founders)
   const roomW = 14.0
   const roomL = 18.0
-  const roomH = 5.4
+  const roomH = 7.2
   const halfW = roomW / 2
   const zFront = roomL / 2
   const zBack = -roomL / 2

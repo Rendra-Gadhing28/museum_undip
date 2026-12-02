@@ -100,6 +100,7 @@ export function CinematicIntro({
     const { timing } = rail.applyToCamera(
       persp,
       elapsedRef.current,
+      dt,
       reducedMotionRef.current,
       baseFov,
     )

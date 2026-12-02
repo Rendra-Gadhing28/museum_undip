@@ -222,7 +222,7 @@ function PanoramicPhotoRibbon({
           outlineWidth={0.004}
           outlineColor="#ffffff"
         >
-          LINIMASA HISTORIS &amp; REKAM PERJALANAN INSTITUSI UNIVERSITAS DIPONEGORO
+          MILESTONE HISTORIS &amp; REKAM PERJALANAN INSTITUSI UNIVERSITAS DIPONEGORO
         </Text>
       </group>
 
@@ -418,34 +418,35 @@ function IlluminatedArtifactNiches({
         </group>
       ))}
 
-      {/* 3. Layar Digital Lebar: Transformasi PTN-BH & Capaian Kelas Dunia */}
+      {/* 3. Layar Digital Lebar: Pencapaian Prestasi Undip Tingkat Nasional & Dunia */}
       <group position={[2.5, 2.6, 0.1]}>
         <mesh material={mats.screenSurface} geometry={geos.screenBox} />
         <mesh position={[0, 1.42, 0.04]} material={mats.goldTrim} geometry={geos.screenTrim} />
         <mesh position={[0, -1.42, 0.04]} material={mats.goldTrim} geometry={geos.screenTrim} />
 
-        {/* Teks Informasi Capaian PTN-BH */}
-        <group position={[0, 0.88, 0.08]}>
+        {/* Teks Informasi Pencapaian Prestasi Nasional & Dunia */}
+        <group position={[0, 0.94, 0.08]}>
           <Text
-            fontSize={isMobile ? 0.14 : 0.18}
+            fontSize={isMobile ? 0.135 : 0.175}
             color={C.brightGold}
             anchorX="center"
             anchorY="middle"
             maxWidth={isMobile ? 5.8 : 6.4}
             textAlign="center"
           >
-            TRANSFORMASI MENUJU PTN-BH &amp; REPUTASI GLOBAL (2015–SEKARANG)
+            PENCAPAIAN PRESTASI UNDIP TINGKAT NASIONAL &amp; DUNIA
           </Text>
           <Text
-            position={[0, isMobile ? -0.32 : -0.28, 0]}
-            fontSize={isMobile ? 0.095 : 0.12}
+            position={[0, isMobile ? -0.34 : -0.3, 0]}
+            fontSize={isMobile ? 0.085 : 0.105}
             color={C.ivory}
             anchorX="center"
             anchorY="middle"
             maxWidth={isMobile ? 5.8 : 6.4}
             textAlign="center"
           >
-            Otonomi Akademik Penuh • Akreditasi Internasional • Keunggulan Riset Kelautan
+            Dunia: QS World University Rankings • UI GreenMetric • THE Impact Rankings{'\n'}
+            Nasional: PTN-BH • Akreditasi Unggul BAN-PT • Badan Publik Informatif &amp; Riset Unggulan
           </Text>
         </group>
 

@@ -1,6 +1,18 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { ZoneTransitionLoader, type ZoneDisplayInfo } from './shared/ZoneTransitionLoader'
 import { useZoneTransition } from './shared/useZoneTransition'
+import { CharacterSelectScreen } from './shared/CharacterSelectScreen'
+import { AccessibilityTTSBar } from './shared/AccessibilityTTSBar'
+import { WebGLErrorBoundary } from './shared/WebGLErrorBoundary'
+import { MuseumInteractivePreloader } from './cinematic/MuseumInteractivePreloader'
+import type { AvatarGender } from './shared/RobloxAvatar'
+import { museumAudio } from './audio'
+import {
+  SESSION_IDLE_TIMEOUT_MS,
+  clearPreloaderSession,
+  hasValidPreloaderSession,
+  touchPreloaderSession,
+} from './shared/sessionTimeout'
 import './Zone1/gallery.css'
 
 // Dynamic code-splitting for each 3D zone (Zona 1, Zona 2, Zona 3)
@@ -19,7 +31,83 @@ export const ZONES_DATA: ZoneDisplayInfo[] = [
  * Menggunakan sistem transisi loading antar-zona yang mulus & elegan.
  */
 export function MasterMuseum() {
+  const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender | null>(null)
+  const [hasEnteredMuseum, setHasEnteredMuseum] = useState(false)
+  const [isZone1CanvasReady, setIsZone1CanvasReady] = useState(false)
   const [isIntroActive, setIsIntroActive] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  )
+  const lastTouchWriteRef = useRef(0)
+
+  const handleZone1CanvasReady = useCallback(() => {
+    setIsZone1CanvasReady(true)
+  }, [])
+
+  const handlePreloaderLoaded = useCallback(() => {
+    touchPreloaderSession()
+    setHasEnteredMuseum(true)
+  }, [])
+
+  // Preload Zone1 chunk in background while user is on character select
+  useEffect(() => {
+    void import('./Zone1/Zone1')
+  }, [])
+
+  useEffect(() => {
+    let prevDesktop = window.innerWidth >= 768
+    const handleResize = () => {
+      const nextDesktop = window.innerWidth >= 768
+      if (nextDesktop !== prevDesktop) {
+        prevDesktop = nextDesktop
+        setIsSidebarOpen(nextDesktop)
+      }
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Jika tidak ada aktivitas selama 30 menit, reset sesi dan kembalikan ke layar awal
+  useEffect(() => {
+    if (selectedAvatar === null) return
+
+    touchPreloaderSession()
+
+    const resetToCharacterSelect = () => {
+      clearPreloaderSession()
+      setSelectedAvatar(null)
+      setHasEnteredMuseum(false)
+      setIsZone1CanvasReady(false)
+    }
+
+    let idleTimer = window.setTimeout(resetToCharacterSelect, SESSION_IDLE_TIMEOUT_MS)
+
+    const resetIdleTimer = () => {
+      window.clearTimeout(idleTimer)
+      const now = Date.now()
+      if (now - lastTouchWriteRef.current > 10_000) {
+        lastTouchWriteRef.current = now
+        touchPreloaderSession()
+      }
+      idleTimer = window.setTimeout(resetToCharacterSelect, SESSION_IDLE_TIMEOUT_MS)
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !hasValidPreloaderSession()) {
+        resetToCharacterSelect()
+      }
+    }
+
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'touchstart', 'wheel']
+    events.forEach((evt) => window.addEventListener(evt, resetIdleTimer, { passive: true }))
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.clearTimeout(idleTimer)
+      events.forEach((evt) => window.removeEventListener(evt, resetIdleTimer))
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [selectedAvatar])
 
   const {
     currentZone,
@@ -35,91 +123,128 @@ export function MasterMuseum() {
     revealDurationMs: 450,
   })
 
+  if (selectedAvatar === null) {
+    return (
+      <>
+        <CharacterSelectScreen onSelect={setSelectedAvatar} />
+        <AccessibilityTTSBar />
+      </>
+    )
+  }
+
   return (
     <div className="gr-master-museum-root">
+      {/* Interactive Heritage Preloader: Dirender di luar Suspense agar tidak pernah berkedip/hilang saat chunk/aset 3D dimuat */}
+      {!hasEnteredMuseum && (
+        <MuseumInteractivePreloader
+          isReady={isZone1CanvasReady}
+          onLoaded={handlePreloaderLoaded}
+        />
+      )}
+      {/* Kontrol Aksesibilitas Suara (TTS) Global untuk Disabilitas */}
+      <AccessibilityTTSBar />
       {/* Loading Overlay Transisi Antar-Zona Elegan */}
       <ZoneTransitionLoader phase={phase} targetZone={targetZone} />
 
-      {/* Bilah Sisi Navigasi 3 Zona (Tersembunyi saat sinematik intro) */}
-      {!isIntroActive && (
-        <aside
-          className="gr-zone-sidebar-clean"
-          style={{
-            position: 'fixed',
-            top: '20px',
-            left: '20px',
-            zIndex: 90,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-            background: 'rgba(10, 14, 23, 0.85)',
-            backdropFilter: 'blur(12px)',
-            padding: '12px',
-            borderRadius: '12px',
-            border: '1px solid rgba(212, 175, 55, 0.3)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
-          }}
-        >
-          <div
-            style={{
-              color: '#d4af37',
-              fontSize: '0.85rem',
-              fontWeight: 'bold',
-              letterSpacing: '1px',
-              textTransform: 'uppercase',
-              marginBottom: '4px',
-              paddingLeft: '4px',
-            }}
-          >
-            Zona Museum
-          </div>
-          {ZONES_DATA.map((z) => {
-            const isActive = currentZone === z.id
-            return (
-              <button
-                key={z.id}
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => transitionToZone(z.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '8px 14px',
-                  background: isActive
-                    ? 'rgba(212, 175, 55, 0.25)'
-                    : 'rgba(255, 255, 255, 0.05)',
-                  border: isActive ? '1px solid #d4af37' : '1px solid transparent',
-                  borderRadius: '8px',
-                  color: isActive ? '#fff' : '#c9d1d9',
-                  cursor: isTransitioning ? 'not-allowed' : 'pointer',
-                  fontSize: '0.9rem',
-                  fontWeight: isActive ? 600 : 400,
-                  transition: 'all 0.2s ease',
-                  textAlign: 'left',
-                  opacity: isTransitioning && !isActive ? 0.6 : 1,
-                }}
-              >
-                <span>{z.icon}</span>
-                <div>
-                  <div style={{ fontSize: '0.85rem', lineHeight: 1.2 }}>{z.title}</div>
-                  <div style={{ fontSize: '0.75rem', opacity: 0.75 }}>{z.subtitle}</div>
-                </div>
-              </button>
-            )
-          })}
+      {/* Bilah Sisi Navigasi 3 Zona — Bisa dibuka/tutup & responsif (Tersembunyi saat preloading & sinematik intro) */}
+      {hasEnteredMuseum && !isIntroActive && (
+        <aside className="gr-zone-sidebar-wrap" aria-label="Navigasi Zona Museum">
+          {!isSidebarOpen ? (
+            <button
+              type="button"
+              className="gr-zone-toggle-btn"
+              onClick={() => {
+                museumAudio.unlock()
+                museumAudio.playUiClick()
+                setIsSidebarOpen(true)
+              }}
+              aria-expanded={false}
+              aria-label="Buka menu zona museum"
+            >
+              <span className="gr-zone-toggle-icon">
+                {ZONES_DATA.find((z) => z.id === currentZone)?.icon ?? '🏛️'}
+              </span>
+              <span className="gr-zone-toggle-label">Zona</span>
+              <span className="gr-zone-toggle-chevron" aria-hidden="true">▾</span>
+            </button>
+          ) : (
+            <div className="gr-zone-sidebar-panel">
+              <div className="gr-zone-sidebar-header">
+                <span className="gr-zone-sidebar-title">Zona Museum</span>
+                <button
+                  type="button"
+                  className="gr-zone-close-btn"
+                  onClick={() => {
+                    museumAudio.unlock()
+                    museumAudio.playUiClick()
+                    setIsSidebarOpen(false)
+                  }}
+                  aria-expanded={true}
+                  aria-label="Tutup menu zona museum"
+                  title="Tutup menu zona"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="gr-zone-sidebar-list">
+                {ZONES_DATA.map((z) => {
+                  const isActive = currentZone === z.id
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      disabled={isTransitioning}
+                      onClick={() => {
+                        museumAudio.unlock()
+                        museumAudio.playUiClick()
+                        transitionToZone(z.id)
+                        if (window.innerWidth < 768) {
+                          setIsSidebarOpen(false)
+                        }
+                      }}
+                      className={`gr-zone-item-btn ${isActive ? 'is-active' : ''}`}
+                    >
+                      <span className="gr-zone-item-icon">{z.icon}</span>
+                      <div className="gr-zone-item-text">
+                        <div className="gr-zone-item-title">{z.title}</div>
+                        <div className="gr-zone-item-subtitle">{z.subtitle}</div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </aside>
       )}
 
       {/* Render Viewport: Memuat bundel zona yang aktif */}
       <main className="gr-zone-viewport">
-        <Suspense fallback={<ZoneTransitionLoader phase="active" targetZone={targetZone} />}>
-          {currentZone === 'zone1' && (
-            <Zone1 onSwitchZone={transitionToZone} onIntroStateChange={setIsIntroActive} />
-          )}
-          {currentZone === 'zone2' && <Zone2 onSwitchZone={transitionToZone} />}
-          {currentZone === 'zone3' && <Zone3 onSwitchZone={transitionToZone} />}
-        </Suspense>
+        <WebGLErrorBoundary>
+          <Suspense
+            fallback={
+              hasEnteredMuseum ? (
+                <ZoneTransitionLoader phase="active" targetZone={targetZone} />
+              ) : null
+            }
+          >
+            {currentZone === 'zone1' && (
+              <Zone1
+                onSwitchZone={transitionToZone}
+                onIntroStateChange={setIsIntroActive}
+                selectedAvatar={selectedAvatar}
+                skipPreloader={hasEnteredMuseum}
+                hasEnteredMuseum={hasEnteredMuseum}
+                onCanvasReady={handleZone1CanvasReady}
+                onPreloaderComplete={handlePreloaderLoaded}
+              />
+            )}
+            {currentZone === 'zone2' && <Zone2 onSwitchZone={transitionToZone} />}
+            {currentZone === 'zone3' && (
+              <Zone3 onSwitchZone={transitionToZone} selectedAvatar={selectedAvatar} />
+            )}
+          </Suspense>
+        </WebGLErrorBoundary>
       </main>
     </div>
   )

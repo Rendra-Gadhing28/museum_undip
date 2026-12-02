@@ -73,6 +73,7 @@ export class CameraRail {
   public applyToCamera(
     camera: THREE.PerspectiveCamera,
     elapsed: number,
+    dt: number,
     reducedMotion: boolean,
     baseFov: number,
   ): { timing: ChapterTiming; localProgress: number } {
@@ -97,10 +98,9 @@ export class CameraRail {
     posCurve.getPointAt(eased, this.tempPos)
     lookCurve.getPointAt(eased, this.tempLook)
 
-    // Smooth cross-chapter blend at the very end (last 10%) into next chapter's start
+    // Smooth cross-chapter blend at the very end (last 15% of epilogue)
     const isEpilogue = chapter.id === 'epilogue'
     if (isEpilogue && localProgress > 0.85) {
-      // Exact lock onto spawn position & forward gaze (pitch=0, yaw=0)
       const finalBlend = (localProgress - 0.85) / 0.15
       const smoothFinal = finalBlend * finalBlend * (3 - 2 * finalBlend)
       const lastPt = chapter.cameraPoints[chapter.cameraPoints.length - 1]
@@ -111,22 +111,31 @@ export class CameraRail {
       this.tempLook.lerp(this.tempNextLook, smoothFinal)
     }
 
-    camera.position.copy(this.tempPos)
-    this.lookMatrix.lookAt(this.tempPos, this.tempLook, camera.up)
+    if (elapsed < 0.12) {
+      camera.position.copy(this.tempPos)
+    } else {
+      const posAlpha = isEpilogue && localProgress > 0.85 ? 1 - Math.exp(-8.0 * dt) : 1 - Math.exp(-5.0 * dt)
+      camera.position.lerp(this.tempPos, posAlpha)
+    }
+
+    this.lookMatrix.lookAt(camera.position, this.tempLook, camera.up)
     this.targetQuat.setFromRotationMatrix(this.lookMatrix)
-    if (elapsed < 0.15) {
+    if (elapsed < 0.12) {
       camera.quaternion.copy(this.targetQuat)
     } else {
-      camera.quaternion.slerp(this.targetQuat, 0.38)
+      // Frame-rate-independent smooth rotation damping (menghindari belokan kamera yang ekstrem/menyentak)
+      const rotAlpha = isEpilogue && localProgress > 0.85 ? 1 - Math.exp(-7.0 * dt) : 1 - Math.exp(-3.2 * dt)
+      camera.quaternion.slerp(this.targetQuat, rotAlpha)
     }
 
     // Gentle FOV breathing (returns smoothly to baseFov in epilogue)
-    const breath = isEpilogue
+    const targetFov = isEpilogue
       ? THREE.MathUtils.lerp(chapter.fov, baseFov, eased)
-      : chapter.fov + Math.sin(elapsed * 0.65) * 1.2
+      : chapter.fov + Math.sin(elapsed * 0.65) * 1.0
+    const nextFov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-3.0 * dt))
 
-    if (Math.abs(camera.fov - breath) > 0.02) {
-      camera.fov = breath
+    if (Math.abs(camera.fov - nextFov) > 0.02) {
+      camera.fov = nextFov
       camera.updateProjectionMatrix()
     }
 

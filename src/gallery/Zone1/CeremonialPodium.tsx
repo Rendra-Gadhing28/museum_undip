@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import type { CeremonialPodiumProps } from './types'
+import undipProfileVideo from '../../assets/video/Video-Profile-UNDIP-(2025-2029)-UNDIP-Noble-(Bermartabat)-UNDIP-Valuable-(Bermanfaat).mp4'
 import {
   createIndonesianFlagTexture,
   createUndipFlagTexture,
@@ -177,10 +178,50 @@ export function CeremonialPodium({
   isSelected: _isSelected,
   isHovered: _isHovered,
   isMobile = false,
+  showBoardVideo = false,
   onSelect: _onSelect,
   onHover: _onHover,
   onSelectPrasasti: _onSelectPrasasti,
 }: CeremonialPodiumProps) {
+  const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null)
+
+  useEffect(() => {
+    if (!showBoardVideo) {
+      setVideoTexture(null)
+      return
+    }
+
+    const video = document.createElement('video')
+    video.src = undipProfileVideo
+    video.muted = true
+    video.defaultMuted = true
+    video.loop = true
+    video.playsInline = true
+    video.autoplay = true
+    video.crossOrigin = 'anonymous'
+
+    const tex = new THREE.VideoTexture(video)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.minFilter = THREE.LinearFilter
+    tex.magFilter = THREE.LinearFilter
+
+    setVideoTexture(tex)
+
+    const playPromise = video.play()
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Ignore browser autoplay restrictions if any
+      })
+    }
+
+    return () => {
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+      tex.dispose()
+      setVideoTexture(null)
+    }
+  }, [showBoardVideo])
   const wallTitleTexture = useMemo(() => createUndipWallTypographyTexture(), [])
   const indoFlagTexture = useMemo(() => createIndonesianFlagTexture(), [])
   const undipFlagTexture = useMemo(() => createUndipFlagTexture(), [])
@@ -599,26 +640,38 @@ export function CeremonialPodium({
                 ============================================================ */}
 
             {/* 1. OFFICIAL UNDIP SHIELD LOGO (CENTERED & MATTE DIFFUSE) */}
-            <mesh position={[0, 0.65, 0.045]}>
-              <planeGeometry args={[1.65, 1.95]} />
-              <meshStandardMaterial
-                map={officialLogoTexture}
-                transparent
-                roughness={0.88}
-                metalness={0.0}
-              />
-            </mesh>
+            {!showBoardVideo && (
+              <>
+                <mesh position={[0, 0.65, 0.045]}>
+                  <planeGeometry args={[1.65, 1.95]} />
+                  <meshStandardMaterial
+                    map={officialLogoTexture}
+                    transparent
+                    roughness={0.88}
+                    metalness={0.0}
+                  />
+                </mesh>
 
-            {/* 2. GRAND ARCHITECTURAL TYPOGRAPHY: "UNIVERSITAS DIPONEGORO" (MATTE NAVY) */}
-            <mesh position={[0, -0.92, 0.045]}>
-              <planeGeometry args={[6.6, 1.65]} />
-              <meshStandardMaterial
-                map={wallTitleTexture}
-                transparent
-                roughness={0.88}
-                metalness={0.0}
-              />
-            </mesh>
+                {/* 2. GRAND ARCHITECTURAL TYPOGRAPHY: "UNIVERSITAS DIPONEGORO" (MATTE NAVY) */}
+                <mesh position={[0, -0.92, 0.045]}>
+                  <planeGeometry args={[6.6, 1.65]} />
+                  <meshStandardMaterial
+                    map={wallTitleTexture}
+                    transparent
+                    roughness={0.88}
+                    metalness={0.0}
+                  />
+                </mesh>
+              </>
+            )}
+
+            {/* 3. VIDEO SHORT UNDIP AUTOPLAY MUTED (MUNCUL SETELAH CINEMATIC KAMERA SELESAI) */}
+            {showBoardVideo && videoTexture && (
+              <mesh position={[0, 0, 0.05]}>
+                <planeGeometry args={[7.74, 4.14]} />
+                <meshBasicMaterial map={videoTexture} toneMapped={false} />
+              </mesh>
+            )}
           </group>
         </group>
       </group>

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChapterConfig } from './config'
 import type { TelemetrySnapshot } from './Telemetry'
 import { museumAudio } from '../audio'
+import { ttsEngine } from '../shared/ttsEngine'
 import './cinematic.css'
 
 export type IntroPhase = 'title' | 'statement' | 'tour' | 'done'
@@ -46,7 +47,7 @@ export function CaptionUI({
   phase,
   isCanvasReady = true,
   chapter,
-  telemetry,
+  telemetry: _telemetry,
   progressPercent,
   isFadingOut,
   onAdvancePhase,
@@ -71,6 +72,22 @@ export function CaptionUI({
       setExitingPhase(null)
     }
   }, [phase, exitingPhase])
+
+  // Auto-baca narasi saat intro sinematik berjalan jika mode TTS disabilitas aktif
+  useEffect(() => {
+    if (phase === 'statement') {
+      const slide = NARRATIVE_SLIDES[0]
+      if (slide) {
+        ttsEngine.speak(`${slide.heading}. ${slide.body}`, { audioId: 'intro-statement' })
+      }
+    } else if (phase === 'tour' && chapter?.title) {
+      ttsEngine.speak(`${chapter.title}. ${chapter.description}`, {
+        audioId: `chapter-${chapter.id}`,
+      })
+    } else if (phase === 'done') {
+      ttsEngine.stop()
+    }
+  }, [phase, chapter?.id, chapter?.title, chapter?.description])
 
   const triggerLineExitAdvance = () => {
     if (!isCanvasReady || isExitingLines || isFadingOut) return
@@ -222,7 +239,7 @@ export function CaptionUI({
         <kbd>ESC / SPACE</kbd>
       </button>
 
-      {/* Bottom-left Consistent Caption Container (above letterbox) */}
+      {/* Bottom-left Sleek Cinematic Banner (No Footer) */}
       <div className="cinematic-caption-wrap" key={chapter.id}>
         <div className="cinematic-caption-meta">
           {chapter.chapterNumber !== null ? (
@@ -232,19 +249,10 @@ export function CaptionUI({
           ) : (
             <span className="cinematic-chapter-badge">MUSEUM VIRTUAL UNDIP</span>
           )}
-          <span className="cinematic-telemetry-label">{chapter.telemetryLabel}</span>
         </div>
 
         <h2 className="cinematic-caption-title">{chapter.title}</h2>
         <p className="cinematic-caption-desc">{chapter.description}</p>
-
-        {telemetry && (
-          <div className="cinematic-telemetry-readout">
-            <span className="cinematic-telemetry-primary">{telemetry.primaryValue}</span>
-            <span className="cinematic-telemetry-sep">•</span>
-            <span className="cinematic-telemetry-secondary">{telemetry.secondaryValue}</span>
-          </div>
-        )}
       </div>
     </div>
   )

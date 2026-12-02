@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useProgress } from '@react-three/drei'
+import { museumAudio } from '../audio'
 import './heritagePreloader.css'
 
 interface MuseumInteractivePreloaderProps {
@@ -13,40 +14,40 @@ export function MuseumInteractivePreloader({
   onLoaded,
   minimumDisplayTime = 800,
 }: MuseumInteractivePreloaderProps) {
-  const { progress } = useProgress()
+  const { active, progress } = useProgress()
+  const isFullyLoaded = isReady && !active
   const [smoothProgress, setSmoothProgress] = useState(20)
   const [isDismissed, setIsDismissed] = useState(false)
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
   const [canEnter, setCanEnter] = useState(false)
 
-  // Smooth progressive animation that climbs to 100% when ready or asset loads
+  // Smooth progressive animation that climbs to 100% only when canvas & all assets finish loading
   useEffect(() => {
     const interval = setInterval(() => {
       setSmoothProgress((prev) => {
-        // Jika R3F melaporkan progress atau canvas sudah ready
-        if (isReady || progress === 100) {
+        if (isFullyLoaded) {
           const nextVal = prev + Math.ceil((100 - prev) * 0.3)
           return Math.min(nextVal, 100)
         }
-        // Jika belum ready, naik perlahan sampai batas 90% (tidak pernah stuck di 20%)
-        if (prev < 90) {
+        const targetCap = active ? Math.max(20, Math.min(92, Math.round(progress * 0.92))) : 90
+        if (prev < targetCap) {
           return prev + 1
         }
         return prev
       })
     }, 50)
     return () => clearInterval(interval)
-  }, [isReady, progress])
+  }, [isFullyLoaded, active, progress])
 
-  // Ready gate check when reaches 100%
+  // Ready gate check when reaches 100% and all assets finished loading
   useEffect(() => {
-    if (smoothProgress >= 98 && isReady) {
+    if (smoothProgress >= 98 && isFullyLoaded) {
       const timer = setTimeout(() => {
         setCanEnter(true)
       }, minimumDisplayTime)
       return () => clearTimeout(timer)
     }
-  }, [smoothProgress, isReady, minimumDisplayTime])
+  }, [smoothProgress, isFullyLoaded, minimumDisplayTime])
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const { clientX, clientY } = e
@@ -66,6 +67,9 @@ export function MuseumInteractivePreloader({
   }, [smoothProgress])
 
   const handleEnterMuseum = () => {
+    museumAudio.unlock()
+    museumAudio.playUiClick()
+    museumAudio.startBgm()
     setIsDismissed(true)
     setTimeout(() => {
       if (onLoaded) onLoaded()

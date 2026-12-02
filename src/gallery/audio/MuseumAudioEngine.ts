@@ -8,6 +8,16 @@
  */
 
 type AudioListener = (muted: boolean) => void
+type SfxKey = 'walk' | 'run' | 'jump' | 'door' | 'zoom'
+type MovementSfxState = 'idle' | 'walk' | 'run'
+
+const SFX_URLS: Record<SfxKey, string> = {
+  walk: '/audio/sfx/jalan.mp3',
+  run: '/audio/sfx/berlari.mp3',
+  jump: '/audio/sfx/lompat.mp3',
+  door: '/audio/sfx/buka-pintu.mp3',
+  zoom: '/audio/sfx/zoom.mp3',
+}
 
 class MuseumAudioEngine {
   private ctx: AudioContext | null = null
@@ -19,6 +29,32 @@ class MuseumAudioEngine {
   private muted = false
   private listeners = new Set<AudioListener>()
   private lastHoverTime = 0
+  private lastJumpTime = 0
+  private lastZoomTime = 0
+  private lastDoorTime = 0
+
+  private sfxBuffers = new Map<SfxKey, AudioBuffer>()
+  private sfxLoading = new Map<SfxKey, Promise<AudioBuffer | null>>()
+  private preloaded = false
+
+  private currentMovementState: MovementSfxState = 'idle'
+  private movementGen = 0
+  private activeMovement: {
+    state: 'walk' | 'run'
+    source: AudioBufferSourceNode
+    gain: GainNode
+  } | null = null
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('blur', () => this.setMovementSfx('idle'))
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          this.setMovementSfx('idle')
+        }
+      })
+    }
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null
@@ -40,7 +76,62 @@ class MuseumAudioEngine {
 
   /** Membuka kunci AudioContext peramban secara sah pada klik pertama */
   public unlock(): void {
-    this.ensureContext()
+    const ctx = this.ensureContext()
+    if (ctx && !this.preloaded) {
+      this.preloaded = true
+      ;(Object.keys(SFX_URLS) as SfxKey[]).forEach((key) => {
+        void this.loadSfxBuffer(key)
+      })
+    }
+  }
+
+  private async loadSfxBuffer(key: SfxKey): Promise<AudioBuffer | null> {
+    const cached = this.sfxBuffers.get(key)
+    if (cached) return cached
+
+    const inFlight = this.sfxLoading.get(key)
+    if (inFlight) return inFlight
+
+    const ctx = this.ensureContext()
+    if (!ctx) return null
+
+    const promise = fetch(SFX_URLS[key])
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.arrayBuffer()
+      })
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((decoded) => {
+        this.sfxBuffers.set(key, decoded)
+        return decoded
+      })
+      .catch(() => null)
+      .finally(() => {
+        this.sfxLoading.delete(key)
+      })
+
+    this.sfxLoading.set(key, promise)
+    return promise
+  }
+
+  private playOneShotBuffer(key: SfxKey, volume: number): boolean {
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return false
+    const buffer = this.sfxBuffers.get(key)
+    if (!buffer) {
+      void this.loadSfxBuffer(key)
+      return false
+    }
+
+    const now = ctx.currentTime
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(volume, now)
+    source.connect(gain)
+    gain.connect(this.masterGain)
+    source.start(now)
+    return true
   }
 
   public isMuted(): boolean {
@@ -49,6 +140,9 @@ class MuseumAudioEngine {
 
   public setMuted(nextMuted: boolean): void {
     this.muted = nextMuted
+    if (nextMuted) {
+      this.setMovementSfx('idle')
+    }
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime
       this.masterGain.gain.cancelScheduledValues(now)
@@ -215,8 +309,107 @@ class MuseumAudioEngine {
     osc.stop(now + 0.08)
   }
 
-  /** SFX: Masuk atau keluar pintu ruangan sub-bab (whoosh lembut + chime hangat) */
+  /** SFX: Langkah kaki berjalan / berlari (looping responsif tanpa overlap) */
+  public setMovementSfx(state: MovementSfxState): void {
+    const targetState: MovementSfxState = this.muted ? 'idle' : state
+    if (targetState === this.currentMovementState) return
+
+    this.currentMovementState = targetState
+    const gen = ++this.movementGen
+
+    if (this.activeMovement) {
+      const { source, gain } = this.activeMovement
+      this.activeMovement = null
+      if (this.ctx) {
+        const now = this.ctx.currentTime
+        gain.gain.cancelScheduledValues(now)
+        gain.gain.setValueAtTime(gain.gain.value, now)
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.08)
+        window.setTimeout(() => {
+          try {
+            source.stop()
+          } catch {
+            // ignore already stopped
+          }
+          try {
+            source.disconnect()
+            gain.disconnect()
+          } catch {
+            // ignore
+          }
+        }, 95)
+      } else {
+        try {
+          source.stop()
+          source.disconnect()
+          gain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    if (targetState === 'idle') return
+
+    const volume = targetState === 'run' ? 0.38 : 0.32
+    void this.loadSfxBuffer(targetState).then((buffer) => {
+      if (!buffer || gen !== this.movementGen || this.muted) return
+      const ctx = this.ensureContext()
+      if (!ctx || !this.masterGain) return
+
+      const now = ctx.currentTime
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.linearRampToValueAtTime(volume, now + 0.05)
+
+      source.connect(gain)
+      gain.connect(this.masterGain)
+      source.start(now)
+
+      this.activeMovement = { state: targetState, source, gain }
+    })
+  }
+
+  /** SFX: Melompat */
+  public playJump(): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastJumpTime < 180) return
+    this.lastJumpTime = nowMs
+
+    if (!this.playOneShotBuffer('jump', 0.5)) {
+      void this.loadSfxBuffer('jump').then((buffer) => {
+        if (!buffer || this.muted) return
+        this.playOneShotBuffer('jump', 0.5)
+      })
+    }
+  }
+
+  /** SFX: Zoom in kamera saat mengetuk/memilih bingkai pameran */
+  public playZoom(): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastZoomTime < 240) return
+    this.lastZoomTime = nowMs
+
+    if (!this.playOneShotBuffer('zoom', 0.45)) {
+      void this.loadSfxBuffer('zoom').then((buffer) => {
+        if (!buffer || this.muted) return
+        this.playOneShotBuffer('zoom', 0.45)
+      })
+    }
+  }
+
+  /** SFX: Masuk atau keluar pintu ruangan sub-bab */
   public playDoorTransition(): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastDoorTime < 250) return
+    this.lastDoorTime = nowMs
+
+    if (this.playOneShotBuffer('door', 0.6)) return
+
     const ctx = this.ensureContext()
     if (!ctx || !this.masterGain || this.muted) return
 

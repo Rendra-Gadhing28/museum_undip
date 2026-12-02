@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ZONE3_CONFIG } from './zone3Config'
+import { ttsEngine, useTTSState } from '../shared/ttsEngine'
 
 interface Zone3InfoPanelProps {
   selectedItem: {
@@ -16,12 +17,49 @@ interface Zone3InfoPanelProps {
  */
 export function Zone3InfoPanel({ selectedItem, onClose }: Zone3InfoPanelProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const { isSpeaking } = useTTSState()
+
+  const narrationText = useMemo(() => {
+    if (!selectedItem) return ''
+    const { data } = selectedItem
+    const parts: string[] = []
+    if (data.title || data.shortTitle) parts.push(data.title || data.shortTitle)
+    if (data.subtitle) parts.push(data.subtitle)
+    if (data.year) parts.push(`Era ${data.year}`)
+    if (data.description) parts.push(data.description)
+    if (data.text) parts.push(`Teks prasasti: ${data.text}`)
+    if (data.transcript) parts.push(data.transcript)
+    if (data.historicalSignificance) parts.push(data.historicalSignificance)
+    if (Array.isArray(data.highlights) && data.highlights.length > 0) {
+      parts.push(data.highlights.join('. '))
+    }
+    return parts.join('. ')
+  }, [selectedItem])
+
+  const narrationAudioId = useMemo(() => {
+    if (!selectedItem) return undefined
+    const { type, data } = selectedItem
+    if (data?.id) return `zone3-${data.id}`
+    if (type === 'inscription') return 'zone3-hero-inscription-stele'
+    return `zone3-${type}`
+  }, [selectedItem])
 
   useEffect(() => {
     if (selectedItem) {
       closeBtnRef.current?.focus()
+      if (narrationText) {
+        ttsEngine.speak(narrationText, { audioId: narrationAudioId })
+      }
+    } else {
+      ttsEngine.stop()
     }
-  }, [selectedItem])
+  }, [selectedItem, narrationText, narrationAudioId])
+
+  useEffect(() => {
+    return () => {
+      ttsEngine.stop()
+    }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -73,6 +111,25 @@ export function Zone3InfoPanel({ selectedItem, onClose }: Zone3InfoPanelProps) {
 
           {data.subtitle && (
             <p className="gr-zone3-modal-subtitle">{data.subtitle}</p>
+          )}
+
+          {ttsEngine.isSupported() && narrationText && (
+            <div style={{ marginTop: '10px' }}>
+              <button
+                type="button"
+                className={`undip-tts-inline-btn ${isSpeaking ? 'is-speaking' : ''}`}
+                onClick={() => {
+                  if (isSpeaking) {
+                    ttsEngine.stop()
+                  } else {
+                    ttsEngine.speak(narrationText, { force: true, audioId: narrationAudioId })
+                  }
+                }}
+                aria-label={isSpeaking ? 'Hentikan narasi suara' : 'Dengarkan narasi informasi ini'}
+              >
+                {isSpeaking ? '⏹ Hentikan Narasi' : '🔊 Dengarkan Narasi'}
+              </button>
+            </div>
           )}
 
           <button
@@ -131,9 +188,15 @@ export function Zone3InfoPanel({ selectedItem, onClose }: Zone3InfoPanelProps) {
                 <button
                   type="button"
                   className="gr-audio-play-pill"
-                  onClick={() => alert('Memutar audio narasi arsip sejarah...')}
+                  onClick={() => {
+                    if (isSpeaking) {
+                      ttsEngine.stop()
+                    } else {
+                      ttsEngine.speak(narrationText, { force: true, audioId: narrationAudioId })
+                    }
+                  }}
                 >
-                  ▶ Putar Suara
+                  {isSpeaking ? '⏹ Hentikan Suara' : '▶ Putar Suara'}
                 </button>
               </div>
             </div>

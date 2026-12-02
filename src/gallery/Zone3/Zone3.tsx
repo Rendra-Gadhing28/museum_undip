@@ -39,6 +39,7 @@ function useIsMobile(): boolean {
 
 interface Zone3Props {
   onSwitchZone?: (zoneId: ZoneId) => void
+  selectedAvatar?: 'male' | 'female'
 }
 
 /**
@@ -57,7 +58,7 @@ interface Zone3Props {
  *    - Mode Tur Sinematik otomatis berkeliling ke 5 stasiun utama
  * 8. Panel Informasi Konsisten & Expandable dengan transkrip lengkap.
  */
-export function Zone3({ onSwitchZone }: Zone3Props) {
+export function Zone3({ onSwitchZone, selectedAvatar = 'male' }: Zone3Props) {
   const isMobile = useIsMobile()
   const [selectedItem, setSelectedItem] = useState<any | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
@@ -180,6 +181,7 @@ export function Zone3({ onSwitchZone }: Zone3Props) {
             isTouring={isTouring}
             tourStationIndex={tourIndex}
             onTourStationArrived={handleTourStationArrived}
+            avatarId={selectedAvatar}
           />
 
           {/* 3. Ruangan Arsitektural Galeri Museum (Dinding, Lantai Marmer, Plafon) */}

@@ -310,13 +310,13 @@ export function GalleryRoom04({
         <mesh position={[0, 4.62, 0.11]} material={mats.goldTrim} geometry={geos.masterplanTrim} />
         <mesh position={[0, 1.78, 0.11]} material={mats.goldTrim} geometry={geos.masterplanTrim} />
 
-        {/* Header Teks Masterplan */}
+        {/* Header Teks Masterplan & Maket Ikonik */}
         <group position={[0, 4.15, 0.14]}>
           <Text fontSize={0.28} color={C.deepNavy} anchorX="center" anchorY="middle">
-            MASTERPLAN PENGEMBANGAN KAMPUS TERPADU TEMBALANG (1985–SEKARANG)
+            MAKET IKONIK &amp; MASTERPLAN KAMPUS UNIVERSITAS DIPONEGORO
           </Text>
           <Text position={[0, -0.32, 0]} fontSize={0.16} color="#45382b" anchorX="center" anchorY="middle">
-            Peralihan Bersejarah dari Kampus Pleburan Menuju Kawasan Terpadu Seluas 212 Hektare
+            Transformasi Ruang Hidup Akademik dari Kampus Pleburan Menuju Kawasan Terpadu Tembalang (212 Ha)
           </Text>
         </group>
 
@@ -412,16 +412,16 @@ export function GalleryRoom04({
         })}
       </group>
 
-      {/* 7. FITUR SENTRAL RUANGAN: Barisan Meja Pedestal Maket Arsitektur Putih Minimalis */}
+      {/* 7. FITUR SENTRAL RUANGAN: Barisan Meja Pedestal Maket Ikonik Undip */}
       {/* Maket 1: Kampus Pleburan & Rektorat Lama */}
       <ArchitecturalMaquettePedestal
         position={[0, 0, -4.2]}
         rotationY={0}
-        title="MAKET KAMPUS PLEBURAN (1969)"
+        title="MAKET IKONIK: KAMPUS PLEBURAN (1969)"
         subtitle="Kompleks Rektorat & Fakultas Hukum Jalan Imam Bardjo"
         modelType="pleburan"
         isSelected={selectedHistoryId === 'early-campus-pleburan'}
-        isHovered={hoveredId === 'MAKET KAMPUS PLEBURAN (1969)'}
+        isHovered={hoveredId === 'MAKET IKONIK: KAMPUS PLEBURAN (1969)'}
         onClick={() => {
           const ex = histories.find((h) => h.id === 'early-campus-pleburan')
           if (ex) onSelectHistory(ex)
@@ -433,11 +433,11 @@ export function GalleryRoom04({
       <ArchitecturalMaquettePedestal
         position={[0, 0, 0.2]}
         rotationY={0}
-        title="MAKET GEDUNG WIDYA PURAYA (1993)"
+        title="MAKET IKONIK: WIDYA PURAYA (1993)"
         subtitle="Ikon Menara Jam & Pusat Administrasi Kampus Tembalang"
         modelType="widya-puraya"
         isSelected={selectedHistoryId === 'history-widya-puraya'}
-        isHovered={hoveredId === 'MAKET GEDUNG WIDYA PURAYA (1993)'}
+        isHovered={hoveredId === 'MAKET IKONIK: WIDYA PURAYA (1993)'}
         onClick={() => {
           const ex = histories.find((h) => h.id === 'history-widya-puraya')
           if (ex) onSelectHistory(ex)
@@ -449,11 +449,11 @@ export function GalleryRoom04({
       <ArchitecturalMaquettePedestal
         position={[0, 0, 4.6]}
         rotationY={0}
-        title="MAKET RSND &amp; WADUK KONSERVASI"
+        title="MAKET IKONIK: RSND &amp; WADUK KONSERVASI"
         subtitle="Fasilitas Rumah Sakit Pendidikan & Sabuk Hijau Eco-Campus"
         modelType="rsnd-waduk"
         isSelected={selectedHistoryId === 'history-rsnd' || selectedHistoryId === 'history-waduk-undip'}
-        isHovered={hoveredId === 'MAKET RSND & WADUK KONSERVASI'}
+        isHovered={hoveredId === 'MAKET IKONIK: RSND & WADUK KONSERVASI'}
         onClick={() => {
           const ex = histories.find((h) => h.id === 'history-rsnd' || h.id === 'history-waduk-undip')
           if (ex) onSelectHistory(ex)

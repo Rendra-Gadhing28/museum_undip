@@ -291,21 +291,29 @@ export function GalleryRoom03({
   //    Prof. Soedarto (Ketua Yayasan/Rektor Peletak Fondasi), Prof. Moeljono (Pelopor Tembalang), Prof. Muladi (Menteri Kehakiman/Guru Besar)
   // 3. Dinding Kanan (5 Rektor Modern & Kontemporer 1998-sekarang):
   //    Eko Budihardjo, Susilo Wibowo, Sudharto Hadi, Yos Johan Utama, Suharnomo
-  // Urutan Kronologis 13 Rektor Sesuai Dokumen Resmi Undip:
-  // Mulai dari tahun paling awal / pendiri di SISI KIRI, bergerak urut ke DINDING BELAKANG, lalu ke SISI KANAN
-  // 1. Dinding Kiri (5 Tokoh Perintisan & Era Awal 1957–1973):
-  //    Mr. Imam Bardjo (1957), Prof. Soedarto (1958), Mochtar (1960), Prof. Jakub Rais (1965), Prof. Suroyo (1966)
-  // 2. Dinding Belakang / Apse Rotunda (3 Rektor Era Pemantapan & Kampus Tembalang 1973–1998):
-  //    Prof. Sunario (1973), Prof. Moeljono (1986), Prof. Muladi (1994)
-  // 3. Dinding Kanan (5 Rektor Modern, PTN-BH & Kontemporer 1998–sekarang):
-  //    Prof. Eko Budihardjo (1998), Prof. Susilo Wibowo (2006), Prof. Sudharto Hadi (2010), Prof. Yos Johan Utama (2015), Prof. Suharnomo (2024)
+  // Urutan Kronologis Rektorat Sesuai Revisi Resmi:
+  // 1. Dinding Kiri (1957–1977):
+  //    1. Imam Bardjo (1957–1958), 2. Mr. Soedarto (1958–1960), 3. Mochtar (1960–1962),
+  //    4. Sunario (1962–1965), 5. JC Rais (1965–1966), 6. Suroyo (1966–1977)
+  // 2. Dinding Belakang / Apse Rotunda (1977–1998):
+  //    7. Prof. Soedarto (2 Periode: 1977–1986), 8. Prof. Moeljono (1986–1994), 9. Prof. Muladi (1994–1998)
+  // 3. Dinding Kanan (1998–sekarang):
+  //    10. Prof. Eko Budihardjo (1998–2006), 11. Prof. Susilo Wibowo (2006–2010),
+  //    12. Prof. Sudharto P. Hadi (2010–2015), 13. Prof. Yos Johan Utama (2015–2024), 14. Prof. Suharnomo (2024–Sekarang)
   const leftWingFounders = useMemo(() => {
-    const ids = ['prof-mr-imam-bardjo', 'prof-soedarto', 'gubernur-mochtar', 'prof-jakub-rais', 'prof-suroyo']
+    const ids = [
+      'prof-mr-imam-bardjo',
+      'rector-mr-soedarto',
+      'gubernur-mochtar',
+      'prof-mr-sunario',
+      'prof-jakub-rais',
+      'prof-suroyo',
+    ]
     return ids.map((id) => founders.find((f) => f.id === id)).filter((f): f is Founder => Boolean(f))
   }, [founders])
 
   const rearApseFounders = useMemo(() => {
-    const ids = ['prof-mr-sunario', 'prof-moeljono', 'prof-muladi']
+    const ids = ['prof-soedarto', 'prof-moeljono', 'prof-muladi']
     return ids.map((id) => founders.find((f) => f.id === id)).filter((f): f is Founder => Boolean(f))
   }, [founders])
 
@@ -413,19 +421,19 @@ export function GalleryRoom03({
         })}
       </group>
 
-      {/* 4. DINDING KIRI: 5 Rektor Perintisan & Pemantapan (1957–1977) */}
+      {/* 4. DINDING KIRI: 6 Rektor Perintisan & Pemantapan (1957–1977) */}
       <group>
         {/* Banner Dinding Kiri */}
         <group position={[-halfW + 0.15, 4.4, 0]} rotation={[0, Math.PI / 2, 0]}>
           <mesh material={mats.navyWall} geometry={geos.sideBanner} />
           <Text position={[0, 0, 0.04]} fontSize={0.24} color={C.gold} anchorX="center" anchorY="middle">
-            ERA PERINTISAN &amp; PENDIRIAN AWAL (1957–1973)
+            ERA PERINTISAN &amp; PEMANTAPAN AWAL (1957–1977)
           </Text>
         </group>
 
         {leftWingFounders.map((rector, idx) => {
           // Dari pintu masuk (zFront) menuju dinding belakang: tahun awal (1957) paling dekat pintu masuk di kiri
-          const itemZ = zFront - 3.4 - idx * 2.6
+          const itemZ = zFront - 3.0 - idx * 2.2
           return (
             <FounderCard
               key={rector.id}

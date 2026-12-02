@@ -1,35 +1,47 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { Billboard, Text, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 
 export type AvatarAnimState = 'idle' | 'walk' | 'run'
+export type AvatarGender = 'male' | 'female'
+
+export const AVATAR_MODEL_PATHS: Record<AvatarGender, string> = {
+  male: '/assets/avatar_museum_batik_Laki_Laki.glb',
+  female: '/assets/avatar_museum_batik_perempuan.glb',
+}
+
+export const AVATAR_DISPLAY_NAMES: Record<AvatarGender, string> = {
+  male: 'Dipo',
+  female: 'Dipa',
+}
 
 interface RobloxAvatarProps {
   positionRef: React.MutableRefObject<[number, number, number]>
   rotationYRef: React.MutableRefObject<number>
   animStateRef: React.MutableRefObject<AvatarAnimState>
+  avatarId?: AvatarGender
   visible?: boolean
 }
 
-const AVATAR_MODEL_PATH = '/assets/avatar_museum_batik.glb'
 const FADE_DURATION = 0.16
 
 /**
- * Karakter Avatar 3D bergaya Roblox (Batik & Peci)
- * Memuat model .glb dengan animasi Idle, Walk, dan Run.
+ * Karakter Avatar 3D bergaya Roblox (Batik Laki-laki / Perempuan)
+ * Memuat model .glb terkompresi Draco dengan animasi Idle, Walk, dan Run.
  */
 export function RobloxAvatar({
   positionRef,
   rotationYRef,
   animStateRef,
+  avatarId = 'male',
   visible = true,
 }: RobloxAvatarProps) {
   const groupRef = useRef<THREE.Group>(null)
-  const gltf = useGLTF(AVATAR_MODEL_PATH, '/draco/')
+  const gltf = useGLTF(AVATAR_MODEL_PATHS[avatarId], '/draco/')
 
-  const clonedScene = useMemo(() => {
+  const { clonedScene, nameTagY } = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene)
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -38,7 +50,11 @@ export function RobloxAvatar({
         mesh.receiveShadow = true
       }
     })
-    return clone
+    clone.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(clone)
+    const rawTopY = Number.isFinite(box.max.y) ? box.max.y : 1.85
+    const topY = rawTopY >= 1.2 && rawTopY <= 2.4 ? rawTopY : 1.85
+    return { clonedScene: clone, nameTagY: topY + 0.25 }
   }, [gltf.scene])
 
   const mixerRef = useRef<THREE.AnimationMixer | null>(null)
@@ -113,8 +129,22 @@ export function RobloxAvatar({
   return (
     <group ref={groupRef} visible={visible}>
       <primitive object={clonedScene} />
+      <Billboard position={[0, nameTagY, 0]}>
+        <Text
+          fontSize={0.16}
+          color="#f8fafc"
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.018}
+          outlineColor="#0b1f3a"
+          fontWeight={600}
+        >
+          {AVATAR_DISPLAY_NAMES[avatarId]}
+        </Text>
+      </Billboard>
     </group>
   )
 }
 
-useGLTF.preload(AVATAR_MODEL_PATH, '/draco/')
+useGLTF.preload(AVATAR_MODEL_PATHS.male, '/draco/')
+useGLTF.preload(AVATAR_MODEL_PATHS.female, '/draco/')

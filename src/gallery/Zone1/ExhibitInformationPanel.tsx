@@ -8,6 +8,7 @@ import {
 } from './textures'
 import { createZone2ExhibitDataURL } from '../Zone2/textures'
 import type { Zone2Exhibit } from '../Zone2/types'
+import { ttsEngine, useTTSState } from '../shared/ttsEngine'
 
 interface ExhibitInformationPanelProps {
   selected: SelectedExhibit | null
@@ -111,23 +112,75 @@ export function ExhibitInformationPanel({
     return ''
   }, [displaySelected, failedSrc])
 
-  if (!displaySelected) return null
-
-  const isFounder = displaySelected.type === 'founder'
-  const isHistory = displaySelected.type === 'history'
-  const isMap = displaySelected.type === 'miniature-map'
-  const isPodium = displaySelected.type === 'podium'
-  const isPrasasti = displaySelected.type === 'prasasti'
+  const isFounder = displaySelected?.type === 'founder'
+  const isHistory = displaySelected?.type === 'history'
+  const isMap = displaySelected?.type === 'miniature-map'
+  const isPodium = displaySelected?.type === 'podium'
+  const isPrasasti = displaySelected?.type === 'prasasti'
   const isZone2 =
-    displaySelected.type === 'faculty' ||
-    displaySelected.type === 'transformation' ||
-    displaySelected.type === 'research' ||
-    displaySelected.type === 'achievement' ||
-    displaySelected.type === 'monument'
+    displaySelected?.type === 'faculty' ||
+    displaySelected?.type === 'transformation' ||
+    displaySelected?.type === 'research' ||
+    displaySelected?.type === 'achievement' ||
+    displaySelected?.type === 'monument'
 
   const founderData = isFounder ? (displaySelected.data as Founder) : null
   const historyData = isHistory ? (displaySelected.data as HistoryExhibit) : null
   const zone2Data = isZone2 ? (displaySelected.data as Zone2Exhibit) : null
+
+  const { isSpeaking } = useTTSState()
+
+  const narrationText = useMemo(() => {
+    if (!displaySelected) return ''
+    if (isFounder && founderData) {
+      const quote = founderData.quote ? ` Kutipan: ${founderData.quote}.` : ''
+      return `${founderData.name}. ${founderData.role}. Periode ${founderData.years}. ${founderData.description}.${quote}`
+    }
+    if (isHistory && historyData) {
+      return `${historyData.title}. Periode ${historyData.period}. ${historyData.description}. ${historyData.fullContent}`
+    }
+    if (isMap) {
+      return 'Maket 3D Kampus Terpadu Universitas Diponegoro. Pusat Utama Gedung Muladi Dome, Kawasan Tembalang.'
+    }
+    if (isPodium) {
+      return 'Podium Kehormatan Universitas Diponegoro. Simbol wibawa dan nilai perjuangan Pangeran Diponegoro.'
+    }
+    if (isPrasasti) {
+      return 'Prasasti Pendirian dan Peresmian Universitas Diponegoro, tanggal 9 Januari 1957, diresmikan oleh Presiden Republik Indonesia Insinyur Soekarno.'
+    }
+    if (isZone2 && zone2Data) {
+      return `${zone2Data.title}. ${zone2Data.subtitle}. Periode ${zone2Data.period}. ${zone2Data.description}. ${zone2Data.fullContent}`
+    }
+    return ''
+  }, [displaySelected, isFounder, founderData, isHistory, historyData, isMap, isPodium, isPrasasti, isZone2, zone2Data])
+
+  const narrationAudioId = useMemo(() => {
+    if (!displaySelected) return undefined
+    if (isFounder && founderData) return `founder-${founderData.id}`
+    if (isHistory && historyData) return `history-${historyData.id}`
+    if (isMap) return 'miniature-map'
+    if (isPodium) return 'podium'
+    if (isPrasasti) return 'prasasti'
+    if (isZone2 && zone2Data) return `zone2-${zone2Data.id}`
+    return undefined
+  }, [displaySelected, isFounder, founderData, isHistory, historyData, isMap, isPodium, isPrasasti, isZone2, zone2Data])
+
+  // Auto-baca narasi saat panel dibuka jika mode TTS disabilitas aktif
+  useEffect(() => {
+    if (selected && narrationText) {
+      ttsEngine.speak(narrationText, { audioId: narrationAudioId })
+    } else if (!selected) {
+      ttsEngine.stop()
+    }
+  }, [selected, narrationText, narrationAudioId])
+
+  useEffect(() => {
+    return () => {
+      ttsEngine.stop()
+    }
+  }, [])
+
+  if (!displaySelected) return null
 
   return (
     <>
@@ -187,6 +240,24 @@ export function ExhibitInformationPanel({
           </div>
 
           <div className="gr-panel-actions">
+            {ttsEngine.isSupported() && narrationText && (
+              <button
+                type="button"
+                className={`undip-tts-inline-btn ${isSpeaking ? 'is-speaking' : ''}`}
+                onClick={() => {
+                  if (isSpeaking) {
+                    ttsEngine.stop()
+                  } else {
+                    ttsEngine.speak(narrationText, { force: true, audioId: narrationAudioId })
+                  }
+                }}
+                title={isSpeaking ? 'Hentikan narasi suara' : 'Dengarkan narasi informasi ini'}
+                aria-label={isSpeaking ? 'Hentikan narasi suara' : 'Dengarkan narasi informasi ini'}
+              >
+                {isSpeaking ? '⏹ Hentikan' : '🔊 Dengarkan'}
+              </button>
+            )}
+
             {/* Expand / Minimize Toggle Button */}
             <button
               type="button"

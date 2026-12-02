@@ -443,14 +443,21 @@
   border-radius: 3px;
 }
 
-/* Caption Container (Bottom-Left above Letterbox) */
+/* Caption Container (Bottom-Left Sleek Cinematic Lower-Third Banner) */
 .cinematic-caption-wrap {
   position: fixed;
   left: clamp(20px, 4.5vw, 56px);
   bottom: calc(clamp(44px, 7.5vh, 72px) + clamp(16px, 3vh, 32px));
-  max-width: min(540px, 88vw);
-  padding: 16px 22px;
-  background: var(--cin-ink-panel);
+  max-width: min(460px, 86vw);
+  padding: 12px 26px 12px 18px;
+  background: linear-gradient(
+    90deg,
+    rgba(9, 11, 15, 0.88) 0%,
+    rgba(9, 11, 15, 0.72) 78%,
+    rgba(9, 11, 15, 0.25) 100%
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-left: 2px solid var(--cin-accent);
   z-index: 955;
   animation: cinCaptionFadeIn 0.45s ease-out both;
@@ -495,20 +502,19 @@
 .cinematic-caption-title {
   margin: 0 0 4px 0;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(22px, 3.2vw, 32px);
+  font-size: clamp(20px, 2.6vw, 27px);
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.18;
   color: var(--cin-paper);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
 }
 
 .cinematic-caption-desc {
-  margin: 0 0 12px 0;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-size: clamp(13px, 1.5vw, 15.5px);
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(12.5px, 1.3vw, 14px);
   line-height: 1.45;
-  color: var(--cin-muted);
+  color: rgba(237, 230, 214, 0.76);
 }
 
 .cinematic-telemetry-readout {

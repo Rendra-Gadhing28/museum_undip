@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { ThirdPersonControlsProps } from './types'
@@ -27,6 +27,7 @@ import {
   lerpAngle,
 } from '../shared/thirdPersonCamera'
 import { FrameFocusAnimator } from '../shared/frameCameraFocus'
+import { museumAudio } from '../audio'
 
 interface AABBCollider {
   minX: number
@@ -109,6 +110,7 @@ export function ThirdPersonControls({
   resetSignal,
   targetPosition,
   spawnPosition = START_POSITION,
+  spawnYaw = Math.PI,
   bounds = BOUNDS,
   moveInputRef,
   panelOpenRef,
@@ -118,6 +120,7 @@ export function ThirdPersonControls({
   isSubRoom = false,
   focusTarget = null,
   onFocusArrived,
+  avatarId = 'male',
 }: ThirdPersonControlsProps) {
   const { camera, gl } = useThree()
   const keys = useRef(new Set<string>())
@@ -177,13 +180,13 @@ export function ThirdPersonControls({
     const floorY = !isSubRoom && ((spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8) ? 4.94 : 0
     pos.current = [spawnPosition[0], floorY, spawnPosition[2]]
     vy.current = 0
-    camYaw.current = 0
+    camYaw.current = spawnYaw + Math.PI
     camPitch.current = DEFAULT_CAM_PITCH
-    charYaw.current = Math.PI
+    charYaw.current = spawnYaw
     onStairsRef.current = false
     floorYRef.current = floorY
     focusAnimatorRef.current.reset()
-  }, [spawnPosition, isSubRoom])
+  }, [spawnPosition, spawnYaw, isSubRoom])
 
   useEffect(() => {
     disabledRef.current = disabled
@@ -191,16 +194,16 @@ export function ThirdPersonControls({
       const floorY = !isSubRoom && ((spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8) ? 4.94 : 0
       pos.current = [spawnPosition[0], floorY, spawnPosition[2]]
       vy.current = 0
-      camYaw.current = 0
+      camYaw.current = spawnYaw + Math.PI
       camPitch.current = DEFAULT_CAM_PITCH
-      charYaw.current = Math.PI
+      charYaw.current = spawnYaw
       onStairsRef.current = false
       keys.current.clear()
       drag.current = null
       floorYRef.current = floorY
       focusAnimatorRef.current.reset()
     }
-  }, [disabled, spawnPosition, isSubRoom])
+  }, [disabled, spawnPosition, spawnYaw, isSubRoom])
 
   // Keyboard Event Listeners
   useEffect(() => {
@@ -228,6 +231,8 @@ export function ThirdPersonControls({
         event.preventDefault()
         if (Math.abs(pos.current[1] - floorYRef.current) <= 0.12 && !panelOpenRef.current) {
           vy.current = JUMP_VELOCITY
+          museumAudio.unlock()
+          museumAudio.playJump()
         }
         return
       }
@@ -381,6 +386,15 @@ export function ThirdPersonControls({
   }, [targetPosition])
 
   // Frame Loop Movement & Camera Update
+  useEffect(() => {
+    if (disabled) {
+      museumAudio.setMovementSfx('idle')
+    }
+    return () => {
+      museumAudio.setMovementSfx('idle')
+    }
+  }, [disabled])
+
   useFrame((_, delta) => {
     if (disabledRef.current) return
     const dt = Math.min(delta, 0.05)
@@ -559,6 +573,14 @@ export function ThirdPersonControls({
       pos.current[1] = THREE.MathUtils.lerp(pos.current[1], targetFloorY, Math.min(1, dt * 20))
     }
 
+    // Sinkronkan SFX langkah kaki (berjalan / berlari) hanya saat menapak lantai/tangga
+    const isGrounded =
+      (onStairsRef.current && vy.current <= 0.05) ||
+      (Math.abs(pos.current[1] - targetFloorY) <= 0.14 && vy.current <= 0.05)
+    museumAudio.setMovementSfx(
+      !panelOpenRef.current && !isCameraFocusing && isGrounded ? animState.current : 'idle',
+    )
+
     // Compute default third-person orbit camera pose behind stationary or moving character
     const restPose = computeThirdPersonCameraPose(
       pos.current,
@@ -589,12 +611,15 @@ export function ThirdPersonControls({
   })
 
   return (
-    <RobloxAvatar
-      positionRef={pos}
-      rotationYRef={charYaw}
-      animStateRef={animState}
-      visible={!disabled}
-    />
+    <Suspense fallback={null}>
+      <RobloxAvatar
+        positionRef={pos}
+        rotationYRef={charYaw}
+        animStateRef={animState}
+        avatarId={avatarId}
+        visible={!disabled}
+      />
+    </Suspense>
   )
 }
 

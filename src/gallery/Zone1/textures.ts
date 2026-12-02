@@ -457,18 +457,20 @@ export function createFounderPlaqueTexture(founder: Founder, isMainFounder = fal
     }
 
     ctx.textAlign = 'center'
-    const hasTitle = Boolean(founder.title)
+    const subtitleText = founder.tenure
+      ? `${founder.title ? `${founder.title} • ` : ''}Masa Jabatan: ${founder.tenure}`
+      : founder.title
 
-    if (hasTitle) {
+    if (subtitleText) {
       // 1. Full Name: Large, bold, majestic serif (WHITE / IVORY)
       ctx.fillStyle = '#ffffff'
       fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 950, 52, 34)
-      ctx.fillText(founder.name, 512, 92)
+      ctx.fillText(founder.name, 512, 88)
 
-      // 2. Official Title / Role: Prominent luminous gold
+      // 2. Official Title & Tenure Years: Prominent luminous gold
       ctx.fillStyle = isMainFounder ? '#f5d372' : '#e6c368'
-      fitFont(ctx, founder.title, 'sans-serif', 'bold', 'normal', 950, 32, 22)
-      ctx.fillText(founder.title, 512, 162)
+      fitFont(ctx, subtitleText, 'sans-serif', 'bold', 'normal', 950, 30, 20)
+      ctx.fillText(subtitleText, 512, 158)
     } else {
       // Single Name centered vertically in huge bold serif
       ctx.fillStyle = '#ffffff'

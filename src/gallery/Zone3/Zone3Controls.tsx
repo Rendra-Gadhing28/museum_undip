@@ -23,6 +23,7 @@ import {
   lerpAngle,
   updateThirdPersonCamera,
 } from '../shared/thirdPersonCamera'
+import { museumAudio } from '../audio'
 
 interface Zone3ControlsProps {
   resetSignal: number
@@ -35,6 +36,7 @@ interface Zone3ControlsProps {
   isTouring: boolean
   tourStationIndex: number | null
   onTourStationArrived?: () => void
+  avatarId?: 'male' | 'female'
 }
 
 const FORWARD_KEYS = new Set(['KeyW', 'ArrowUp'])
@@ -71,6 +73,7 @@ export function Zone3Controls({
   isTouring,
   tourStationIndex,
   onTourStationArrived,
+  avatarId = 'male',
 }: Zone3ControlsProps) {
   const { camera, gl } = useThree()
   const keys = useRef(new Set<string>())
@@ -114,6 +117,8 @@ export function Zone3Controls({
         e.preventDefault()
         if (pos.current[1] <= 0.001) {
           vy.current = JUMP_VELOCITY
+          museumAudio.unlock()
+          museumAudio.playJump()
         }
         return
       }
@@ -232,6 +237,15 @@ export function Zone3Controls({
     }
   }, [gl, panelOpenRef, draggedRef, isTouring])
 
+  useEffect(() => {
+    if (isTouring) {
+      museumAudio.setMovementSfx('idle')
+    }
+    return () => {
+      museumAudio.setMovementSfx('idle')
+    }
+  }, [isTouring])
+
   // Frame Loop
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -255,6 +269,7 @@ export function Zone3Controls({
       if (camera.position.distanceTo(targetPos) < 0.22) {
         onTourStationArrived?.()
       }
+      museumAudio.setMovementSfx('idle')
       return
     }
 
@@ -323,6 +338,9 @@ export function Zone3Controls({
           vy.current = 0
         }
       }
+
+      const isGrounded = pos.current[1] <= 0.08 && vy.current <= 0.05
+      museumAudio.setMovementSfx(!panelOpenRef.current && isGrounded ? animState.current : 'idle')
     }
 
     // Update Kamera Third-Person
@@ -342,6 +360,7 @@ export function Zone3Controls({
       positionRef={pos}
       rotationYRef={charYaw}
       animStateRef={animState}
+      avatarId={avatarId}
       visible={!isTouring}
     />
   )

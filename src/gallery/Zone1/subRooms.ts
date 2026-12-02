@@ -40,8 +40,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'yayasan-pendiri',
     doorNumber: 'RUANG 01',
-    title: 'Arsip Pendiri & Yayasan',
-    subtitle: 'Pancamitra & Akta Pendirian 1956',
+    title: 'Ruang Prakarsa — Undip For All',
+    subtitle: '8 Tokoh Pendiri & Akta Yayasan 1956',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, 4.0],
     rotationY: Math.PI / 2,
@@ -61,8 +61,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'penegerian-soekarno',
     doorNumber: 'RUANG 02',
-    title: 'Penegerian & Pidato Soekarno',
-    subtitle: 'Keppres 1960 & Peresmian Universitas',
+    title: 'Ruang Patriotisme Diponegoro',
+    subtitle: 'Jujur, Berani, Adil & Penegerian Undip',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, -4.0],
     rotationY: Math.PI / 2,
@@ -82,8 +82,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'rektorat-pimpinan',
     doorNumber: 'RUANG 03',
-    title: 'Galeri Rektorat & Pimpinan',
-    subtitle: '13 Rektor Undip dari Masa ke Masa',
+    title: 'Ruang Dharma Kepemimpinan',
+    subtitle: 'Estafet Tri Dharma Rektorat Undip',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, 4.0],
     rotationY: -Math.PI / 2,
@@ -95,8 +95,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'pembangunan-kampus',
     doorNumber: 'RUANG 04',
-    title: 'Transformasi Kampus Fisik',
-    subtitle: 'Pleburan ke Tembalang (ADB / OECF)',
+    title: 'Ruang Widya Puraya',
+    subtitle: 'Maket Ikonik Pleburan – Tembalang',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, -4.0],
     rotationY: -Math.PI / 2,
@@ -115,8 +115,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'muladi-dome',
     doorNumber: 'RUANG 05',
-    title: 'Cetak Biru Muladi Dome',
-    subtitle: 'Linimasa Ikon & Transformasi Modern',
+    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
+    subtitle: 'Milestone & Prestasi Nasional–Dunia',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 4.8, -18.0],
     rotationY: -Math.PI / 2,
@@ -157,7 +157,7 @@ export function computeSubRoomDimensions(
   if (roomId === 'yayasan-pendiri') {
     const halfWidth = 7.0
     const length = 18.0
-    const height = 5.4
+    const height = 7.2
     const zFront = length / 2
     const zBack = -length / 2
     return {

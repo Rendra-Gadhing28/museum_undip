@@ -38,36 +38,36 @@ export function formatTelemetryForChapter(
     case 'room1':
       return {
         chapterId,
-        primaryValue: `5 Tokoh Pancamitra & Akta Yayasan 1956`,
-        secondaryValue: `Dinding Kiri • Pintu 01`,
+        primaryValue: `8 Tokoh Founders & Akta Yayasan 1956`,
+        secondaryValue: `Balai Prakarsa Diponegoro • Pintu 01`,
       }
 
     case 'room2':
       return {
         chapterId,
-        primaryValue: `Keppres Penegerian 1960 & Pidato Soekarno`,
-        secondaryValue: `Dinding Kiri • Pintu 02`,
+        primaryValue: `Keppres Penegerian 1960 & PP No. 7/1961`,
+        secondaryValue: `Mandala Kedaulatan Ilmu • Pintu 02`,
       }
 
     case 'room3':
       return {
         chapterId,
-        primaryValue: `13 Rektor Universitas Diponegoro`,
-        secondaryValue: `Dinding Kiri • Pintu 03`,
+        primaryValue: `Estafet Kepemimpinan Rektorat Undip`,
+        secondaryValue: `Sasana Pamong Dharma • Pintu 03`,
       }
 
     case 'room4':
       return {
         chapterId,
-        primaryValue: `Pleburan–Tembalang • Widya Puraya • RSND`,
-        secondaryValue: `Dinding Kanan • Pintu 04`,
+        primaryValue: `Maket Ikonik • Pleburan – Tembalang`,
+        secondaryValue: `Karya Buana Tembalang • Pintu 04`,
       }
 
     case 'room5':
       return {
         chapterId,
-        primaryValue: `Cetak Biru & Linimasa Muladi Dome`,
-        secondaryValue: `Dinding Kanan • Pintu 05`,
+        primaryValue: `Milestone & Prestasi Nasional–Dunia`,
+        secondaryValue: `Puncak Jayawijaya Diponegoro • Pintu 05`,
       }
 
     case 'epilogue':
