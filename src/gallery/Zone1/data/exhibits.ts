@@ -640,4 +640,97 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     orientation: 'landscape',
     size: 'large',
   },
+
+  // 19. Kronologi Pengangkatan Rektor Universitas Diponegoro (1961–2019)
+  {
+    id: 'archives-kronologi-rektor-1961-2019',
+    title: 'Kronologi Pengangkatan Rektor Universitas Diponegoro (1961–2019)',
+    category: 'archive',
+    period: '1961–2019',
+    shortLabel: 'Arsip SK Rektorat (1961–2019)',
+    description:
+      'Dokumen arsip Kantor Kearsipan Universitas Diponegoro mengenai kronologi pengangkatan, pelantikan, pemberhentian, dan perpanjangan masa jabatan pimpinan Universitas Diponegoro tahun 1961–2019.',
+    highlights: [
+      '1961–1963: Mr. M.E. Soedarto (Pejabat Presiden/Presiden Undip) & Presidium Sementara Mochtar',
+      '1963–1966: Prof. Sunario, S.H. (Rektor) & Prof. Ir. J. Rais (Caretaker Rektor)',
+      '1966–1977: Brigjen TNI dr. A. Surojo (Caretaker hingga Rektor Definitif)',
+      '1977–1998: Prof. Sudarto, S.H., Prof. dr. Moeljono S.T., & Prof. Dr. Muladi, S.H.',
+      '1998–2019: Prof. Ir. Eko Budihardjo, Prof. Dr. dr. Soesilo Wibowo, Prof. Sudharto P. Hadi, & Prof. Dr. Yos Johan Utama',
+    ],
+    fullContent: `KRONOLOGI PENGANGKATAN REKTOR UNIVERSITAS DIPONEGORO TAHUN 1961–2019
+
+Berdasarkan dokumen arsip Surat Keputusan Pengangkatan Rektor Universitas Diponegoro Tahun 1961–2019 yang dihimpun oleh Kantor Kearsipan Universitas Diponegoro, berikut kronologi pengangkatan, pelantikan, pemberhentian, dan perpanjangan masa jabatan pimpinan Universitas Diponegoro.
+
+Tahun 1961
+• Berdasarkan Surat Keputusan Menteri Perguruan Tinggi dan Ilmu Pengetahuan RI Nomor 38924/CIII/P.T.I.P. tanggal 27 Juni 1961, Mr. M.E. Soedarto diangkat untuk sementara sebagai Pejabat Presiden Universitas Diponegoro di Semarang, terhitung mulai tanggal 1 Januari 1961. (Arsip, hlm. 1.)
+
+Tahun 1962
+• Berdasarkan Surat Keputusan Menteri Perguruan Tinggi dan Ilmu Pengetahuan RI Nomor 7167/UP/II/62 tanggal 8 Juni 1962, Mr. Soedarto (sebelumnya Lektor Kepala Hukum Pidana FHPM Undip) diangkat sebagai Presiden Universitas Diponegoro, terhitung mulai tanggal 1 Desember 1961. (Arsip, hlm. 2.)
+
+Tahun 1963
+• Berdasarkan SK Menteri PTIP RI Nomor 4340/UP/II/63 tanggal 14 Mei 1963, Soedarto, S.H., selaku Pejabat Rektor Undip ditugaskan mempersiapkan penugasan ke luar negeri. Terhitung mulai 15 Mei 1963, kepemimpinan Undip diserahkan kepada Presidium Sementara yang diketuai Mochtar, Gubernur/KDH Tk. I Jawa Tengah. (Arsip, hlm. 3.)
+• Berdasarkan Keppres RI Nomor 217/M Tahun 1963 tanggal 7 September 1963, Prof. Sunario, S.H. (mantan Menlu RI dan Dubes RI di London) diangkat sebagai Rektor Undip terhitung mulai 1 September 1963. (Arsip, hlm. 4–5.)
+• Berdasarkan SK Menteri PTIP RI Nomor 9294/UP/II/63 tanggal 13 September 1963, Presidium Sementara dibubarkan, Soedarto, S.H. diberhentikan dengan hormat, dan Prof. Sunarjo, S.H. ditetapkan sebagai Pejabat Rektor terhitung mulai 14 September 1963. (Arsip, hlm. 6–7.)
+
+Tahun 1966
+• Berdasarkan SK Deputi Menteri Perguruan Tinggi RI Nomor 2197/Sekret/BUP/66 tanggal 14 April 1966, Prof. Sunario, S.H. diberhentikan dengan hormat, dan Prof. Ir. J. Rais (Guru Besar Fakultas Teknik Undip) diangkat sebagai Caretaker Rektor terhitung mulai 14 April 1966. (Arsip, hlm. 8–9.)
+• Berdasarkan SK Dirjen Perguruan Tinggi RI Nomor 7330/Sekret/BUP/66 tanggal 22 November 1966, Prof. Ir. J. Rais diberhentikan dengan hormat, dan Kolonel dr. A. Surojo (Kepala RS Kodam VII/Diponegoro) diangkat sebagai Caretaker Rektor terhitung mulai 1 November 1966. (Arsip, hlm. 10–11.)
+
+Tahun 1969
+• Berdasarkan Keppres RI Nomor 39/M Tahun 1969 tanggal 21 Maret 1969 yang ditetapkan Presiden Soeharto, Brigadir Jenderal TNI dr. A. Surojo diangkat sebagai Rektor Undip terhitung mulai 1 Agustus 1968. (Arsip, hlm. 12–13.)
+
+Tahun 1972
+• Berdasarkan SK Mendikbud RI Nomor 20049/C/I/1972 tanggal 28 Juli 1972, Brigjen dr. A. Surojo ditugaskan melanjutkan jabatannya sebagai Pejabat Rektor Undip hingga 1 Juli 1973 secara penuh. (Arsip, hlm. 14–15.)
+
+Tahun 1973
+• Berdasarkan Keppres RI Nomor 183/M Tahun 1973 tanggal 23 Oktober 1973, Brigjen TNI dr. A. Surojo diberhentikan dengan hormat dan diangkat kembali sebagai Rektor Undip terhitung sejak serah terima jabatan. (Arsip, hlm. 16–17.)
+
+Tahun 1977
+• Berdasarkan Keppres RI Nomor 130/M Tahun 1977 tanggal 31 Oktober 1977, dr. A. Soeroyo diberhentikan dengan hormat dan Prof. Sudarto, S.H. diangkat sebagai Rektor Undip di Semarang. (Arsip, hlm. 18–20.)
+
+Tahun 1981
+• Keppres RI Nomor 210/M Tahun 1981 tercatat sebagai dasar pengangkatan Prof. Sudarto, S.H. sebagai Rektor Undip dalam bagian pertimbangan Keppres RI Nomor 2/M Tahun 1986. (Arsip, hlm. 21.)
+
+Tahun 1986
+• Berdasarkan Keppres RI Nomor 2/M Tahun 1986 tanggal 6 Januari 1986, Prof. Sudarto, S.H. diberhentikan dengan hormat dan Prof. dr. Moeljono Soegiarto Trastotenojo diangkat sebagai Rektor Undip periode 1986–1990. (Arsip, hlm. 21–22.)
+• Ditindaklanjuti Surat Pernyataan Pelantikan Nomor 417/C/1986 tanggal 14 Januari 1986 bahwa Prof. dr. Moeljono S.T. dilantik oleh Mendikbud Prof. Dr. Fuad Hassan pada 11 Januari 1986. (Arsip, hlm. 23.)
+
+Tahun 1990
+• Berdasarkan Keppres RI Nomor 31/M Tahun 1990 tanggal 6 Februari 1990, Prof. dr. Moeljono Soegiarto Trastotenojo diberhentikan dengan hormat dan diangkat kembali sebagai Rektor Undip periode 1990–1994. (Arsip, hlm. 24–26.)
+
+Tahun 1994
+• Berdasarkan Keppres RI Nomor 63/M Tahun 1994 tanggal 22 Februari 1994, Prof. dr. Moeljono Soegiarto Trastotenojo diberhentikan dengan hormat dan Prof. Dr. Muladi, S.H. diangkat sebagai Rektor Undip periode 1994–1998. (Arsip, hlm. 27–29.)
+
+Tahun 1998
+• Berdasarkan Keppres RI Nomor 100/M Tahun 1998 tanggal 18 April 1998, Prof. Ir. Eko Budihardjo, M.Sc. diangkat sebagai Rektor Undip masa jabatan 1998–2002. (Arsip, hlm. 30.)
+• Ditindaklanjuti Surat Pernyataan Pelantikan Nomor 150/MPK.A2/KP/1998 tanggal 20 Mei 1998 bahwa Prof. Ir. Eko Budihardjo, M.Sc. dilantik oleh Mendikbud Prof. Wiranto Arismunandar pada 19 Mei 1998. (Arsip, hlm. 31–32.)
+
+Tahun 2002
+• Berdasarkan SK Mendiknas RI Nomor 119/MPN.A4/KP/2002 tanggal 13 Mei 2002, Prof. Ir. Eko Budihardjo, M.Sc. ditetapkan sebagai Pejabat Rektor Undip mulai 19 Mei 2002 hingga pelantikan rektor definitif. (Arsip, hlm. 33.)
+• Berdasarkan Keppres RI Nomor 99/M Tahun 2002 tanggal 5 Juni 2002 (Presiden Megawati Soekarnoputri), Prof. Ir. Eko Budihardjo, M.Sc. diangkat kembali sebagai Rektor Undip masa jabatan 2002–2006. (Arsip, hlm. 34–36.)
+• Berdasarkan Surat Pernyataan Pelantikan Nomor 132/MPN.A4/KP/2002 tanggal 26 Juni 2002, Prof. Ir. Eko Budihardjo, M.Sc. dilantik oleh Mendiknas A. Malik Fadjar pada 15 Juni 2002 di Kampus Undip Semarang. (Arsip, hlm. 37–38.)
+
+Tahun 2006
+• Berdasarkan SK Mendiknas RI Nomor 119/MPN.A4/KP/2006 tanggal 5 Juni 2006, Prof. Ir. Eko Budihardjo, M.Sc. ditunjuk sebagai Pejabat Rektor mulai 15 Juni 2006 hingga pelantikan rektor definitif. (Arsip, hlm. 39–40.)
+• Berdasarkan Keppres RI Nomor 132/M Tahun 2006 tanggal 6 November 2006 (Presiden Susilo Bambang Yudhoyono), Prof. Dr. dr. Soesilo Wibowo, M.S.Med., Sp.And. diangkat sebagai Rektor Undip masa jabatan 2006–2010. (Arsip, hlm. 41–43.)
+• Berdasarkan Surat Pernyataan Pelantikan Nomor 189/MPN.A4/KP/2006 tanggal 10 November 2006, Prof. Dr. dr. Soesilo Wibowo dilantik oleh Mendiknas Prof. Dr. Bambang Sudibyo, MBA pada 9 November 2006. (Arsip, hlm. 43–45.)
+
+Tahun 2010
+• Berdasarkan SK Mendiknas RI Nomor 190/MPN.A4/KP/2010 tanggal 9 Desember 2010, Prof. Drs. Sudharto Prawata Hadi, MES., Ph.D. diangkat sebagai Rektor Undip masa jabatan 2010–2014. (Arsip, hlm. 46.)
+• Berdasarkan Surat Pernyataan Pelantikan Nomor 191/MPN.A4/KP/2010 tanggal 20 Desember 2010, Prof. Drs. Sudharto Prawata Hadi dilantik oleh Mendiknas Mohammad Nuh pada 18 Desember 2010 di Hall Rektorat Kampus Undip Tembalang. (Arsip, hlm. 47–51.)
+
+Tahun 2014
+• Berdasarkan SK Menristekdikti RI Nomor 251/MPK.A4/KP/2014 tanggal 12 November 2014, masa jabatan Prof. Drs. Sudharto Prawata Hadi diperpanjang mulai 18 Desember 2014 hingga dilantiknya Rektor Undip periode 2015–2019. (Arsip, hlm. 52–53.)
+
+Tahun 2015
+• Berdasarkan SK Menristekdikti RI Nomor 146/M/Kp/IV/2015 tanggal 9 April 2015, Prof. Dr. Yos Johan Utama, S.H., M.Hum. (Guru Besar Fakultas Hukum Undip) diangkat sebagai Rektor Undip periode 2015–2019. (Arsip, hlm. 52–53.)
+• Pada 13 April 2015, Prof. Dr. Yos Johan Utama dilantik oleh Menristekdikti Mohamad Nasir di Ruang Sidang Utama Gedung D Lt. 3 Ditjen Dikti, Jakarta. (Arsip, hlm. 54–55.)
+
+Tahun 2019
+• Berdasarkan Keputusan Majelis Wali Amanat (MWA) Undip Nomor 02/UN7.1/HK/2019 tanggal 11 April 2019, masa jabatan Prof. Dr. Yos Johan Utama diperpanjang mulai 11 April 2019 hingga pelantikan Rektor periode 2019–2024. (Arsip, hlm. 56–57, 59.)
+• Berdasarkan Keputusan MWA Undip Nomor 03/UN7.1/HK/2019 tanggal 29 April 2019, Prof. Dr. Yos Johan Utama diberhentikan dengan hormat dari periode 2015–2019 dan diangkat kembali sebagai Rektor Undip periode 2019–2024. (Arsip, hlm. 58, 60–61.)
+• Berdasarkan Berita Acara Pengambilan Sumpah Nomor 04/UN7.1/HK/2019 tanggal 29 April 2019, Prof. Dr. Yos Johan Utama diambil sumpah oleh Ketua MWA Undip Prof. Muliaman Dharmansyah Hadad, S.E., MPA., Ph.D. di Gedung Prof. Sudarto, S.H., Kampus Undip Tembalang. (Arsip, hlm. 62.)`,
+    orientation: 'portrait',
+    size: 'medium',
+  },
 ]

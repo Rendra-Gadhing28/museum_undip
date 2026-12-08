@@ -11,7 +11,7 @@ const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'coffee-table': '#5a4231',
   'plaster-white': '#e9e1d3',
   'granite-dark': '#444444',
-  'fabric-velvet': '#1d3557',
+  'fabric-velvet': '#2e568d',
   'zona2-tiles': '#D9CBB5',
   'zona2-wood': '#49372C',
   'zona2-fabric': '#673C38',
@@ -48,6 +48,7 @@ export interface PBRMaterialOptions {
   roughness?: number
   metalness?: number
   normalScale?: number
+  envMapIntensity?: number
 }
 
 class AssetCache {
@@ -154,10 +155,13 @@ class AssetCache {
     if (!QUALITY.current.physicalMaterials) {
       return this.getMaterial(`${key}-low`, () => {
         const rawColor = options.color
-        const resolvedColor =
+        let resolvedColor: THREE.ColorRepresentation =
           !rawColor || rawColor === '#ffffff' || rawColor === 0xffffff
             ? LOW_PBR_FALLBACK_COLORS[pbrType]
             : rawColor
+        if (pbrType === 'fabric-velvet') {
+          resolvedColor = new THREE.Color(resolvedColor).lerp(new THREE.Color('#4d7cc2'), 0.35)
+        }
         return new THREE.MeshStandardMaterial({
           color: resolvedColor,
           roughness: Math.max(options.roughness ?? 0.65, 0.55),
@@ -167,10 +171,15 @@ class AssetCache {
     }
 
     return this.getMaterial(key, () => {
+      const matColor =
+        pbrType === 'fabric-velvet'
+          ? new THREE.Color(options.color ?? '#ffffff').lerp(new THREE.Color('#ffffff'), 0.68)
+          : (options.color ?? '#ffffff')
       const mat = new THREE.MeshStandardMaterial({
-        color: options.color ?? '#ffffff',
+        color: matColor,
         roughness: options.roughness ?? 0.5,
         metalness: options.metalness ?? 0.05,
+        envMapIntensity: options.envMapIntensity ?? 1.0,
       })
 
       const basePath = `/textures/pbr/${pbrType}`

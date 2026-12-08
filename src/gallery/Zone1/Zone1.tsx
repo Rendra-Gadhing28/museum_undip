@@ -94,26 +94,51 @@ function Zone1ExposureSync({
 }
 
 /**
- * Menandakan bahwa Suspense 3D di dalam <Canvas> telah selesai dimuat
- * dan siap menampilkan frame pertama sebelum animasi judul dimulai.
+ * Menandakan bahwa Suspense 3D di dalam <Canvas> telah selesai dimuat,
+ * mengompilasi shader secara asinkron bila didukung, dan siap sebelum animasi judul dimulai.
  */
 function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
+  const { gl, scene, camera } = useThree()
   useEffect(() => {
+    let cancelled = false
+    let raf1 = 0
     let raf2 = 0
     let timer = 0
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        timer = window.setTimeout(() => {
-          onReady()
-        }, 400)
+
+    const finalize = () => {
+      if (cancelled) return
+      raf1 = window.requestAnimationFrame(() => {
+        if (cancelled) return
+        raf2 = window.requestAnimationFrame(() => {
+          if (cancelled) return
+          timer = window.setTimeout(() => {
+            if (!cancelled) onReady()
+          }, 180)
+        })
       })
-    })
+    }
+
+    const rendererAny = gl as THREE.WebGLRenderer & {
+      compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown>
+    }
+    if (typeof rendererAny.compileAsync === 'function') {
+      Promise.race([
+        rendererAny.compileAsync(scene, camera),
+        new Promise((resolve) => window.setTimeout(resolve, 2500)),
+      ])
+        .catch(() => {})
+        .finally(finalize)
+    } else {
+      finalize()
+    }
+
     return () => {
-      window.cancelAnimationFrame(raf1)
+      cancelled = true
+      if (raf1) window.cancelAnimationFrame(raf1)
       if (raf2) window.cancelAnimationFrame(raf2)
       if (timer) window.clearTimeout(timer)
     }
-  }, [onReady])
+  }, [gl, scene, camera, onReady])
   return null
 }
 
@@ -205,6 +230,7 @@ export function Zone1({
   })
 
   const moveInputRef = useRef<{ forward: number; strafe: number }>({ forward: 0, strafe: 0 })
+  const avatarPosRef = useRef<[number, number, number]>([...spawnPosition])
   const hoveredRef = useRef<string | null>(null)
   const panelOpenRef = useRef(false)
   const draggedRef = useRef(false)
@@ -525,6 +551,7 @@ export function Zone1({
 
 
       <Canvas
+        frameloop={!hasEnteredMuseum && isCanvasReady ? 'demand' : 'always'}
         shadows={!isLightMode}
         dpr={isLowQuality ? [1, 1] : [1, isMobile ? 1.25 : 1.5]}
         gl={{
@@ -563,6 +590,7 @@ export function Zone1({
               onHover={handleHover}
               onExitRoom={handleExitRoom}
             />
+            <CanvasReadyNotifier onReady={handleCanvasReady} />
           </Suspense>
         ) : (
           <Suspense fallback={null}>
@@ -597,9 +625,9 @@ export function Zone1({
                 onHover={handleHover}
               />
 
-              {/* Panduan Spatial Wayfinding Tutorial (Pasca-Sinematik, Champagne Glow, Zero Camera Lock) */}
+              {/* Panduan Spatial Wayfinding Tutorial (Responsif mengikuti avatar, Emas-Champagne Cerah, Zero Camera Lock) */}
               {!isIntroActive && hasEnteredMuseum && (
-                <SpatialWayfinding3D portals={ZONE1_PORTAL_DOORS} />
+                <SpatialWayfinding3D portals={ZONE1_PORTAL_DOORS} avatarPosRef={avatarPosRef} />
               )}
 
               {/* Dinding Monumen Logo UNDIP dengan Lapisan Kayu Futuristik, Garis LED & Bendera */}
@@ -632,11 +660,10 @@ export function Zone1({
                 onStateUpdate={setCinematicState}
                 onComplete={finishIntro}
               />
+              <CanvasReadyNotifier onReady={handleCanvasReady} />
             </group>
           </Suspense>
         )}
-
-        <CanvasReadyNotifier onReady={handleCanvasReady} />
 
         <Suspense fallback={null}>
           <ThirdPersonControls
@@ -656,6 +683,7 @@ export function Zone1({
             avatarId={selectedAvatar}
             onFocusArrived={handleFocusArrived}
             onPositionChange={handlePositionChange}
+            externalPosRef={avatarPosRef}
           />
         </Suspense>
       </Canvas>

@@ -45,6 +45,7 @@ function MasterMuseumContent() {
   const { quality, setQuality } = useGraphicsQuality()
   const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender | null>(null)
   const [hasEnteredMuseum, setHasEnteredMuseum] = useState(false)
+  const [canMountViewport, setCanMountViewport] = useState(false)
   const [isZone1CanvasReady, setIsZone1CanvasReady] = useState(false)
   const [isIntroActive, setIsIntroActive] = useState(false)
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -115,6 +116,22 @@ function MasterMuseumContent() {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
+
+  // Tunda mounting Canvas 3D selama ~340ms setelah pilih karakter agar animasi masuk preloader berjalan mulus 60 FPS
+  useEffect(() => {
+    if (selectedAvatar === null) {
+      setCanMountViewport(false)
+      return
+    }
+    if (hasEnteredMuseum) {
+      setCanMountViewport(true)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setCanMountViewport(true)
+    }, 340)
+    return () => window.clearTimeout(timer)
+  }, [selectedAvatar, hasEnteredMuseum])
 
   // Jika tidak ada aktivitas selama 30 menit, reset sesi dan kembalikan ke layar awal
   useEffect(() => {
@@ -340,43 +357,45 @@ function MasterMuseumContent() {
         </aside>
       )}
 
-      {/* Render Viewport: Memuat bundel zona yang aktif */}
+      {/* Render Viewport: Memuat bundel zona yang aktif secara bertahap agar preloader tidak patah-patah */}
       <main className="gr-zone-viewport">
-        <WebGLErrorBoundary>
-          <Suspense
-            fallback={
-              hasEnteredMuseum ? (
-                <ZoneTransitionLoader phase="active" targetZone={targetZone} />
-              ) : null
-            }
-          >
-            {currentZone === 'zone1' && (
-              <Zone1
-                onSwitchZone={handleSwitchZone}
-                onIntroStateChange={setIsIntroActive}
-                selectedAvatar={selectedAvatar}
-                skipPreloader={hasEnteredMuseum}
-                hasEnteredMuseum={hasEnteredMuseum}
-                onCanvasReady={handleZone1CanvasReady}
-                onPreloaderComplete={handlePreloaderLoaded}
-              />
-            )}
-            {currentZone === 'zone2' && (
-              <Zone2
-                onSwitchZone={handleSwitchZone}
-                selectedAvatar={selectedAvatar}
-                onCanvasReady={handleZone1CanvasReady}
-              />
-            )}
-            {currentZone === 'zone3' && (
-              <Zone3
-                onSwitchZone={handleSwitchZone}
-                selectedAvatar={selectedAvatar}
-                onCanvasReady={handleZone1CanvasReady}
-              />
-            )}
-          </Suspense>
-        </WebGLErrorBoundary>
+        {canMountViewport && (
+          <WebGLErrorBoundary>
+            <Suspense
+              fallback={
+                hasEnteredMuseum ? (
+                  <ZoneTransitionLoader phase="active" targetZone={targetZone} />
+                ) : null
+              }
+            >
+              {currentZone === 'zone1' && (
+                <Zone1
+                  onSwitchZone={handleSwitchZone}
+                  onIntroStateChange={setIsIntroActive}
+                  selectedAvatar={selectedAvatar}
+                  skipPreloader={hasEnteredMuseum}
+                  hasEnteredMuseum={hasEnteredMuseum}
+                  onCanvasReady={handleZone1CanvasReady}
+                  onPreloaderComplete={handlePreloaderLoaded}
+                />
+              )}
+              {currentZone === 'zone2' && (
+                <Zone2
+                  onSwitchZone={handleSwitchZone}
+                  selectedAvatar={selectedAvatar}
+                  onCanvasReady={handleZone1CanvasReady}
+                />
+              )}
+              {currentZone === 'zone3' && (
+                <Zone3
+                  onSwitchZone={handleSwitchZone}
+                  selectedAvatar={selectedAvatar}
+                  onCanvasReady={handleZone1CanvasReady}
+                />
+              )}
+            </Suspense>
+          </WebGLErrorBoundary>
+        )}
       </main>
     </div>
   )

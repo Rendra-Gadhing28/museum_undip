@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MobileControlsProps } from './types'
 
 const JOYSTICK_RADIUS = 48
@@ -19,6 +19,17 @@ export function MobileControls({
   const activeRef = useRef(false)
   const [knob, setKnob] = useState({ x: 0, y: 0 })
   const [isSprinting, setIsSprinting] = useState(false)
+
+  useEffect(() => {
+    if (!visible) {
+      activeRef.current = false
+      if (moveInputRef.current) {
+        moveInputRef.current.forward = 0
+        moveInputRef.current.strafe = 0
+      }
+      setKnob({ x: 0, y: 0 })
+    }
+  }, [visible, moveInputRef])
 
   const toggleSprint = () => {
     setIsSprinting((prev) => {

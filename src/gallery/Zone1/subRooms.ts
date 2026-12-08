@@ -107,8 +107,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'muladi-dome',
     doorNumber: 'RUANG 05',
-    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
-    subtitle: 'Milestone & Prestasi Nasional & Dunia',
+    title: 'Ruang Puncak Jaya Wijaya',
+    subtitle: 'Pencapaian & Prestasi Nasional serta Internasional Undip',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 4.8, -18.0],
     rotationY: -Math.PI / 2,

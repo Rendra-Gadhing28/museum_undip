@@ -82,11 +82,11 @@ function HistoricalTimelineWall({
 
   return (
     <group>
-      {/* Header Linimasa */}
-      <group position={[wallX, 4.5, 0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Header Linimasa (z-offset di depan pilaster agar teks tidak terhalang) */}
+      <group position={[wallX + 0.09, 4.5, 0]} rotation={[0, Math.PI / 2, 0]}>
         <mesh geometry={lampGeoms.headerBox} material={lampMats.navy} />
         <Text
-          position={[0, 0, 0.04]}
+          position={[0, 0, 0.045]}
           fontSize={0.23}
           maxWidth={length - 5.0}
           textAlign="center"
@@ -454,7 +454,6 @@ export function GalleryRoom01({
         id="exit-to-base-zone"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone'}

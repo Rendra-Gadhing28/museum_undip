@@ -363,9 +363,9 @@ export function GalleryRoom04({
 
       {/* 5. Koleksi Pameran Dinding Kiri (Pleburan s.d. Peletakan Batu Pertama) */}
       <group>
-        <group position={[-halfW + 0.15, 4.55, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <group position={[-halfW + 0.35, 4.55, 0]} rotation={[0, Math.PI / 2, 0]}>
           <mesh material={mats.navyRibbon} geometry={geos.navyRibbon} />
-          <Text position={[0, 0, 0.04]} fontSize={0.25} color={C.gold} anchorX="center" anchorY="middle">
+          <Text position={[0, 0, 0.045]} fontSize={0.25} color={C.gold} anchorX="center" anchorY="middle">
             DOKUMENTASI KAMPUS PLEBURAN &amp; PERINTISAN TEMBALANG (1969–1990)
           </Text>
         </group>
@@ -399,9 +399,9 @@ export function GalleryRoom04({
 
       {/* 6. Koleksi Pameran Dinding Kanan (Widya Puraya s.d. Waduk) */}
       <group>
-        <group position={[halfW - 0.15, 4.55, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <group position={[halfW - 0.35, 4.55, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <mesh material={mats.navyRibbon} geometry={geos.navyRibbon} />
-          <Text position={[0, 0, 0.04]} fontSize={0.23} color={C.gold} anchorX="center" anchorY="middle">
+          <Text position={[0, 0, 0.045]} fontSize={0.23} color={C.gold} anchorX="center" anchorY="middle">
             TRANSFORMASI FISIK MODERN &amp; FASILITAS TERPADU TEMBALANG (1993–SEKARANG)
           </Text>
         </group>
@@ -502,7 +502,6 @@ export function GalleryRoom04({
         id="exit-to-base-zone-04"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone-04'}

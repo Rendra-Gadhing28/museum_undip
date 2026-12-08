@@ -153,7 +153,7 @@ function PanoramicPhotoRibbon({
 
   const geos = useMemo(() => {
     return {
-      backdrop: assetCache.getGeometry(`r5-pr-backdrop-${length}`, () => new THREE.BoxGeometry(length - 2.0, 4.2, 0.06)),
+      backdrop: assetCache.getGeometry(`r5-pr-backdrop-v2-${length}`, () => new THREE.BoxGeometry(length - 2.0, 4.4, 0.06)),
       photoStrip: assetCache.getGeometry(`r5-pr-photo-strip-${length}`, () => new THREE.BoxGeometry(length - 2.4, 1.0, 0.03)),
       photoPlane: assetCache.getGeometry('r5-pr-photo-plane', () => new THREE.PlaneGeometry(1.45, 0.9)),
       photoTrim: assetCache.getGeometry('r5-pr-photo-trim', () => new THREE.BoxGeometry(1.48, 0.02, 0.01)),
@@ -169,7 +169,7 @@ function PanoramicPhotoRibbon({
   return (
     <group position={[wallX, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
       {/* 1. Panel Dinding Latar Belakang Putih Gading */}
-      <mesh position={[0, 2.7, 0.04]} material={mats.ribbonBackdrop} geometry={geos.backdrop} />
+      <mesh position={[0, 2.8, 0.04]} material={mats.ribbonBackdrop} geometry={geos.backdrop} />
 
       {/* 2. Pita Atas: Deretan Foto Arsip Berkelanjutan (Semua Interaktif) */}
       <mesh position={[0, 3.85, 0.08]} material={mats.photoFrame} geometry={geos.photoStrip} />
@@ -221,8 +221,8 @@ function PanoramicPhotoRibbon({
       <mesh position={[0, 3.22, 0.16]} material={mats.goldTrim} geometry={geos.nicheTrim} />
       <mesh position={[0, 1.58, 0.16]} material={mats.goldTrim} geometry={geos.nicheTrim} />
 
-      {/* Label Header Pameran */}
-      <group position={[0, 4.45, 0.14]}>
+      {/* Label Header Pameran (berada di atas lampu bingkai agar tidak terhalang) */}
+      <group position={[0, 4.74, 0.16]}>
         <Text
           fontSize={isMobile ? 0.14 : 0.18}
           color={C.deepNavy}
@@ -1255,7 +1255,6 @@ export function GalleryRoom05({
         id="exit-to-base-zone-05"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone-05'}

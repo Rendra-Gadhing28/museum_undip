@@ -2,106 +2,383 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
-import type { Zone1PortalDoor, Zone1RoomId } from '../subRooms'
+import type { Zone1PortalDoor } from '../subRooms'
 import {
   getCurrentTargetRoomId,
   useWayfindingStore,
 } from './useWayfindingStore'
 
-const CHAMPAGNE_PRIMARY = '#F7E7CE'
-const CHAMPAGNE_WARM = '#E8CEA2'
-const CHAMPAGNE_CONTRAST = '#6A4E2A'
+const GOLD_BRIGHT = '#FFE699'
+const GOLD_CORE = '#FFF8DC'
+const GOLD_CONTRAST = '#5A3A14'
 
-function stairPoint(t: number, yOffset = 0.035): [number, number, number] {
-  const s = 0.5 - 0.5 * Math.cos(t * Math.PI)
-  const cx = 6.5 + 6.5 * s
-  const cz = -6.5 - 7.16 * t
-  const stepIdx = Math.round(t * 20)
-  const y = ((stepIdx + 1) / 21) * 4.94 + yOffset
-  return [cx, y, cz]
+const RIBBON_SEGMENTS = 84
+const RIBBON_WIDTH = 0.92
+const MAX_WAYPOINTS = 8
+
+interface RectObstacle {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
+interface CircleObstacle {
+  x: number
+  z: number
+  r: number
+}
+
+// Rintangan fisik Lantai 1 (dengan margin aman 0.75m untuk pita cahaya)
+const FLOOR1_RECT_OBSTACLES: RectObstacle[] = [
+  // Pedestal Patung Diponegoro Sentral
+  { minX: -2.15, maxX: 2.15, minZ: -10.5, maxZ: -5.4 },
+  // Papan Direktori Museum
+  { minX: 3.1, maxX: 5.9, minZ: 8.1, maxZ: 10.9 },
+  // Dinding/Struktur Samping Tangga Kiri & Kanan
+  { minX: -7.1, maxX: -4.2, minZ: -14.4, maxZ: -6.3 },
+  { minX: 4.2, maxX: 7.1, minZ: -14.4, maxZ: -6.3 },
+  // Stand Bendera Upacara
+  { minX: 2.4, maxX: 5.6, minZ: -10.8, maxZ: -8.8 },
+]
+
+const FLOOR1_CIRCLE_OBSTACLES: CircleObstacle[] = [
+  { x: -12.2, z: 10.2, r: 1.15 },
+  { x: -12.2, z: -3.0, r: 1.15 },
+  { x: 12.2, z: 10.2, r: 1.15 },
+  { x: 12.2, z: -3.0, r: 1.15 },
+]
+
+// Titik koridor aman di Lantai 1 untuk routing bebas tabrakan
+const FLOOR1_WAYGRAPH_NODES: [number, number][] = [
+  [0, 11.8],    // 0: Depan entrance
+  [-3.2, 9.2],  // 1: Koridor depan kiri
+  [2.2, 6.2],   // 2: Tengah sebelum patung
+  [-8.5, 6.8],  // 3: Koridor kiri depan
+  [8.5, 6.8],   // 4: Koridor kanan depan
+  [-14.6, 4.0], // 5: Depan Ruang 01
+  [14.6, 4.0],  // 6: Depan Ruang 03
+  [-8.5, 0.0],  // 7: Tengah kiri
+  [8.5, 0.0],   // 8: Tengah kanan
+  [-14.6, -4.0],// 9: Depan Ruang 02
+  [14.6, -4.0], // 10: Depan Ruang 04
+  [-3.4, -4.2], // 11: Tengah belakang-kiri patung
+  [3.4, -4.2],  // 12: Tengah belakang-kanan patung
+  [0.0, -4.2],  // 13: Tengah depan patung
+  [-6.5, -5.5], // 14: Mulut tangga kiri
+  [6.5, -5.5],  // 15: Mulut tangga kanan
+]
+
+function segmentHitsRect(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  rect: RectObstacle,
+): boolean {
+  // Slab intersection test in XZ
+  const dx = bx - ax
+  const dz = bz - az
+  let tMin = 0
+  let tMax = 1
+
+  if (Math.abs(dx) < 1e-6) {
+    if (ax < rect.minX || ax > rect.maxX) return false
+  } else {
+    const invDx = 1 / dx
+    let t1 = (rect.minX - ax) * invDx
+    let t2 = (rect.maxX - ax) * invDx
+    if (t1 > t2) [t1, t2] = [t2, t1]
+    tMin = Math.max(tMin, t1)
+    tMax = Math.min(tMax, t2)
+    if (tMin > tMax) return false
+  }
+
+  if (Math.abs(dz) < 1e-6) {
+    if (az < rect.minZ || az > rect.maxZ) return false
+  } else {
+    const invDz = 1 / dz
+    let t1 = (rect.minZ - az) * invDz
+    let t2 = (rect.maxZ - az) * invDz
+    if (t1 > t2) [t1, t2] = [t2, t1]
+    tMin = Math.max(tMin, t1)
+    tMax = Math.min(tMax, t2)
+    if (tMin > tMax) return false
+  }
+
+  return true
+}
+
+function segmentHitsCircle(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  c: CircleObstacle,
+): boolean {
+  const dx = bx - ax
+  const dz = bz - az
+  const lenSq = dx * dx + dz * dz
+  if (lenSq < 1e-6) {
+    return Math.hypot(ax - c.x, az - c.z) < c.r
+  }
+  const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / lenSq))
+  const px = ax + t * dx
+  const pz = az + t * dz
+  return Math.hypot(px - c.x, pz - c.z) < c.r
+}
+
+function isFloor1SegmentClear(ax: number, az: number, bx: number, bz: number): boolean {
+  for (const r of FLOOR1_RECT_OBSTACLES) {
+    if (segmentHitsRect(ax, az, bx, bz, r)) return false
+  }
+  for (const c of FLOOR1_CIRCLE_OBSTACLES) {
+    if (segmentHitsCircle(ax, az, bx, bz, c)) return false
+  }
+  return true
 }
 
 /**
- * Jalur kontrol lengkung untuk tiap ruangan (berurutan 1 -> 5).
- * Menghindari kolom Ionic (±12.2, 10.2 / -3.0), Peta Miniatur (0, 0.5), dan Podium (0, -8.0).
+ * Mencari jalur 2D terpendek di Lantai 1 dengan menghindari patung, papan direktori, kolom, & tangga.
  */
-const ROOM_PATH_CONTROL_POINTS: Record<Zone1RoomId, [number, number, number][]> = {
-  'yayasan-pendiri': [
-    [0, 0.032, 11.4],
-    [-4.2, 0.032, 9.6],
-    [-8.8, 0.032, 7.2],
-    [-13.0, 0.032, 5.2],
-    [-16.3, 0.032, 4.0],
-  ],
-  'penegerian-soekarno': [
-    [-15.3, 0.032, 3.6],
-    [-14.6, 0.032, 0.0],
-    [-15.2, 0.032, -3.0],
-    [-16.3, 0.032, -4.0],
-  ],
-  'rektorat-pimpinan': [
-    [-15.3, 0.032, -4.0],
-    [-9.2, 0.032, -4.6],
-    [0.0, 0.032, -4.3],
-    [8.8, 0.032, -1.2],
-    [13.8, 0.032, 2.2],
-    [16.3, 0.032, 4.0],
-  ],
-  'pembangunan-kampus': [
-    [15.3, 0.032, 3.6],
-    [14.6, 0.032, 0.0],
-    [15.2, 0.032, -3.0],
-    [16.3, 0.032, -4.0],
-  ],
-  'muladi-dome': [
-    [15.2, 0.032, -4.2],
-    [11.2, 0.032, -5.2],
-    [6.8, 0.27, -6.5],
-    stairPoint(0.18),
-    stairPoint(0.38),
-    stairPoint(0.58),
-    stairPoint(0.78),
-    stairPoint(0.98),
-    [13.8, 4.975, -15.2],
-    [15.3, 4.975, -17.2],
-    [16.4, 4.975, -18.0],
-  ],
+function findFloor1PathXZ(
+  startX: number,
+  startZ: number,
+  endX: number,
+  endZ: number,
+): [number, number][] {
+  if (isFloor1SegmentClear(startX, startZ, endX, endZ)) {
+    return [
+      [startX, startZ],
+      [endX, endZ],
+    ]
+  }
+
+  // Dijkstra ringan atas start + graph nodes + end (total 18 simpul)
+  const pts: [number, number][] = [
+    [startX, startZ],
+    ...FLOOR1_WAYGRAPH_NODES,
+    [endX, endZ],
+  ]
+  const n = pts.length
+  const endIdx = n - 1
+  const dist = new Float64Array(n).fill(Infinity)
+  const prev = new Int16Array(n).fill(-1)
+  const visited = new Uint8Array(n)
+  dist[0] = 0
+
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1
+    let best = Infinity
+    for (let i = 0; i < n; i++) {
+      if (!visited[i] && dist[i] < best) {
+        best = dist[i]
+        u = i
+      }
+    }
+    if (u === -1 || u === endIdx) break
+    visited[u] = 1
+
+    const [ux, uz] = pts[u]
+    for (let v = 0; v < n; v++) {
+      if (visited[v]) continue
+      const [vx, vz] = pts[v]
+      if (!isFloor1SegmentClear(ux, uz, vx, vz)) continue
+      const w = Math.hypot(vx - ux, vz - uz)
+      if (dist[u] + w < dist[v]) {
+        dist[v] = dist[u] + w
+        prev[v] = u
+      }
+    }
+  }
+
+  if (prev[endIdx] === -1) {
+    // Fallback aman bila start berada tepat di pinggir rintangan
+    const midX = (startX + endX) * 0.5
+    const midZ = startZ > 0 ? 4.0 : -4.0
+    return [
+      [startX, startZ],
+      [midX, midZ],
+      [endX, endZ],
+    ]
+  }
+
+  const raw: [number, number][] = []
+  let cur = endIdx
+  while (cur !== -1) {
+    raw.push(pts[cur])
+    cur = prev[cur]
+  }
+  raw.reverse()
+
+  // String-pulling agar jalur lurus & ramping tanpa belokan kaku
+  const pulled: [number, number][] = [raw[0]]
+  let i = 0
+  while (i < raw.length - 1) {
+    let furthest = i + 1
+    for (let j = raw.length - 1; j > i + 1; j--) {
+      if (isFloor1SegmentClear(raw[i][0], raw[i][1], raw[j][0], raw[j][1])) {
+        furthest = j
+        break
+      }
+    }
+    pulled.push(raw[furthest])
+    i = furthest
+  }
+  return pulled
 }
 
-/** Membangun geometri pita lantai melengkung mengikuti CatmullRomCurve3 */
-function buildFloorRibbonGeometry(
-  controlPoints: [number, number, number][],
-  width = 0.62,
-  segments = 76,
-): THREE.BufferGeometry {
-  const vectors = controlPoints.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
-  const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.4)
-  const positions: number[] = []
-  const uvs: number[] = []
+function stairPoint(
+  t: number,
+  side: 1 | -1 = 1,
+  yOffset = 0.045,
+): [number, number, number] {
+  const s = 0.5 - 0.5 * Math.cos(t * Math.PI)
+  const cx = side * (6.5 + 6.5 * s)
+  const cz = -6.16 - 7.74 * t
+  const y = THREE.MathUtils.lerp(0.235, 4.94, t) + yOffset
+  return [cx, y, cz]
+}
+
+function getDoorThresholdTarget(portal: Zone1PortalDoor): [number, number, number] {
+  if (portal.id === 'muladi-dome') {
+    return [16.35, 4.982, -18.0]
+  }
+  const offsetX = portal.wall === 'left' ? 1.55 : -1.55
+  return [portal.position[0] + offsetX, 0.042, portal.position[2]]
+}
+
+/**
+ * Membangun daftar titik kontrol 3D dinamis dari posisi kaki avatar menuju pintu target aktif.
+ * Menangani navigasi dalam 1 lantai maupun lintas lantai (tangga kembar & balkon mezzanine).
+ */
+function buildDynamicControlPoints(
+  avatarPos: [number, number, number],
+  portal: Zone1PortalDoor,
+): [number, number, number][] {
+  const [ax, ay, az] = avatarPos
+  const target = getDoorThresholdTarget(portal)
+  const targetOnFloor2 = portal.id === 'muladi-dome'
+
+  const avatarOnFloor2 = ay >= 3.6 || (az <= -13.95 && ay >= 2.2)
+  const avatarOnStairs = !avatarOnFloor2 && ay >= 0.35 && az <= -6.05 && az >= -14.0
+
+  const pts: [number, number, number][] = []
+  const pushUnique = (p: [number, number, number]) => {
+    if (pts.length === 0) {
+      pts.push(p)
+      return
+    }
+    const last = pts[pts.length - 1]
+    if (Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) > 0.25) {
+      pts.push(p)
+    }
+  }
+
+  if (targetOnFloor2) {
+    if (avatarOnFloor2) {
+      // Sudah di Lantai 2: langsung menyusuri balkon menuju Pintu 05
+      pushUnique([ax, 4.982, az])
+      if (ax < 10.5 && az > -15.6) {
+        pushUnique([Math.min(12.8, ax + 4.0), 4.982, -16.4])
+      }
+      pushUnique([14.8, 4.982, -17.4])
+      pushUnique(target)
+    } else if (avatarOnStairs) {
+      // Sedang di anak tangga: lanjutkan naik sisa tangga -> mezzanine -> Pintu 05
+      const side: 1 | -1 = ax >= 0 ? 1 : -1
+      const tCur = THREE.MathUtils.clamp((-6.16 - az) / 7.74, 0, 1)
+      pushUnique([ax, ay + 0.045, az])
+      for (const stepT of [0.22, 0.45, 0.68, 0.88, 1.0]) {
+        if (stepT > tCur + 0.06) {
+          pushUnique(stairPoint(stepT, side))
+        }
+      }
+      if (side === -1) {
+        pushUnique([-13.0, 4.982, -16.4])
+        pushUnique([0.0, 4.982, -16.8])
+      }
+      pushUnique([14.2, 4.982, -16.4])
+      pushUnique(target)
+    } else {
+      // Di Lantai 1: rute bebas rintangan ke mulut tangga -> naik tangga -> Pintu 05
+      const side: 1 | -1 = ax < -2.8 ? -1 : 1
+      const stairEntryX = side * 6.5
+      const stairEntryZ = -5.6
+      const f1 = findFloor1PathXZ(ax, az, stairEntryX, stairEntryZ)
+      for (const [x, z] of f1) {
+        pushUnique([x, 0.042, z])
+      }
+      for (const stepT of [0.05, 0.28, 0.52, 0.76, 0.98]) {
+        pushUnique(stairPoint(stepT, side))
+      }
+      if (side === -1) {
+        pushUnique([-13.0, 4.982, -16.4])
+        pushUnique([0.0, 4.982, -16.8])
+      }
+      pushUnique([14.2, 4.982, -16.4])
+      pushUnique(target)
+    }
+  } else {
+    // Target di Lantai 1 (Ruang 01 - 04)
+    if (avatarOnFloor2) {
+      // Avatar di Lantai 2: arahkan turun lewat tangga searah target
+      const side: 1 | -1 = portal.wall === 'left' ? (ax > 5 ? 1 : -1) : (ax < -5 ? -1 : 1)
+      pushUnique([ax, 4.982, az])
+      if (Math.abs(ax - side * 13.0) > 4.0) {
+        pushUnique([side * 13.0, 4.982, -15.6])
+      }
+      for (const stepT of [0.98, 0.76, 0.52, 0.28, 0.05]) {
+        pushUnique(stairPoint(stepT, side))
+      }
+      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2])
+      for (const [x, z] of f1) {
+        pushUnique([x, 0.042, z])
+      }
+    } else if (avatarOnStairs) {
+      // Avatar sedang di tangga -> turun ke lantai 1 lalu menuju pintu target
+      const side: 1 | -1 = ax >= 0 ? 1 : -1
+      const tCur = THREE.MathUtils.clamp((-6.16 - az) / 7.74, 0, 1)
+      pushUnique([ax, ay + 0.045, az])
+      for (const stepT of [0.85, 0.62, 0.38, 0.14, 0.0]) {
+        if (stepT < tCur - 0.06) {
+          pushUnique(stairPoint(stepT, side))
+        }
+      }
+      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2])
+      for (const [x, z] of f1) {
+        pushUnique([x, 0.042, z])
+      }
+    } else {
+      // Avatar & Target sama-sama di Lantai 1
+      const f1 = findFloor1PathXZ(ax, az, target[0], target[2])
+      for (const [x, z] of f1) {
+        pushUnique([x, 0.042, z])
+      }
+    }
+  }
+
+  // Pastikan selalu minimal 2 titik terpisah agar CatmullRomCurve3 valid
+  if (pts.length === 1) {
+    const p0 = pts[0]
+    pts.unshift([p0[0] + (p0[0] > 0 ? -0.45 : 0.45), p0[1], p0[2]])
+  }
+  return pts
+}
+
+/** Alokasi awal BufferGeometry pita agar dapat diperbarui in-place tanpa GC spike */
+function createDynamicRibbonGeometry(segments = RIBBON_SEGMENTS): THREE.BufferGeometry {
+  const vertexCount = (segments + 1) * 2
+  const positions = new Float32Array(vertexCount * 3)
+  const uvs = new Float32Array(vertexCount * 2)
   const indices: number[] = []
-  const up = new THREE.Vector3(0, 1, 0)
-  const halfW = width * 0.5
 
   for (let i = 0; i <= segments; i++) {
     const t = i / segments
-    const pt = curve.getPointAt(t)
-    const tangent = curve.getTangentAt(t)
-    // Proyeksi horizontal untuk normal samping agar pita selalu rata permukaan lantai/tangga
-    const side = new THREE.Vector3().crossVectors(up, tangent)
-    if (side.lengthSq() < 1e-5) {
-      side.set(1, 0, 0)
-    } else {
-      side.normalize()
-    }
-
-    const left = pt.clone().addScaledVector(side, halfW)
-    const right = pt.clone().addScaledVector(side, -halfW)
-
-    positions.push(left.x, left.y, left.z)
-    positions.push(right.x, right.y, right.z)
-
-    uvs.push(t, 0)
-    uvs.push(t, 1)
+    uvs[i * 4] = t
+    uvs[i * 4 + 1] = 0
+    uvs[i * 4 + 2] = t
+    uvs[i * 4 + 3] = 1
 
     if (i < segments) {
       const a = i * 2
@@ -113,38 +390,81 @@ function buildFloorRibbonGeometry(
   }
 
   const geom = new THREE.BufferGeometry()
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  const posAttr = new THREE.BufferAttribute(positions, 3)
+  posAttr.setUsage(THREE.DynamicDrawUsage)
+  geom.setAttribute('position', posAttr)
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
   geom.setIndex(indices)
-  geom.computeVertexNormals()
   return geom
 }
 
-function sampleWaypointsAlongCurve(
+const _up = new THREE.Vector3(0, 1, 0)
+const _pt = new THREE.Vector3()
+const _tan = new THREE.Vector3()
+const _side = new THREE.Vector3()
+
+function updateRibbonAndWaypointsInPlace(
+  geom: THREE.BufferGeometry,
   controlPoints: [number, number, number][],
-  count = 7,
-): [number, number, number][] {
+  waypointPositions: THREE.Vector3[],
+  width = RIBBON_WIDTH,
+  segments = RIBBON_SEGMENTS,
+): number {
   const vectors = controlPoints.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
-  const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.4)
-  const pts: [number, number, number][] = []
-  for (let i = 0; i < count; i++) {
-    const t = 0.04 + (i / Math.max(1, count - 1)) * 0.88
-    const p = curve.getPointAt(t)
-    pts.push([p.x, p.y + 0.004, p.z])
+  const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.35)
+  const totalLength = curve.getLength()
+  const posAttr = geom.getAttribute('position') as THREE.BufferAttribute
+  const arr = posAttr.array as Float32Array
+  const halfW = width * 0.5
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments
+    curve.getPointAt(t, _pt)
+    curve.getTangentAt(t, _tan)
+    _side.crossVectors(_up, _tan)
+    if (_side.lengthSq() < 1e-5) {
+      _side.set(1, 0, 0)
+    } else {
+      _side.normalize()
+    }
+
+    const base = i * 6
+    arr[base] = _pt.x + _side.x * halfW
+    arr[base + 1] = _pt.y
+    arr[base + 2] = _pt.z + _side.z * halfW
+
+    arr[base + 3] = _pt.x - _side.x * halfW
+    arr[base + 4] = _pt.y
+    arr[base + 5] = _pt.z - _side.z * halfW
   }
-  return pts
+
+  posAttr.needsUpdate = true
+  geom.computeBoundingSphere()
+
+  const activeCount = Math.min(
+    MAX_WAYPOINTS,
+    Math.max(1, Math.floor(totalLength / 2.6)),
+  )
+  for (let i = 0; i < MAX_WAYPOINTS; i++) {
+    if (i < activeCount) {
+      const t = activeCount === 1 ? 0.55 : 0.14 + (i / (activeCount - 1)) * 0.76
+      curve.getPointAt(t, waypointPositions[i])
+      waypointPositions[i].y += 0.006
+    }
+  }
+  return activeCount
 }
 
-function createChampagneDiscTexture(): THREE.CanvasTexture {
+function createGoldDiscTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 256
   const ctx = canvas.getContext('2d')!
   const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124)
-  grad.addColorStop(0.0, 'rgba(255, 246, 229, 0.95)')
-  grad.addColorStop(0.36, 'rgba(247, 231, 206, 0.78)')
-  grad.addColorStop(0.7, 'rgba(232, 206, 162, 0.34)')
-  grad.addColorStop(1.0, 'rgba(232, 206, 162, 0.0)')
+  grad.addColorStop(0.0, 'rgba(255, 253, 240, 1.0)')
+  grad.addColorStop(0.32, 'rgba(255, 234, 165, 0.92)')
+  grad.addColorStop(0.68, 'rgba(244, 200, 110, 0.45)')
+  grad.addColorStop(1.0, 'rgba(244, 200, 110, 0.0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
   const tex = new THREE.CanvasTexture(canvas)
@@ -158,9 +478,9 @@ function createContrastHaloTexture(): THREE.CanvasTexture {
   canvas.height = 256
   const ctx = canvas.getContext('2d')!
   const grad = ctx.createRadialGradient(128, 128, 22, 128, 128, 126)
-  grad.addColorStop(0.0, 'rgba(92, 67, 34, 0.42)')
-  grad.addColorStop(0.58, 'rgba(92, 67, 34, 0.24)')
-  grad.addColorStop(1.0, 'rgba(92, 67, 34, 0.0)')
+  grad.addColorStop(0.0, 'rgba(72, 46, 16, 0.58)')
+  grad.addColorStop(0.58, 'rgba(72, 46, 16, 0.32)')
+  grad.addColorStop(1.0, 'rgba(72, 46, 16, 0.0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
   const tex = new THREE.CanvasTexture(canvas)
@@ -175,20 +495,19 @@ function createVerticalMistTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!
 
   const vGrad = ctx.createLinearGradient(0, 256, 0, 0)
-  vGrad.addColorStop(0.0, 'rgba(247, 231, 206, 0.85)')
-  vGrad.addColorStop(0.35, 'rgba(247, 231, 206, 0.38)')
-  vGrad.addColorStop(0.85, 'rgba(247, 231, 206, 0.06)')
-  vGrad.addColorStop(1.0, 'rgba(247, 231, 206, 0.0)')
+  vGrad.addColorStop(0.0, 'rgba(255, 240, 185, 0.96)')
+  vGrad.addColorStop(0.38, 'rgba(255, 226, 145, 0.54)')
+  vGrad.addColorStop(0.85, 'rgba(255, 226, 145, 0.12)')
+  vGrad.addColorStop(1.0, 'rgba(255, 226, 145, 0.0)')
   ctx.fillStyle = vGrad
   ctx.fillRect(0, 0, 128, 256)
 
-  // Mask horizontal feathering menggunakan destination-in
   ctx.globalCompositeOperation = 'destination-in'
   const hGrad = ctx.createLinearGradient(0, 0, 128, 0)
   hGrad.addColorStop(0.0, 'rgba(0,0,0,0)')
-  hGrad.addColorStop(0.28, 'rgba(0,0,0,0.9)')
+  hGrad.addColorStop(0.24, 'rgba(0,0,0,0.92)')
   hGrad.addColorStop(0.5, 'rgba(0,0,0,1)')
-  hGrad.addColorStop(0.72, 'rgba(0,0,0,0.9)')
+  hGrad.addColorStop(0.76, 'rgba(0,0,0,0.92)')
   hGrad.addColorStop(1.0, 'rgba(0,0,0,0)')
   ctx.fillStyle = hGrad
   ctx.fillRect(0, 0, 128, 256)
@@ -206,11 +525,11 @@ function createSoftStripTexture(horizontal = false): THREE.CanvasTexture {
   const grad = horizontal
     ? ctx.createLinearGradient(0, 0, 0, 64)
     : ctx.createLinearGradient(0, 0, 64, 0)
-  grad.addColorStop(0.0, 'rgba(247, 231, 206, 0.0)')
-  grad.addColorStop(0.28, 'rgba(232, 206, 162, 0.55)')
-  grad.addColorStop(0.5, 'rgba(255, 245, 224, 0.98)')
-  grad.addColorStop(0.72, 'rgba(232, 206, 162, 0.55)')
-  grad.addColorStop(1.0, 'rgba(247, 231, 206, 0.0)')
+  grad.addColorStop(0.0, 'rgba(255, 230, 153, 0.0)')
+  grad.addColorStop(0.24, 'rgba(255, 218, 128, 0.72)')
+  grad.addColorStop(0.5, 'rgba(255, 250, 225, 1.0)')
+  grad.addColorStop(0.76, 'rgba(255, 218, 128, 0.72)')
+  grad.addColorStop(1.0, 'rgba(255, 230, 153, 0.0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   const tex = new THREE.CanvasTexture(canvas)
@@ -230,49 +549,54 @@ const RIBBON_FRAGMENT_SHADER = `
 uniform float uTime;
 uniform float uFade;
 uniform float uPulse;
+uniform float uPathLen;
 varying vec2 vUv;
 
 void main() {
   // Jarak dari garis tengah pita (-1 .. +1 -> abs 0..1)
   float d = abs(vUv.y - 0.5) * 2.0;
 
-  // Bayangan kontras lembut di tepi agar tetap jelas di atas lantai marmer terang
-  float contrastHalo = exp(-d * d * 3.8);
-  // Inti jalur cahaya champagne lembut
-  float coreGlow = exp(-d * d * 10.5);
+  // Halo kontras di tepi agar cahaya emas terbaca tegas di atas marmer terang
+  float contrastHalo = exp(-d * d * 3.2);
+  // Inti jalur cahaya emas-champagne terang
+  float coreGlow = exp(-d * d * 8.2);
+  float innerBeam = exp(-d * d * 24.0);
 
-  // Gelombang cahaya berurutan yang mengalir tenang menuju pintu ruangan aktif
-  float flowPhase = fract(vUv.x * 5.5 - uTime * 0.48);
-  float wave = pow(max(0.0, cos((flowPhase - 0.5) * 6.28318)), 3.0);
+  // Aliran gelombang cahaya & chevron halus yang selalu proporsional panjang lintasan
+  float cycles = max(2.0, uPathLen * 0.36);
+  float chevronPhase = fract(vUv.x * cycles - d * 0.32 - uTime * 0.85);
+  float wave = pow(max(0.0, cos((chevronPhase - 0.5) * 6.28318)), 2.5);
 
-  // Fade halus di kedua ujung lintasan
-  float endFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+  // Fade halus di ujung kaki avatar & ujung pintu
+  float endFade = smoothstep(0.0, 0.04, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
 
-  vec3 contrastCol = vec3(0.415, 0.305, 0.165);
-  vec3 champagneCol = vec3(0.969, 0.906, 0.808);
-  vec3 warmCoreCol = vec3(1.0, 0.96, 0.89);
+  vec3 contrastCol = vec3(0.36, 0.23, 0.08);
+  vec3 goldCol = vec3(1.0, 0.86, 0.48);
+  vec3 brightCoreCol = vec3(1.18, 1.08, 0.86);
 
-  float coreStrength = coreGlow * (0.48 + 0.38 * wave + 0.14 * uPulse);
-  vec3 color = mix(contrastCol, champagneCol, clamp(coreGlow * 1.35, 0.0, 1.0));
-  color = mix(color, warmCoreCol, wave * coreGlow * 0.55);
+  float coreStrength = coreGlow * (0.68 + 0.42 * wave + 0.18 * uPulse) + innerBeam * (0.35 + 0.45 * wave);
+  vec3 color = mix(contrastCol, goldCol, clamp(coreGlow * 1.45, 0.0, 1.0));
+  color = mix(color, brightCoreCol, clamp(wave * coreGlow * 0.72 + innerBeam * 0.5, 0.0, 1.0));
 
-  float alpha = (contrastHalo * 0.24 + coreStrength * 0.56) * endFade * uFade;
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.78));
+  float alpha = (contrastHalo * 0.34 + coreStrength * 0.76) * endFade * uFade;
+  gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.95));
 }
 `
 
 /**
- * SpatialWayfinding3D — Panduan Wayfinding Spasial Pasca-Sinematik (Zona 1)
- * - Menggunakan React Three Fiber + Three.js + GSAP + Zustand
- * - Jalur cahaya lantai melengkung + Floor Waypoints + Door Highlight Champagne (#F7E7CE)
- * - Aliran gelombang tenang mengarahkan pengunjung berurutan (Ruang 1 -> 5)
- * - Tidak mengunci pergerakan kamera maupun kontrol pengunjung
- * - Cahaya lembut, tidak menyilaukan, tanpa panah besar / ikon game mencolok
+ * SpatialWayfinding3D — Panduan Wayfinding Spasial Responsif Avatar (Zona 1)
+ * - Mengikuti posisi avatar secara real-time: ke mana pun avatar melangkah, jalur cahaya
+ *   otomatis menyesuaikan dari posisi avatar menuju pintu target aktif.
+ * - Mendukung routing lintas lantai (Lantai 1 <-> Tangga Kembar <-> Mezzanine Lantai 2)
+ *   dan penghindaran otomatis terhadap patung, kolom Ionic, dan papan direktori.
+ * - Pencahayaan Emas-Champagne cerah & kontras agar mudah terbaca di atas lantai marmer.
  */
 export function SpatialWayfinding3D({
   portals,
+  avatarPosRef,
 }: {
   portals: Zone1PortalDoor[]
+  avatarPosRef: React.MutableRefObject<[number, number, number]>
 }) {
   const tutorialStarted = useWayfindingStore((s) => s.tutorialStarted)
   const visitedRooms = useWayfindingStore((s) => s.visitedRooms)
@@ -293,6 +617,17 @@ export function SpatialWayfinding3D({
     pulse: 0,
   })
 
+  const smoothedAvatarPosRef = useRef<[number, number, number]>([...avatarPosRef.current])
+  const lastBuiltPosRef = useRef<[number, number, number]>([9999, 9999, 9999])
+  const activeWaypointCountRef = useRef(0)
+  const waypointPositionsRef = useRef<THREE.Vector3[]>(
+    Array.from({ length: MAX_WAYPOINTS }, () => new THREE.Vector3()),
+  )
+
+  const avatarOriginGroupRef = useRef<THREE.Group>(null)
+  const avatarOriginRingMatRef = useRef<THREE.MeshBasicMaterial>(null)
+  const avatarOriginDiscMatRef = useRef<THREE.MeshBasicMaterial>(null)
+  const waypointGroupRefs = useRef<(THREE.Group | null)[]>([])
   const backingMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([])
   const discMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([])
   const ringMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([])
@@ -305,7 +640,7 @@ export function SpatialWayfinding3D({
 
   const textures = useMemo(() => {
     return {
-      disc: createChampagneDiscTexture(),
+      disc: createGoldDiscTexture(),
       contrastHalo: createContrastHaloTexture(),
       verticalMist: createVerticalMistTexture(),
       stripV: createSoftStripTexture(false),
@@ -315,18 +650,22 @@ export function SpatialWayfinding3D({
 
   const geoms = useMemo(() => {
     return {
-      waypointBacking: new THREE.CircleGeometry(0.62, 32),
-      waypointDisc: new THREE.CircleGeometry(0.5, 32),
-      waypointRingOuter: new THREE.RingGeometry(0.36, 0.42, 36),
-      waypointMist: new THREE.PlaneGeometry(0.76, 0.58),
-      doorThresholdBacking: new THREE.CircleGeometry(1.45, 36),
-      doorThreshold: new THREE.CircleGeometry(1.22, 36),
-      doorSideHalo: new THREE.PlaneGeometry(0.32, 4.3),
-      doorTopHalo: new THREE.PlaneGeometry(3.68, 0.32),
-      doorArchHalo: new THREE.PlaneGeometry(4.05, 0.24),
-      doorVeil: new THREE.PlaneGeometry(2.74, 3.92),
+      originDisc: new THREE.CircleGeometry(0.75, 32),
+      originRing: new THREE.RingGeometry(0.54, 0.64, 36),
+      waypointBacking: new THREE.CircleGeometry(0.74, 32),
+      waypointDisc: new THREE.CircleGeometry(0.58, 32),
+      waypointRingOuter: new THREE.RingGeometry(0.42, 0.5, 36),
+      waypointMist: new THREE.PlaneGeometry(0.86, 0.72),
+      doorThresholdBacking: new THREE.CircleGeometry(1.62, 36),
+      doorThreshold: new THREE.CircleGeometry(1.38, 36),
+      doorSideHalo: new THREE.PlaneGeometry(0.42, 4.35),
+      doorTopHalo: new THREE.PlaneGeometry(3.85, 0.4),
+      doorArchHalo: new THREE.PlaneGeometry(4.18, 0.3),
+      doorVeil: new THREE.PlaneGeometry(2.86, 4.0),
     }
   }, [])
+
+  const ribbonGeom = useMemo(() => createDynamicRibbonGeometry(RIBBON_SEGMENTS), [])
 
   const ribbonShaderMat = useMemo(
     () =>
@@ -337,6 +676,7 @@ export function SpatialWayfinding3D({
           uTime: { value: 0 },
           uFade: { value: 0 },
           uPulse: { value: 0 },
+          uPathLen: { value: 12 },
         },
         transparent: true,
         depthWrite: false,
@@ -345,33 +685,16 @@ export function SpatialWayfinding3D({
     [],
   )
 
-  const { ribbonGeom, waypoints } = useMemo(() => {
-    if (!targetPortal) {
-      return { ribbonGeom: null as THREE.BufferGeometry | null, waypoints: [] as [number, number, number][] }
-    }
-    const ctrl = ROOM_PATH_CONTROL_POINTS[targetPortal.id]
-    const count = targetPortal.id === 'muladi-dome' ? 9 : targetPortal.id === 'rektorat-pimpinan' ? 7 : 6
-    return {
-      ribbonGeom: buildFloorRibbonGeometry(ctrl, 0.64, 76),
-      waypoints: sampleWaypointsAlongCurve(ctrl, count),
-    }
-  }, [targetPortal])
-
   useEffect(() => {
     return () => {
-      ribbonGeom?.dispose()
-    }
-  }, [ribbonGeom])
-
-  useEffect(() => {
-    return () => {
+      ribbonGeom.dispose()
       Object.values(textures).forEach((t) => t.dispose())
       Object.values(geoms).forEach((g) => g.dispose())
       ribbonShaderMat.dispose()
     }
-  }, [textures, geoms, ribbonShaderMat])
+  }, [ribbonGeom, textures, geoms, ribbonShaderMat])
 
-  // Animasi fade transition & breathing pulse menggunakan GSAP
+  // Reset & animasi fade transition + breathing pulse saat target pintu berubah
   useEffect(() => {
     gsap.killTweensOf(animState.current)
 
@@ -381,18 +704,20 @@ export function SpatialWayfinding3D({
       return
     }
 
+    smoothedAvatarPosRef.current = [...avatarPosRef.current]
+    lastBuiltPosRef.current = [9999, 9999, 9999]
     animState.current.fade = 0
     animState.current.pulse = 0
 
     const fadeTween = gsap.to(animState.current, {
       fade: 1,
-      duration: 1.2,
+      duration: 1.0,
       ease: 'power2.out',
     })
 
     const pulseTween = gsap.to(animState.current, {
       pulse: 1,
-      duration: 2.4,
+      duration: 2.0,
       repeat: -1,
       yoyo: true,
       ease: 'sine.inOut',
@@ -402,61 +727,118 @@ export function SpatialWayfinding3D({
       fadeTween.kill()
       pulseTween.kill()
     }
-  }, [targetPortal])
+  }, [targetPortal, avatarPosRef])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!targetPortal) return
+    const dt = Math.min(delta, 0.05)
     const { fade, pulse } = animState.current
     const elapsed = clock.elapsedTime
+
+    // Haluskan pembacaan posisi kaki avatar agar pita ikut mengalir mulus
+    const rawPos = avatarPosRef.current
+    const sm = smoothedAvatarPosRef.current
+    sm[0] = THREE.MathUtils.damp(sm[0], rawPos[0], 14, dt)
+    sm[1] = THREE.MathUtils.damp(sm[1], rawPos[1], 14, dt)
+    sm[2] = THREE.MathUtils.damp(sm[2], rawPos[2], 14, dt)
+
+    // Posisi Origin Ring tepat di bawah kaki avatar (di atas lantai/tangga saat ini)
+    if (avatarOriginGroupRef.current) {
+      avatarOriginGroupRef.current.position.set(sm[0], sm[1] + 0.038, sm[2])
+    }
+    if (avatarOriginDiscMatRef.current) {
+      avatarOriginDiscMatRef.current.opacity = fade * (0.48 + 0.24 * pulse)
+    }
+    if (avatarOriginRingMatRef.current) {
+      avatarOriginRingMatRef.current.opacity = fade * (0.72 + 0.26 * pulse)
+    }
+
+    // Perbarui geometri pita hanya bila avatar bergeser > 3cm dari build terakhir
+    const last = lastBuiltPosRef.current
+    const movedSq =
+      (sm[0] - last[0]) ** 2 + (sm[1] - last[1]) ** 2 + (sm[2] - last[2]) ** 2
+    if (movedSq > 0.0009) {
+      last[0] = sm[0]
+      last[1] = sm[1]
+      last[2] = sm[2]
+      const ctrl = buildDynamicControlPoints(sm, targetPortal)
+      const activeCount = updateRibbonAndWaypointsInPlace(
+        ribbonGeom,
+        ctrl,
+        waypointPositionsRef.current,
+      )
+      activeWaypointCountRef.current = activeCount
+
+      let pathLen = 0
+      for (let i = 1; i < ctrl.length; i++) {
+        pathLen += Math.hypot(
+          ctrl[i][0] - ctrl[i - 1][0],
+          ctrl[i][1] - ctrl[i - 1][1],
+          ctrl[i][2] - ctrl[i - 1][2],
+        )
+      }
+      ribbonShaderMat.uniforms.uPathLen.value = Math.max(2, pathLen)
+    }
 
     ribbonShaderMat.uniforms.uTime.value = elapsed
     ribbonShaderMat.uniforms.uFade.value = fade
     ribbonShaderMat.uniforms.uPulse.value = pulse
 
-    waypoints.forEach((_, idx) => {
-      const wave = 0.5 + 0.5 * Math.sin(elapsed * 2.5 - idx * 0.8)
+    const activeCount = activeWaypointCountRef.current
+    for (let idx = 0; idx < MAX_WAYPOINTS; idx++) {
+      const grp = waypointGroupRefs.current[idx]
+      const isActiveWp = idx < activeCount
+      if (grp) {
+        grp.visible = isActiveWp
+        if (isActiveWp) {
+          grp.position.copy(waypointPositionsRef.current[idx])
+        }
+      }
+      if (!isActiveWp) continue
+
+      const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.0 - idx * 0.75)
 
       const backing = backingMatRefs.current[idx]
       if (backing) {
-        backing.opacity = fade * (0.2 + 0.12 * wave)
+        backing.opacity = fade * (0.36 + 0.16 * wave)
       }
 
       const disc = discMatRefs.current[idx]
       if (disc) {
-        disc.opacity = fade * (0.36 + 0.24 * wave + 0.08 * pulse)
+        disc.opacity = fade * (0.62 + 0.26 * wave + 0.1 * pulse)
       }
 
       const ring = ringMatRefs.current[idx]
       if (ring) {
-        ring.opacity = fade * (0.45 + 0.3 * wave + 0.1 * pulse)
+        ring.opacity = fade * (0.72 + 0.22 * wave + 0.08 * pulse)
       }
 
       const mistA = mistMatRefs.current[idx * 2]
       const mistB = mistMatRefs.current[idx * 2 + 1]
-      const mistOp = fade * (0.14 + 0.12 * wave)
+      const mistOp = fade * (0.3 + 0.22 * wave)
       if (mistA) mistA.opacity = mistOp
       if (mistB) mistB.opacity = mistOp
-    })
+    }
 
     doorFrameMatRefs.current.forEach((mat) => {
       if (!mat) return
-      mat.opacity = fade * (0.5 + 0.26 * pulse)
+      mat.opacity = fade * (0.74 + 0.24 * pulse)
     })
 
     if (doorThresholdBackingRef.current) {
-      doorThresholdBackingRef.current.opacity = fade * (0.24 + 0.1 * pulse)
+      doorThresholdBackingRef.current.opacity = fade * (0.4 + 0.14 * pulse)
     }
 
     if (doorThresholdMatRef.current) {
-      doorThresholdMatRef.current.opacity = fade * (0.48 + 0.22 * pulse)
+      doorThresholdMatRef.current.opacity = fade * (0.72 + 0.24 * pulse)
     }
 
     if (doorVeilMatRef.current) {
-      doorVeilMatRef.current.opacity = fade * (0.16 + 0.1 * pulse)
+      doorVeilMatRef.current.opacity = fade * (0.28 + 0.14 * pulse)
     }
 
     if (doorLightRef.current) {
-      doorLightRef.current.intensity = fade * (1.15 + 0.55 * pulse)
+      doorLightRef.current.intensity = fade * (2.5 + 1.0 * pulse)
     }
   })
 
@@ -464,36 +846,63 @@ export function SpatialWayfinding3D({
 
   return (
     <group name="zone1-spatial-wayfinding">
-      {/* 1. Jalur Pita Cahaya Champagne Mengalir Menuju Pintu Aktif */}
-      {ribbonGeom && (
-        <mesh geometry={ribbonGeom} material={ribbonShaderMat} renderOrder={2} />
-      )}
+      {/* 0. Cincin Origin Dinamis di Bawah Kaki Avatar */}
+      <group ref={avatarOriginGroupRef}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} geometry={geoms.originDisc} renderOrder={3}>
+          <meshBasicMaterial
+            ref={avatarOriginDiscMatRef}
+            map={textures.disc}
+            color={GOLD_BRIGHT}
+            transparent
+            opacity={0}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} geometry={geoms.originRing} renderOrder={4}>
+          <meshBasicMaterial
+            ref={avatarOriginRingMatRef}
+            color={GOLD_CORE}
+            transparent
+            opacity={0}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
 
-      {/* 2. Floor Waypoints Berurutan + Uplight Mist Halus */}
-      {waypoints.map((pos, idx) => (
-        <group key={`wf-wp-${targetPortal.id}-${idx}`} position={pos}>
-          {/* Halo kontras lembut di bawah agar warna champagne terbaca di atas marmer putih */}
+      {/* 1. Jalur Pita Cahaya Emas-Champagne Dinamis dari Avatar Menuju Pintu Aktif */}
+      <mesh geometry={ribbonGeom} material={ribbonShaderMat} renderOrder={2} frustumCulled={false} />
+
+      {/* 2. Floor Waypoints Dinamis + Uplight Mist Cerah */}
+      {Array.from({ length: MAX_WAYPOINTS }).map((_, idx) => (
+        <group
+          key={`wf-wp-slot-${idx}`}
+          ref={(el) => {
+            waypointGroupRefs.current[idx] = el
+          }}
+          visible={false}
+        >
           <mesh position={[0, -0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} geometry={geoms.waypointBacking} renderOrder={2}>
             <meshBasicMaterial
               ref={(el) => {
                 backingMatRefs.current[idx] = el
               }}
               map={textures.contrastHalo}
-              color={CHAMPAGNE_CONTRAST}
+              color={GOLD_CONTRAST}
               transparent
               opacity={0}
               depthWrite={false}
             />
           </mesh>
 
-          {/* Pendar radial champagne */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} geometry={geoms.waypointDisc} renderOrder={3}>
             <meshBasicMaterial
               ref={(el) => {
                 discMatRefs.current[idx] = el
               }}
               map={textures.disc}
-              color={CHAMPAGNE_PRIMARY}
+              color={GOLD_BRIGHT}
               transparent
               opacity={0}
               depthWrite={false}
@@ -501,13 +910,12 @@ export function SpatialWayfinding3D({
             />
           </mesh>
 
-          {/* Cincin minimalis */}
           <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} geometry={geoms.waypointRingOuter} renderOrder={4}>
             <meshBasicMaterial
               ref={(el) => {
                 ringMatRefs.current[idx] = el
               }}
-              color={CHAMPAGNE_WARM}
+              color={GOLD_CORE}
               transparent
               opacity={0}
               depthWrite={false}
@@ -515,14 +923,13 @@ export function SpatialWayfinding3D({
             />
           </mesh>
 
-          {/* Uplight mist lembut (terlihat dari kamera mata meski dari ujung aula) */}
-          <mesh position={[0, 0.29, 0]} geometry={geoms.waypointMist} renderOrder={4}>
+          <mesh position={[0, 0.36, 0]} geometry={geoms.waypointMist} renderOrder={4}>
             <meshBasicMaterial
               ref={(el) => {
                 mistMatRefs.current[idx * 2] = el
               }}
               map={textures.verticalMist}
-              color={CHAMPAGNE_PRIMARY}
+              color={GOLD_BRIGHT}
               transparent
               opacity={0}
               depthWrite={false}
@@ -530,13 +937,13 @@ export function SpatialWayfinding3D({
               toneMapped={false}
             />
           </mesh>
-          <mesh position={[0, 0.29, 0]} rotation={[0, Math.PI / 2, 0]} geometry={geoms.waypointMist} renderOrder={4}>
+          <mesh position={[0, 0.36, 0]} rotation={[0, Math.PI / 2, 0]} geometry={geoms.waypointMist} renderOrder={4}>
             <meshBasicMaterial
               ref={(el) => {
                 mistMatRefs.current[idx * 2 + 1] = el
               }}
               map={textures.verticalMist}
-              color={CHAMPAGNE_PRIMARY}
+              color={GOLD_BRIGHT}
               transparent
               opacity={0}
               depthWrite={false}
@@ -547,38 +954,36 @@ export function SpatialWayfinding3D({
         </group>
       ))}
 
-      {/* 3. Door Highlight: Pendar Champagne Lembut di Kusen & Ambang Pintu */}
+      {/* 3. Door Highlight: Pendar Emas-Champagne Terang di Kusen & Ambang Pintu */}
       <group position={targetPortal.position} rotation={[0, targetPortal.rotationY, 0]}>
-        {/* Halo kontras ambang pintu */}
         <mesh
-          position={[0, 0.032, 1.12]}
+          position={[0, 0.036, 1.15]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={[1.38, 0.78, 1]}
+          scale={[1.42, 0.82, 1]}
           geometry={geoms.doorThresholdBacking}
           renderOrder={2}
         >
           <meshBasicMaterial
             ref={doorThresholdBackingRef}
             map={textures.contrastHalo}
-            color={CHAMPAGNE_CONTRAST}
+            color={GOLD_CONTRAST}
             transparent
             opacity={0}
             depthWrite={false}
           />
         </mesh>
 
-        {/* Karpet cahaya champagne tepat di depan pintu */}
         <mesh
-          position={[0, 0.036, 1.12]}
+          position={[0, 0.04, 1.15]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={[1.38, 0.78, 1]}
+          scale={[1.42, 0.82, 1]}
           geometry={geoms.doorThreshold}
           renderOrder={3}
         >
           <meshBasicMaterial
             ref={doorThresholdMatRef}
             map={textures.disc}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_BRIGHT}
             transparent
             opacity={0}
             depthWrite={false}
@@ -586,12 +991,11 @@ export function SpatialWayfinding3D({
           />
         </mesh>
 
-        {/* Tirai pendar vertikal tipis di muka daun pintu */}
-        <mesh position={[0, 2.02, 0.18]} geometry={geoms.doorVeil} renderOrder={4}>
+        <mesh position={[0, 2.04, 0.18]} geometry={geoms.doorVeil} renderOrder={4}>
           <meshBasicMaterial
             ref={doorVeilMatRef}
             map={textures.verticalMist}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_BRIGHT}
             transparent
             opacity={0}
             depthWrite={false}
@@ -599,27 +1003,26 @@ export function SpatialWayfinding3D({
           />
         </mesh>
 
-        {/* Halo kusen kiri, kanan, palang kusen atas, dan tajuk papan nama */}
-        <mesh position={[-1.68, 2.1, 0.21]} geometry={geoms.doorSideHalo} renderOrder={5}>
+        <mesh position={[-1.7, 2.1, 0.21]} geometry={geoms.doorSideHalo} renderOrder={5}>
           <meshBasicMaterial
             ref={(el) => {
               doorFrameMatRefs.current[0] = el
             }}
             map={textures.stripV}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_CORE}
             transparent
             opacity={0}
             depthWrite={false}
             toneMapped={false}
           />
         </mesh>
-        <mesh position={[1.68, 2.1, 0.21]} geometry={geoms.doorSideHalo} renderOrder={5}>
+        <mesh position={[1.7, 2.1, 0.21]} geometry={geoms.doorSideHalo} renderOrder={5}>
           <meshBasicMaterial
             ref={(el) => {
               doorFrameMatRefs.current[1] = el
             }}
             map={textures.stripV}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_CORE}
             transparent
             opacity={0}
             depthWrite={false}
@@ -632,7 +1035,7 @@ export function SpatialWayfinding3D({
               doorFrameMatRefs.current[2] = el
             }}
             map={textures.stripH}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_CORE}
             transparent
             opacity={0}
             depthWrite={false}
@@ -645,7 +1048,7 @@ export function SpatialWayfinding3D({
               doorFrameMatRefs.current[3] = el
             }}
             map={textures.stripH}
-            color={CHAMPAGNE_PRIMARY}
+            color={GOLD_CORE}
             transparent
             opacity={0}
             depthWrite={false}
@@ -653,14 +1056,13 @@ export function SpatialWayfinding3D({
           />
         </mesh>
 
-        {/* Cahaya lokal champagne lembut menerangi kusen pintu */}
         <pointLight
           ref={doorLightRef}
-          position={[0, 2.8, 1.5]}
-          color={CHAMPAGNE_PRIMARY}
+          position={[0, 2.9, 1.65]}
+          color={GOLD_BRIGHT}
           intensity={0}
-          distance={7.0}
-          decay={1.8}
+          distance={9.0}
+          decay={1.6}
         />
       </group>
     </group>

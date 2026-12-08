@@ -179,9 +179,9 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room5',
     chapterNumber: 5,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
+    title: 'Ruang Puncak Jaya Wijaya',
     description:
-      'Milestone institusi, Muladi Dome, dan prestasi Undip tingkat nasional hingga dunia.',
+      'Pencapaian puncak, Muladi Dome, dan prestasi Undip tingkat nasional hingga internasional.',
     telemetryLabel: 'PINTU 05 • BALKON MEZZANINE LANTAI 2',
     duration: 5.6,
     cameraPoints: [

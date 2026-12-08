@@ -237,9 +237,10 @@ export function CeremonialPodium({
         {
           color: '#ffffff',
           repeat: [2, 1],
-          roughness: 0.22,
-          metalness: 0.08,
+          roughness: 0.62,
+          metalness: 0.02,
           normalScale: 0.35,
+          envMapIntensity: 0.4,
         },
       ),
       futuristicWood: assetCache.getPBRMaterial(
@@ -270,7 +271,7 @@ export function CeremonialPodium({
           new THREE.MeshStandardMaterial({
             color: '#ffe082',
             emissive: '#ff9800',
-            emissiveIntensity: 2.2,
+            emissiveIntensity: 0.95,
             roughness: 0.35,
             metalness: 0.05,
           }),
@@ -297,7 +298,7 @@ export function CeremonialPodium({
         'pod-cobalt-velvet-wall-v1',
         'fabric-velvet',
         {
-          color: '#0047AB', // Biru kobalt
+          color: '#3c72c4', // Biru kobalt lebih cerah
           repeat: [12, 6],
           roughness: 0.85,
           metalness: 0.04,
@@ -308,7 +309,7 @@ export function CeremonialPodium({
         'pod-cobalt-velvet-panel-v1',
         'fabric-velvet',
         {
-          color: '#0047AB',
+          color: '#3c72c4',
           repeat: [6, 4],
           roughness: 0.85,
           metalness: 0.04,
@@ -410,7 +411,7 @@ export function CeremonialPodium({
           <meshStandardMaterial
             color="#fff8ec"
             emissive="#ffeacc"
-            emissiveIntensity={2.8}
+            emissiveIntensity={1.2}
             roughness={0.2}
           />
         </mesh>
@@ -526,22 +527,22 @@ export function CeremonialPodium({
           {/* Top LED Strip */}
           <mesh position={[0, 2.35, 0.08]}>
             <boxGeometry args={[8.44, 0.06, 0.05]} />
-            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Bottom LED Strip */}
           <mesh position={[0, -2.35, 0.08]}>
             <boxGeometry args={[8.44, 0.06, 0.05]} />
-            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Left LED Strip */}
           <mesh position={[-4.12, 0, 0.08]}>
             <boxGeometry args={[0.06, 4.74, 0.05]} />
-            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Right LED Strip */}
           <mesh position={[4.12, 0, 0.08]}>
             <boxGeometry args={[0.06, 4.74, 0.05]} />
-            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
 
           {/* ============================================================
@@ -565,14 +566,14 @@ export function CeremonialPodium({
                 <meshStandardMaterial
                   color="#ffffff"
                   emissive="#fff2cf"
-                  emissiveIntensity={6.5}
+                  emissiveIntensity={1.8}
                 />
               </mesh>
             </group>
           ))}
           {/* Sumber Cahaya Real-time Terfokus Sorot Papan Undip (Teroptimasi 1 Light) */}
           {!isMobile && (
-            <pointLight position={[0, 1.8, 1.8]} color="#ffefc8" intensity={8.0} distance={12} decay={1.8} />
+            <pointLight position={[0, 1.8, 1.8]} color="#ffefc8" intensity={2.6} distance={12} decay={2.0} />
           )}
 
           {/* ============================================================
@@ -585,7 +586,7 @@ export function CeremonialPodium({
               <meshStandardMaterial
                 color="#ffcc66"
                 emissive="#ff8811"
-                emissiveIntensity={4.2}
+                emissiveIntensity={1.1}
                 roughness={0.25}
               />
             </mesh>
@@ -593,19 +594,19 @@ export function CeremonialPodium({
             {/* Garis LED Oren Fajar Emas Tampak Depan di Sekeliling Bingkai */}
             <mesh position={[0, 2.15, 0.032]}>
               <boxGeometry args={[7.92, 0.045, 0.025]} />
-              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
             <mesh position={[0, -2.15, 0.032]}>
               <boxGeometry args={[7.92, 0.045, 0.025]} />
-              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
             <mesh position={[-3.94, 0, 0.032]}>
               <boxGeometry args={[0.045, 4.34, 0.025]} />
-              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
             <mesh position={[3.94, 0, 0.032]}>
               <boxGeometry args={[0.045, 4.34, 0.025]} />
-              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
 
             {/* Gilded Bevel Perimeter Trim for Granite Slab */}
@@ -625,9 +626,9 @@ export function CeremonialPodium({
               <meshStandardMaterial
                 color="#fff3db"
                 emissive="#ffdca3"
-                emissiveIntensity={0.24}
+                emissiveIntensity={0.08}
                 transparent
-                opacity={0.22}
+                opacity={0.1}
                 roughness={0.95}
                 metalness={0}
               />

@@ -349,7 +349,7 @@ function MonumentalRecessedPortal({
       {/* 3. Papan Persegi Panjang Menempel Dinding Belakang Portal */}
       <RoomIntroBoard
         roomId="penegerian-soekarno"
-        position={[0, 3.92, 0.14]}
+        position={[0, 3.55, 0.16]}
         width={5.5}
         height={1.42}
         wallTheme="prussian-regal"
@@ -657,7 +657,6 @@ export function GalleryRoom02({
         id="exit-to-base-zone-02"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone-02'}

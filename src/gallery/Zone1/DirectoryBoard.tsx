@@ -143,7 +143,7 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // RIGHT WALL DOORS (SISI KANAN - LANTAI 1 & MEZZANINE)
   const rightDoors = [
-    { num: 'PINTU 05 (Lt. 2)', title: 'Makin Jaya', sub: 'Milestone & Prestasi', y: mapY + 30 },
+    { num: 'PINTU 05 (Lt. 2)', title: 'Puncak Jaya Wijaya', sub: 'Prestasi Nasional & Dunia', y: mapY + 30 },
     { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
     { num: 'PINTU 03', title: 'Dharma Rektorat', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
   ]
@@ -175,7 +175,7 @@ function createDirectoryTexture(): THREE.CanvasTexture {
     { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Amanat Presiden Soekarno 1960.' },
     { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Jejak kepemimpinan para Rektor Undip beserta masa bakti.' },
     { tag: '04', name: 'Ruang Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
-    { tag: '05', name: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Milestone, Muladi Dome, & Prestasi Nasional hingga Dunia.' },
+    { tag: '05', name: 'Ruang Puncak Jaya Wijaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Pencapaian, Muladi Dome, & Prestasi Nasional hingga Internasional.' },
   ]
 
   directoryList.forEach((item, idx) => {

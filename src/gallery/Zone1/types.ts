@@ -85,6 +85,7 @@ export interface ThirdPersonControlsProps {
   focusTarget?: FrameCameraFocusTarget | null
   onFocusArrived?: () => void
   onPositionChange?: (pos: [number, number, number], yaw: number) => void
+  externalPosRef?: React.MutableRefObject<[number, number, number]>
   avatarId?: 'male' | 'female'
 }
 

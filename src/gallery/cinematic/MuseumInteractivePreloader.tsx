@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useProgress } from '@react-three/drei'
 import { museumAudio } from '../audio'
 import './heritagePreloader.css'
@@ -9,70 +9,139 @@ interface MuseumInteractivePreloaderProps {
   minimumDisplayTime?: number
 }
 
+function getStatusStepText(pct: number): string {
+  if (pct < 35) return 'Menyiapkan Suasana Galeri Warisan...'
+  if (pct < 70) return 'Mengalirkan Model Artefak & Tekstur Sejarah...'
+  if (pct < 99) return 'Menata Tata Cahaya & Akustik Museum...'
+  return 'Ruang Pameran Virtual Siap Dikunjungi!'
+}
+
 export function MuseumInteractivePreloader({
   isReady = false,
   onLoaded,
-  minimumDisplayTime = 800,
+  minimumDisplayTime = 600,
 }: MuseumInteractivePreloaderProps) {
   const { active, progress } = useProgress()
   const isFullyLoaded = isReady && !active
-  const [smoothProgress, setSmoothProgress] = useState(20)
+
   const [isDismissed, setIsDismissed] = useState(false)
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
   const [canEnter, setCanEnter] = useState(false)
 
-  // Smooth progressive animation that climbs to 100% only when canvas & all assets finish loading
+  // Refs untuk mutasi langsung DOM/GPU compositor tanpa React re-render 20-60x/detik
+  const glowRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
+  const percentTextRef = useRef<HTMLSpanElement>(null)
+  const statusStepRef = useRef<HTMLDivElement>(null)
+
+  const stateRef = useRef({
+    smoothProgress: 18,
+    lastRoundedPct: 18,
+    lastStatusText: getStatusStepText(18),
+    isFullyLoaded,
+    active,
+    progress,
+    readyTriggered: false,
+    targetCursorX: 0,
+    targetCursorY: 0,
+    curCursorX: 0,
+    curCursorY: 0,
+  })
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSmoothProgress((prev) => {
-        if (isFullyLoaded) {
-          const nextVal = prev + Math.ceil((100 - prev) * 0.3)
-          return Math.min(nextVal, 100)
-        }
-        const targetCap = active ? Math.max(20, Math.min(92, Math.round(progress * 0.92))) : 90
-        if (prev < targetCap) {
-          return prev + 1
-        }
-        return prev
-      })
-    }, 50)
-    return () => clearInterval(interval)
+    stateRef.current.isFullyLoaded = isFullyLoaded
+    stateRef.current.active = active
+    stateRef.current.progress = progress
   }, [isFullyLoaded, active, progress])
 
-  // Ready gate check when reaches 100% and all assets finished loading
+  // Loop rAF tunggal berbasis delta-time: progress bar via GPU scaleX + gyro parallax mulus
   useEffect(() => {
-    if (smoothProgress >= 98 && isFullyLoaded) {
-      const timer = setTimeout(() => {
-        setCanEnter(true)
-      }, minimumDisplayTime)
-      return () => clearTimeout(timer)
+    let rafId = 0
+    let readyTimer: number | null = null
+    let lastTime = performance.now()
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05)
+      lastTime = now
+      const st = stateRef.current
+
+      // 1. Progres halus berbasis waktu (tidak bergantung timer interval kasar)
+      if (st.isFullyLoaded) {
+        st.smoothProgress += (100 - st.smoothProgress) * Math.min(1, dt * 7.5)
+        if (st.smoothProgress > 99.6) st.smoothProgress = 100
+      } else {
+        const targetCap = st.active
+          ? Math.max(20, Math.min(92, st.progress * 0.92))
+          : 90
+        if (st.smoothProgress < targetCap) {
+          st.smoothProgress = Math.min(targetCap, st.smoothProgress + dt * 22)
+        }
+      }
+
+      const pct = Math.min(100, Math.round(st.smoothProgress))
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${Math.max(0.02, st.smoothProgress / 100).toFixed(4)})`
+      }
+
+      if (pct !== st.lastRoundedPct) {
+        st.lastRoundedPct = pct
+        if (percentTextRef.current) {
+          percentTextRef.current.textContent = `${pct}%`
+        }
+        const nextStatus = getStatusStepText(pct)
+        if (nextStatus !== st.lastStatusText) {
+          st.lastStatusText = nextStatus
+          if (statusStepRef.current) {
+            statusStepRef.current.textContent = nextStatus
+          }
+        }
+      }
+
+      // 2. Gate siap masuk museum
+      if (st.smoothProgress >= 98.5 && st.isFullyLoaded && !st.readyTriggered) {
+        st.readyTriggered = true
+        readyTimer = window.setTimeout(() => {
+          setCanEnter(true)
+        }, minimumDisplayTime)
+      }
+
+      // 3. Interpolasi parallax kursor mulus di GPU compositor
+      const lerpAlpha = Math.min(1, dt * 10)
+      st.curCursorX += (st.targetCursorX - st.curCursorX) * lerpAlpha
+      st.curCursorY += (st.targetCursorY - st.curCursorY) * lerpAlpha
+
+      if (glowRef.current) {
+        glowRef.current.style.transform = `translate3d(${(st.curCursorX * 36).toFixed(2)}px, ${(st.curCursorY * 36).toFixed(2)}px, 0)`
+      }
+      if (ringRef.current) {
+        ringRef.current.style.transform = `perspective(600px) rotateY(${(st.curCursorX * 22).toFixed(2)}deg) rotateX(${(-st.curCursorY * 22).toFixed(2)}deg)`
+      }
+
+      rafId = window.requestAnimationFrame(tick)
     }
-  }, [smoothProgress, isFullyLoaded, minimumDisplayTime])
+
+    rafId = window.requestAnimationFrame(tick)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      if (readyTimer !== null) window.clearTimeout(readyTimer)
+    }
+  }, [minimumDisplayTime])
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const { clientX, clientY } = e
-    const cx = window.innerWidth / 2
-    const cy = window.innerHeight / 2
-    setCursorPos({
-      x: (clientX - cx) / cx,
-      y: (clientY - cy) / cy,
-    })
+    const cx = window.innerWidth * 0.5 || 1
+    const cy = window.innerHeight * 0.5 || 1
+    stateRef.current.targetCursorX = (e.clientX - cx) / cx
+    stateRef.current.targetCursorY = (e.clientY - cy) / cy
   }
-
-  const statusStep = useMemo(() => {
-    if (smoothProgress < 35) return 'Menyiapkan Suasana Galeri Warisan...'
-    if (smoothProgress < 70) return 'Mengalirkan Model Artefak & Tekstur Sejarah...'
-    if (smoothProgress < 99) return 'Menata Tata Cahaya & Akustik Museum...'
-    return 'Ruang Pameran Virtual Siap Dikunjungi!'
-  }, [smoothProgress])
 
   const handleEnterMuseum = () => {
     museumAudio.unlock()
     museumAudio.playUiClick()
     setIsDismissed(true)
-    setTimeout(() => {
+    window.setTimeout(() => {
       if (onLoaded) onLoaded()
-    }, 700)
+    }, 680)
   }
 
   return (
@@ -80,39 +149,28 @@ export function MuseumInteractivePreloader({
       className={`heritage-preloader-root ${isDismissed ? 'fade-out' : ''}`}
       onMouseMove={handleMouseMove}
     >
-      <div
-        className="heritage-ambient-glow"
-        style={{
-          transform: `translate(${cursorPos.x * 40}px, ${cursorPos.y * 40}px)`,
-        }}
-      />
+      <div ref={glowRef} className="heritage-ambient-glow" />
 
       <div className="heritage-title">Museum Virtual Undip</div>
       <div className="heritage-subtitle">Gerbang Warisan & Transformasi Sejarah</div>
 
       {/* Interactive Gyro Ring */}
-      <div
-        className="heritage-ring-container"
-        style={{
-          transform: `perspective(600px) rotateY(${cursorPos.x * 25}deg) rotateX(${-cursorPos.y * 25}deg)`,
-        }}
-      >
+      <div ref={ringRef} className="heritage-ring-container">
         <div className="heritage-outer-ring" />
         <div className="heritage-inner-ring" />
         <div className="heritage-compass-core">
-          <span className="heritage-percent-text">{Math.round(smoothProgress)}%</span>
+          <span ref={percentTextRef} className="heritage-percent-text">18%</span>
           <span className="heritage-percent-label">MEMUAT...</span>
         </div>
       </div>
 
       <div className="heritage-progress-wrapper">
-        <div
-          className="heritage-progress-bar"
-          style={{ width: `${Math.round(smoothProgress)}%` }}
-        />
+        <div ref={progressBarRef} className="heritage-progress-bar" />
       </div>
 
-      <div className="heritage-status-step">{statusStep}</div>
+      <div ref={statusStepRef} className="heritage-status-step">
+        Menyiapkan Suasana Galeri Warisan...
+      </div>
 
       <div className="heritage-enter-slot">
         {canEnter && (

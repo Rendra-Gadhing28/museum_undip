@@ -58,6 +58,7 @@ function PreviewAvatarModel({
         const mesh = child as THREE.Mesh
         mesh.castShadow = true
         mesh.receiveShadow = true
+        mesh.frustumCulled = false
 
         const origMat = mesh.material
         if (Array.isArray(origMat)) {
@@ -325,7 +326,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             onMouseLeave={() => setHoveredAvatar(null)}
           >
             <span className="char-select-card-label">{AVATAR_DISPLAY_NAMES.female}</span>
-            <span className="char-select-card-desc">Perempuan &middot; Batik Kebaya</span>
+            <span className="char-select-card-desc">Perempuan &middot; Batik Modern</span>
           </button>
         </div>
 

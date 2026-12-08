@@ -33,7 +33,7 @@ export function GalleryLighting({
         position={[18, 22, 6]}
         target={sunTargetRef.current || undefined}
         color="#fff2dc"
-        intensity={isLowQuality ? 1.5 : 1.75}
+        intensity={isLowQuality ? 1.25 : 1.35}
         castShadow={castShadows && !isLowQuality}
         shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
         shadow-camera-near={1.0}
@@ -51,7 +51,7 @@ export function GalleryLighting({
         <directionalLight
           position={[16, 9, -2]}
           color="#ffe7bd"
-          intensity={0.45}
+          intensity={0.1}
         />
       )}
 
@@ -72,16 +72,16 @@ export function GalleryLighting({
           <pointLight
             position={[0, HALL.height - 1.2, 4.0]}
             color="#fff2db"
-            intensity={4.8}
+            intensity={2.2}
             distance={26}
-            decay={1.8}
+            decay={2.0}
           />
           <pointLight
             position={[0, HALL.height - 1.2, -12.0]}
             color="#fff2db"
-            intensity={4.8}
+            intensity={2.2}
             distance={26}
-            decay={1.8}
+            decay={2.0}
           />
         </>
       )}

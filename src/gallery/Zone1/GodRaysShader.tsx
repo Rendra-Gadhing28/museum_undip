@@ -14,8 +14,8 @@ function createFloorSunPatchTexture(): THREE.CanvasTexture {
   canvas.height = 256
   const ctx = canvas.getContext('2d')!
   const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124)
-  grad.addColorStop(0.0, 'rgba(255, 242, 210, 0.12)')
-  grad.addColorStop(0.5, 'rgba(255, 232, 184, 0.05)')
+  grad.addColorStop(0.0, 'rgba(255, 242, 210, 0.05)')
+  grad.addColorStop(0.5, 'rgba(255, 232, 184, 0.02)')
   grad.addColorStop(1.0, 'rgba(255, 224, 168, 0.0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
@@ -187,7 +187,7 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         varying vec3 vViewDir;
 
         void main() {
-          float vGrad = pow(1.0 - vUv.y, 1.45);
+          float vGrad = pow(max(0.0001, 1.0 - vUv.y), 1.45);
           float rim = abs(dot(vViewDir, vNormal));
           float beamRim = smoothstep(0.0, 0.48, rim);
 
@@ -195,7 +195,7 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
           float noise2 = cos(vWorldPos.y * 1.3 + uTime * 0.6 + vWorldPos.x * 0.6) * 0.5 + 0.5;
           float turbulence = mix(0.8, 1.22, (noise1 + noise2) * 0.5);
 
-          float alpha = vGrad * beamRim * turbulence * uIntensity * 0.18;
+          float alpha = vGrad * beamRim * turbulence * uIntensity * 0.11;
           if (alpha < 0.004) discard;
 
           vec3 finalColor = uColor * (0.95 + vGrad * 0.2);

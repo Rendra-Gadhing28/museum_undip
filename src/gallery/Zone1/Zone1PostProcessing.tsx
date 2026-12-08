@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -10,8 +10,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 const FilmicContrastShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uContrast: { value: 1.02 },
-    uVignette: { value: 0.12 },
+    uContrast: { value: 1.0 },
+    uVignette: { value: 0.08 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -52,14 +52,19 @@ const FilmicContrastShader = {
  */
 export function Zone1PostProcessing() {
   const { gl, scene, camera, size } = useThree()
+  const pipelineRef = useRef<{
+    composer: EffectComposer
+    rt: THREE.WebGLRenderTarget
+    bloomPass: UnrealBloomPass
+  } | null>(null)
 
-  const pipeline = useMemo(() => {
+  useEffect(() => {
     const rt = new THREE.WebGLRenderTarget(
       Math.max(1, size.width),
       Math.max(1, size.height),
       {
         type: THREE.HalfFloatType,
-        samples: 4,
+        samples: 0,
       },
     )
 
@@ -69,10 +74,10 @@ export function Zone1PostProcessing() {
 
     const renderPass = new RenderPass(scene, camera)
     const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(size.width, size.height),
-      0.12,
-      0.38,
-      1.05,
+      new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
+      0.06,
+      0.28,
+      1.45,
     )
     const contrastPass = new ShaderPass(FilmicContrastShader)
     const outputPass = new OutputPass()
@@ -82,25 +87,26 @@ export function Zone1PostProcessing() {
     composer.addPass(contrastPass)
     composer.addPass(outputPass)
 
-    return { composer, rt, bloomPass, contrastPass, renderPass, outputPass }
+    pipelineRef.current = { composer, rt, bloomPass }
+
+    return () => {
+      pipelineRef.current = null
+      bloomPass.dispose()
+      composer.dispose()
+      rt.dispose()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, scene, camera])
 
   useEffect(() => {
-    pipeline.composer.setPixelRatio(gl.getPixelRatio())
-    pipeline.composer.setSize(size.width, size.height)
-  }, [pipeline, gl, size.width, size.height])
-
-  useEffect(() => {
-    return () => {
-      pipeline.bloomPass.dispose()
-      pipeline.composer.dispose()
-      pipeline.rt.dispose()
-    }
-  }, [pipeline])
+    const p = pipelineRef.current
+    if (!p) return
+    p.composer.setPixelRatio(gl.getPixelRatio())
+    p.composer.setSize(size.width, size.height)
+  }, [gl, size.width, size.height])
 
   useFrame((_, delta) => {
-    pipeline.composer.render(delta)
+    pipelineRef.current?.composer.render(delta)
   }, 1)
 
   return null

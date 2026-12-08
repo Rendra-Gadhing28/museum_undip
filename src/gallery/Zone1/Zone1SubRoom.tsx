@@ -27,7 +27,7 @@ interface Zone1SubRoomProps {
   hoveredId: string | null
   isMobile?: boolean
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
-  onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
+  onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => void
   onHover: (id: string | null) => void
   onExitRoom: () => void
 }
@@ -277,10 +277,12 @@ export function Zone1SubRoom({
     return (
       <GalleryRoom03
         founders={founders}
+        histories={histories}
         selectedFounderId={selectedFounderId}
         hoveredId={hoveredId}
         isMobile={isMobile}
         onSelectFounder={onSelectFounder}
+        onSelectHistory={onSelectHistory}
         onHover={onHover}
         onExitRoom={onExitRoom}
       />
@@ -371,7 +373,7 @@ export function Zone1SubRoom({
   return (
     <group>
       {/* Pencahayaan Ambient Ruangan Museum (terpisah dari lampu sorot bingkai) */}
-      <ambientLight intensity={2.25} color="#fff8ee" />
+      <ambientLight intensity={2.85} color="#fff8ee" />
 
       {/* Panel Lampu Plafon LED Warm White */}
       {ceilingLightZs.map((lz, idx) => (
@@ -477,7 +479,7 @@ export function Zone1SubRoom({
       </mesh>
       <mesh position={[0, 3.8, dims.zBack + 0.04]}>
         <boxGeometry args={[Math.min(dims.halfWidth * 1.55, 7.6) - 0.16, 2.14, 0.03]} />
-        <meshStandardMaterial color="#23364F" roughness={0.5} metalness={0.1} />
+        <meshStandardMaterial color="#33537d" roughness={0.5} metalness={0.1} />
       </mesh>
       <group position={[0, 3.8, dims.zBack + 0.08]}>
         <Text
@@ -519,7 +521,6 @@ export function Zone1SubRoom({
         id="exit-to-base-zone"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, dims.zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone'}

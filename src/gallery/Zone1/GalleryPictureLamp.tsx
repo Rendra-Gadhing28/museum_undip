@@ -12,18 +12,18 @@ export interface GalleryPictureLampProps {
 }
 
 function getFeatheredConeTexture(): THREE.CanvasTexture {
-  return assetCache.getTexture('gpl-feathered-cone-v1', () => {
+  return assetCache.getTexture('gpl-feathered-cone-v2', () => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, 256, 256)
 
-    const grad = ctx.createRadialGradient(128, 12, 6, 128, 80, 122)
-    grad.addColorStop(0.0, 'rgba(255, 242, 204, 0.26)')
-    grad.addColorStop(0.45, 'rgba(255, 238, 192, 0.1)')
-    grad.addColorStop(0.85, 'rgba(255, 232, 178, 0.02)')
-    grad.addColorStop(1.0, 'rgba(255, 232, 178, 0.0)')
+    const grad = ctx.createRadialGradient(128, 12, 6, 128, 86, 124)
+    grad.addColorStop(0.0, 'rgba(255, 232, 184, 0.34)')
+    grad.addColorStop(0.45, 'rgba(255, 224, 168, 0.15)')
+    grad.addColorStop(0.85, 'rgba(255, 218, 156, 0.03)')
+    grad.addColorStop(1.0, 'rgba(255, 218, 156, 0.0)')
 
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, 256, 256)
@@ -79,29 +79,29 @@ export function GalleryPictureLamp({
         metalness: 0.95,
         roughness: 0.15,
       })),
-      emitterLedIdle: assetCache.getMaterial('gpl-emitter-led-idle-v3', () => new THREE.MeshStandardMaterial({
-        color: '#fffcf2',
+      emitterLedIdle: assetCache.getMaterial('gpl-emitter-led-idle-v4', () => new THREE.MeshStandardMaterial({
+        color: '#fff9eb',
         emissive: '#ffdf9e',
-        emissiveIntensity: 0.95,
+        emissiveIntensity: 1.0,
         roughness: 0.25,
       })),
-      emitterLedActive: assetCache.getMaterial('gpl-emitter-led-active-v3', () => new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        emissive: '#ffebb8',
-        emissiveIntensity: 3.0,
-        roughness: 0.12,
+      emitterLedActive: assetCache.getMaterial('gpl-emitter-led-active-v4', () => new THREE.MeshStandardMaterial({
+        color: '#fffcf2',
+        emissive: '#ffe4a8',
+        emissiveIntensity: 4.0,
+        roughness: 0.14,
       })),
-      coneWashIdle: assetCache.getMaterial('gpl-cone-wash-idle-v3', () => new THREE.MeshBasicMaterial({
+      coneWashIdle: assetCache.getMaterial('gpl-cone-wash-idle-v4', () => new THREE.MeshBasicMaterial({
         map: getFeatheredConeTexture(),
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.16,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })),
-      coneWashActive: assetCache.getMaterial('gpl-cone-wash-active-v3', () => new THREE.MeshBasicMaterial({
+      coneWashActive: assetCache.getMaterial('gpl-cone-wash-active-v4', () => new THREE.MeshBasicMaterial({
         map: getFeatheredConeTexture(),
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.62,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })),
@@ -158,14 +158,14 @@ export function GalleryPictureLamp({
         material={isHighlighted ? mats.coneWashActive : mats.coneWashIdle}
       />
 
-      {/* Sorotan lampu lebih terang saat bingkai di-hover / active */}
+      {/* Sorotan lampu warm soft lebih terang saat bingkai di-hover / active */}
       {isHighlighted && (
         <pointLight
-          position={[0, -0.05, 0.36]}
-          color="#ffeaad"
-          intensity={isMobile ? 2.2 : 3.2}
-          distance={3.8}
-          decay={1.8}
+          position={[0, -0.05, 0.38]}
+          color="#ffe2ab"
+          intensity={isMobile ? 4.2 : 5.8}
+          distance={4.8}
+          decay={1.6}
         />
       )}
     </group>

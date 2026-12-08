@@ -121,6 +121,7 @@ export function ThirdPersonControls({
   focusTarget = null,
   onFocusArrived,
   onPositionChange,
+  externalPosRef,
   avatarId = 'male',
 }: ThirdPersonControlsProps) {
   const { camera, gl } = useThree()
@@ -193,7 +194,12 @@ export function ThirdPersonControls({
     onStairsRef.current = false
     floorYRef.current = floorY
     focusAnimatorRef.current.reset()
-  }, [spawnPosition, spawnYaw, isSubRoom])
+    if (externalPosRef) {
+      externalPosRef.current[0] = pos.current[0]
+      externalPosRef.current[1] = pos.current[1]
+      externalPosRef.current[2] = pos.current[2]
+    }
+  }, [spawnPosition, spawnYaw, isSubRoom, externalPosRef])
 
   useEffect(() => {
     disabledRef.current = disabled
@@ -265,17 +271,27 @@ export function ThirdPersonControls({
 
     const onBlur = () => {
       keys.current.clear()
+      drag.current = null
+      draggedRef.current = false
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        onBlur()
+      }
     }
 
     window.addEventListener('keydown', onKeyDown, { passive: false })
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [gl, panelOpenRef])
+  }, [gl, panelOpenRef, draggedRef])
 
   // Pointer Orbit & Wheel Zoom (Left or Right drag on desktop, drag on touch)
   useEffect(() => {
@@ -590,13 +606,29 @@ export function ThirdPersonControls({
       pos.current[1] = THREE.MathUtils.lerp(pos.current[1], targetFloorY, Math.min(1, dt * 20))
     }
 
-    // Sinkronkan SFX langkah kaki (berjalan / berlari) hanya saat menapak lantai/tangga
+    // Sinkronkan animasi Jump saat melompat & SFX langkah kaki hanya saat menapak lantai/tangga
+    const isAirborne =
+      !onStairsRef.current && (vy.current > 0.25 || pos.current[1] - targetFloorY > 0.22)
+    if (isAirborne) {
+      animState.current = 'jump'
+    }
+
     const isGrounded =
       (onStairsRef.current && vy.current <= 0.05) ||
       (Math.abs(pos.current[1] - targetFloorY) <= 0.14 && vy.current <= 0.05)
     museumAudio.setMovementSfx(
-      !panelOpenRef.current && !isCameraFocusing && isGrounded ? animState.current : 'idle',
+      !panelOpenRef.current && !isCameraFocusing && isGrounded
+        ? animState.current === 'jump'
+          ? 'idle'
+          : animState.current
+        : 'idle',
     )
+
+    if (externalPosRef) {
+      externalPosRef.current[0] = pos.current[0]
+      externalPosRef.current[1] = pos.current[1]
+      externalPosRef.current[2] = pos.current[2]
+    }
 
     // Compute default third-person orbit camera pose behind stationary or moving character
     const restPose = computeThirdPersonCameraPose(

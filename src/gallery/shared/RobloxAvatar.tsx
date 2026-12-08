@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { Billboard, Text, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 
-export type AvatarAnimState = 'idle' | 'walk' | 'run'
+export type AvatarAnimState = 'idle' | 'walk' | 'run' | 'jump'
 export type AvatarGender = 'male' | 'female'
 
 export const AVATAR_MODEL_PATHS: Record<AvatarGender, string> = {
@@ -48,6 +48,7 @@ export function RobloxAvatar({
         const mesh = child as THREE.Mesh
         mesh.castShadow = true
         mesh.receiveShadow = true
+        mesh.frustumCulled = false
       }
     })
     clone.updateMatrixWorld(true)
@@ -62,6 +63,7 @@ export function RobloxAvatar({
     idle: null,
     walk: null,
     run: null,
+    jump: null,
   })
   const currentStateRef = useRef<AvatarAnimState>('idle')
 
@@ -77,15 +79,18 @@ export function RobloxAvatar({
     const idleClip = findClip(['Idle']) ?? gltf.animations[0] ?? null
     const walkClip = findClip(['Walk', 'berjalan']) ?? idleClip
     const runClip = findClip(['Run', 'berlari']) ?? walkClip
+    const jumpClip = findClip(['Jump', 'melompat']) ?? idleClip
 
     const idleAction = idleClip ? mixer.clipAction(idleClip) : null
     const walkAction = walkClip ? mixer.clipAction(walkClip) : null
     const runAction = runClip ? mixer.clipAction(runClip) : null
+    const jumpAction = jumpClip ? mixer.clipAction(jumpClip) : null
 
     actionsRef.current = {
       idle: idleAction,
       walk: walkAction,
       run: runAction,
+      jump: jumpAction,
     }
 
     currentStateRef.current = 'idle'

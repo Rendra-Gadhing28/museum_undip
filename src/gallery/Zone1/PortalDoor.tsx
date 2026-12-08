@@ -6,7 +6,6 @@ interface PortalDoorProps {
   id: string
   doorNumber: string
   title: string
-  subtitle?: string
   position: [number, number, number]
   rotationY: number
   isHovered: boolean
@@ -24,7 +23,6 @@ export function PortalDoor({
   id,
   doorNumber,
   title,
-  subtitle,
   position,
   rotationY,
   isHovered,
@@ -32,7 +30,7 @@ export function PortalDoor({
   onHover,
   variant = 'portal',
 }: PortalDoorProps) {
-  const headerBg = variant === 'exit' ? '#392D25' : '#23364F'
+  const headerBg = variant === 'exit' ? '#4a3a2f' : '#315078'
   const trimColor = isHovered ? '#C6A870' : '#B2935D'
 
   const doorMats = useMemo(() => {
@@ -52,7 +50,7 @@ export function PortalDoor({
         normalScale: 0.5,
       }),
       panelNavy: assetCache.getPBRMaterial('portal-cobalt-insert', 'fabric-velvet', {
-        color: '#0047AB', // Biru kobalt velvet insert
+        color: '#3f76c7', // Biru kobalt velvet insert lebih cerah
         repeat: [1, 2],
         roughness: 0.85,
       }),
@@ -117,10 +115,11 @@ export function PortalDoor({
           </Text>
         )}
 
-        {/* Judul Utama Pintu */}
+        {/* Judul Utama Pintu (Dipusatkan bersih tanpa sub-heading) */}
         <Text
-          position={[0, variant === 'exit' ? 0.01 : subtitle ? 0.14 : 0, 0.08]}
-          fontSize={0.21}
+          position={[0, variant === 'exit' ? -0.09 : 0, 0.08]}
+          fontSize={0.22}
+          lineHeight={1.18}
           fontWeight={700}
           color="#E9E1D3"
           anchorX="center"
@@ -130,21 +129,6 @@ export function PortalDoor({
         >
           {title}
         </Text>
-
-        {/* Subjudul Pintu */}
-        {subtitle && (
-          <Text
-            position={[0, variant === 'exit' ? -0.27 : -0.2, 0.08]}
-            fontSize={0.125}
-            color="#E9E1D3"
-            anchorX="center"
-            anchorY="middle"
-            maxWidth={3.25}
-            textAlign="center"
-          >
-            {subtitle}
-          </Text>
-        )}
       </group>
 
       {/* Garis Lis Antique Gold Pemisah Kusen & Papan Judul */}
@@ -202,9 +186,9 @@ export function PortalDoor({
         </group>
       ))}
 
-      {/* Lampu Sorot Warm White di Atas Pintu Saat Hover */}
+      {/* Lampu Sorot Warm Soft di Atas Pintu Saat Hover */}
       {isHovered && (
-        <pointLight position={[0, 4.3, 1.2]} color="#fff6e8" intensity={2.0} distance={5} />
+        <pointLight position={[0, 4.3, 1.25]} color="#ffe3b3" intensity={3.6} distance={6.2} decay={1.7} />
       )}
     </group>
   )

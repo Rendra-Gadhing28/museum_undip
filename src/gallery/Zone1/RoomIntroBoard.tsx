@@ -21,27 +21,27 @@ const ROOM_INTRO_COPY: Record<Zone1RoomId, RoomIntroCopy> = {
   'yayasan-pendiri': {
     title: 'Ruang Prakarsa Undip For All',
     subtitle:
-      'Menampilkan narasi berdirinya Universitas Diponegoro, Akta Nomor 59 Yayasan Universitas Semarang (1956), SK Menteri Pendidikan, Pengajaran, dan Kebudayaan (1960), PP Nomor 7 Tahun 1961, serta Prasasti Delapan Tokoh Pendiri.',
+      'Tonggak kelahiran Universitas Diponegoro melalui Akta Yayasan 1956, SK Penegerian 1960, PP No. 7 Tahun 1961, dan Prasasti Para Pendiri.',
   },
   'penegerian-soekarno': {
     title: 'Ruang Patriotisme Diponegoro',
     subtitle:
-      'Menghadirkan Monumen Pangeran Diponegoro sebagai simbol kejujuran, keberanian, dan keadilan, dilengkapi transkrip amanat Presiden Ir. Soekarno pada penganugerahan nama Universitas Diponegoro (1960).',
+      'Teladan kejujuran, keberanian, dan keadilan Pangeran Diponegoro beserta amanat Presiden Soekarno pada penganugerahan nama Undip (1960).',
   },
   'rektorat-pimpinan': {
     title: 'Ruang Dharma Kepemimpinan',
     subtitle:
-      'Menyajikan galeri potret kepemimpinan Universitas Diponegoro secara kronologis sejak Presiden pertama Mr. Imam Bardjo (1957) hingga jajaran Rektor masa kini.',
+      'Lintasan pengabdian para pemimpin Universitas Diponegoro dari masa perintisan 1957 hingga jajaran Rektor masa kini.',
   },
   'pembangunan-kampus': {
     title: 'Ruang Widya Puraya',
     subtitle:
-      'Menampilkan maket arsitektur Gedung Widya Puraya, masterplan kawasan kampus 212 hektare, serta dokumentasi transformasi dari Kampus Pleburan menuju Kampus Terpadu Tembalang.',
+      'Rekam jejak transformasi tata ruang kampus dari kawasan bersejarah Pleburan menuju kampus terpadu Tembalang.',
   },
   'muladi-dome': {
-    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
+    title: 'Ruang Puncak Jaya Wijaya',
     subtitle:
-      'Memamerkan miniatur 3D dan cetak biru Gedung Muladi Dome, linimasa tonggak sejarah institusi, relung artefak kehormatan, serta capaian prestasi nasional dan dunia.',
+      'Etalase pencapaian puncak, rekognisi akademik, serta prestasi membanggakan Universitas Diponegoro di kancah nasional dan internasional.',
   },
 }
 
@@ -127,7 +127,7 @@ function getWallRoomIntroBoardTexture(
 ): THREE.CanvasTexture {
   const aspect = width / Math.max(0.5, height)
   const isPanoramic = aspect >= 3.8
-  const cacheKey = `wall-room-intro-v2-${roomId}-${wallTheme}-${isPanoramic ? 'pano' : 'rect'}`
+  const cacheKey = `wall-room-intro-v3-${roomId}-${wallTheme}-${isPanoramic ? 'pano' : 'rect'}`
 
   return assetCache.getTexture(cacheKey, () => {
     const canvasW = isPanoramic ? 2048 : 1600

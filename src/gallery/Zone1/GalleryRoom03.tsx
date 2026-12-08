@@ -2,33 +2,37 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
-import type { Founder } from './data/exhibits'
+import type { Founder, HistoryExhibit } from './data/exhibits'
 import { FounderCard } from './FoundersWing'
 import { PortalDoor } from './PortalDoor'
 import { RoomIntroBoard } from './RoomIntroBoard'
+import { RectorPrasastiPodium } from './RectorPrasastiPodium'
+import { buildRectorBookExhibit } from './data/rectorBookHistory'
 import { assetCache } from './cache'
 
 interface GalleryRoom03Props {
   founders: Founder[]
+  histories?: HistoryExhibit[]
   selectedFounderId: string | null
   hoveredId: string | null
   isMobile?: boolean
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
+  onSelectHistory?: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => void
   onHover: (id: string | null) => void
   onExitRoom: () => void
 }
 
 const C = {
-  navy: '#192638',
-  deepNavy: '#121c2b',
+  navy: '#2d4a70',
+  deepNavy: '#233b5c',
   ivory: '#E9E1D3',
   warmIvory: '#F5EEE4',
-  taupe: '#655447',
+  taupe: '#756254',
   gold: '#B2935D',
   brightGold: '#d4af37',
-  walnut: '#392D25',
-  parquetFloor: '#2c1e15',
-  ottomanNavy: '#1a2638',
+  walnut: '#4a3a2f',
+  parquetFloor: '#453022',
+  ottomanNavy: '#4b75b3',
   trackBlack: '#141414',
   warmLight: '#fff7e8',
 }
@@ -152,9 +156,9 @@ function RectangularSuspendedLightRig({
 
   return (
     <group position={position}>
-      {/* 4 Kabel Suspensi Halus ke Plafon */}
+      {/* 6 Kabel Suspensi Halus ke Plafon (Depan, Tengah, Belakang) */}
       {[-width / 2, width / 2].map((x, xi) =>
-        [-length / 2, length / 2].map((z, zi) => (
+        [-length / 2, 0, length / 2].map((z, zi) => (
           <mesh key={`${xi}-${zi}`} position={[x, 0.6, z]} geometry={geos.cable} material={mats.suspensionCable} />
         )),
       )}
@@ -163,19 +167,27 @@ function RectangularSuspendedLightRig({
       {/* Batang Panjang Kiri & Kanan */}
       <mesh position={[-width / 2, 0, 0]} material={mats.frame} geometry={geos.longBar} />
       <mesh position={[width / 2, 0, 0]} material={mats.frame} geometry={geos.longBar} />
-      {/* Batang Pendek Depan & Belakang */}
+      {/* Batang Pendek Depan, Tengah, & Belakang */}
       <mesh position={[0, 0, -length / 2]} material={mats.frame} geometry={geos.shortBar} />
+      <mesh position={[0, 0, 0]} material={mats.frame} geometry={geos.shortBar} />
       <mesh position={[0, 0, length / 2]} material={mats.frame} geometry={geos.shortBar} />
 
-      {/* Spotlights Canister Mengarah ke Dinding Potret */}
-      {[-2.4, -0.8, 0.8, 2.4].map((z, i) => (
+      {/* Spotlights Canister Mengarah ke 5 Potret Dinding Kiri & Kanan */}
+      {[-7.6, -3.8, 0, 3.8, 7.6].map((z, i) => (
         <group key={`l-spot-${i}`} position={[-width / 2, -0.1, z]} rotation={[0, 0, -0.35]}>
           <mesh material={mats.frame} geometry={geos.spotlightCan} />
           <mesh position={[0, -0.09, 0]} material={mats.lens} geometry={geos.spotlightLens} />
         </group>
       ))}
-      {[-2.4, -0.8, 0.8, 2.4].map((z, i) => (
+      {[-7.6, -3.8, 0, 3.8, 7.6].map((z, i) => (
         <group key={`r-spot-${i}`} position={[width / 2, -0.1, z]} rotation={[0, 0, 0.35]}>
+          <mesh material={mats.frame} geometry={geos.spotlightCan} />
+          <mesh position={[0, -0.09, 0]} material={mats.lens} geometry={geos.spotlightLens} />
+        </group>
+      ))}
+      {/* Spotlights Canister Mengarah ke 4 Potret Dinding Belakang */}
+      {[-1.6, -0.55, 0.55, 1.6].map((x, i) => (
+        <group key={`b-spot-${i}`} position={[x, -0.1, -length / 2]} rotation={[-0.35, 0, 0]}>
           <mesh material={mats.frame} geometry={geos.spotlightCan} />
           <mesh position={[0, -0.09, 0]} material={mats.lens} geometry={geos.spotlightLens} />
         </group>
@@ -191,10 +203,12 @@ function RectangularSuspendedLightRig({
 function InteractiveRectorDirectoryKiosk({
   position,
   rotationY = 0,
+  onSelect,
   onHover,
 }: {
   position: [number, number, number]
   rotationY?: number
+  onSelect?: (event: ThreeEvent<MouseEvent>) => void
   onHover?: (id: string | null) => void
 }) {
   const mats = useMemo(() => {
@@ -229,6 +243,10 @@ function InteractiveRectorDirectoryKiosk({
         onHover?.('kiosk-rector-directory')
       }}
       onPointerOut={() => onHover?.(null)}
+      onClick={(e) => {
+        e.stopPropagation()
+        onSelect?.(e)
+      }}
     >
       {/* 1. Pedestal Kayu Walnut & Trim Emas */}
       <mesh position={[0, 0.5, 0]} material={mats.walnut} geometry={geos.pedestal} />
@@ -250,7 +268,7 @@ function InteractiveRectorDirectoryKiosk({
           "Kepemimpinan akademik berintegritas, berwawasan kelautan, dan humanis untuk kemajuan peradaban bangsa."
         </Text>
         <Text position={[0, -0.22, 0.06]} fontSize={0.036} color={C.brightGold} anchorX="center" anchorY="middle">
-          ✦ KLIK SALAH SATU POTRET DI DINDING UNTUK PROFIL LENGKAP ✦
+          ✦ KLIK KIOS INI UNTUK ARSIP KRONOLOGI SK REKTOR (1961–2019) ✦
         </Text>
       </group>
     </group>
@@ -271,19 +289,26 @@ function InteractiveRectorDirectoryKiosk({
  */
 export function GalleryRoom03({
   founders,
+  histories = [],
   selectedFounderId,
   hoveredId,
   isMobile = false,
   onSelectFounder,
+  onSelectHistory,
   onHover,
   onExitRoom,
 }: GalleryRoom03Props) {
   const roomW = 16.0
-  const roomL = 17.0
+  const roomL = 24.0
   const roomH = 5.8
   const halfW = roomW / 2
   const zFront = roomL / 2
   const zBack = -roomL / 2
+
+  const handleSelectRectorBook = (founder: Founder, source?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => {
+    if (!onSelectHistory) return
+    onSelectHistory(buildRectorBookExhibit(founder), source)
+  }
 
   // Pembagian 13 Rektor berdasarkan hierarki & era sejarah:
   // 1. Dinding Kiri (5 Rektor Perintisan 1957-1977):
@@ -324,36 +349,64 @@ export function GalleryRoom03({
 
   const mats = useMemo(() => {
     return {
-      navyWall: assetCache.getMaterial('r3-navy-wall', () => new THREE.MeshStandardMaterial({ color: C.navy, roughness: 0.88 })),
-      deepNavyApse: assetCache.getMaterial('r3-deep-apse', () => new THREE.MeshStandardMaterial({ color: C.deepNavy, roughness: 0.85 })),
+      navyWall: assetCache.getPBRMaterial('r3-navy-wall-velvet', 'fabric-velvet', {
+        color: C.navy,
+        repeat: [8, 3],
+        roughness: 0.88,
+        metalness: 0.04,
+        normalScale: 0.45,
+      }),
+      deepNavyApse: assetCache.getPBRMaterial('r3-deep-apse-velvet', 'fabric-velvet', {
+        color: C.deepNavy,
+        repeat: [4, 2],
+        roughness: 0.85,
+        metalness: 0.04,
+        normalScale: 0.45,
+      }),
+      bannerNavy: assetCache.getMaterial('r3-banner-navy', () => new THREE.MeshStandardMaterial({ color: '#12233d', roughness: 0.72 })),
       ivoryCornice: assetCache.getPBRMaterial('shared-plaster-ivory', 'plaster-white', { color: C.ivory, roughness: 0.7 }),
       goldTrim: assetCache.getMaterial('r3-gold-trim', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.35, metalness: 0.85 })),
       walnutWainscot: assetCache.getPBRMaterial('shared-wood-dark', 'wood-dark', { color: C.walnut, repeat: [4, 1], roughness: 0.5 }),
-      parquetFloor: assetCache.getPBRMaterial('r3-floor-marble-accent', 'marble-accent', {
-        repeat: [6, 6],
-        roughness: 0.22,
-        metalness: 0.08,
-        normalScale: 0.4,
+      parquetFloor: assetCache.getPBRMaterial('r3-floor-marble-accent-24m', 'marble-accent', {
+        repeat: [6, 9],
+        roughness: 0.28,
+        metalness: 0.06,
+        normalScale: 0.35,
       }),
-      ceilingSurface: assetCache.getMaterial('r3-ceiling', () => new THREE.MeshStandardMaterial({ color: '#16191f', roughness: 0.9 })),
+      ceilingSurface: assetCache.getMaterial('r3-ceiling-navy-dark', () => new THREE.MeshStandardMaterial({ color: '#1a202c', roughness: 0.88 })),
+      ceilingDownlight: assetCache.getMaterial('r3-ceiling-downlight-led', () => new THREE.MeshStandardMaterial({
+        color: '#fffdf7',
+        emissive: '#fff2d6',
+        emissiveIntensity: 2.4,
+        roughness: 0.25,
+      })),
+      coveGlow: assetCache.getMaterial('r3-ceiling-cove-glow', () => new THREE.MeshStandardMaterial({
+        color: '#fff9ec',
+        emissive: '#ffe4b5',
+        emissiveIntensity: 1.8,
+        roughness: 0.3,
+      })),
     }
   }, [])
 
   const geos = useMemo(() => {
+    const dimKey = `${roomW}x${roomL}x${roomH}`
     return {
-      floor: assetCache.getGeometry('r3-floor', () => new THREE.PlaneGeometry(roomW, roomL)),
-      travertineBorder: assetCache.getGeometry('r3-travertine', () => new THREE.BoxGeometry(0.3, 0.02, roomL)),
-      sideWall: assetCache.getGeometry('r3-side-wall', () => new THREE.PlaneGeometry(roomL, roomH)),
-      sideWainscot: assetCache.getGeometry('r3-side-wainscot', () => new THREE.BoxGeometry(roomL, 1.2, 0.06)),
-      sideTrim: assetCache.getGeometry('r3-side-trim', () => new THREE.BoxGeometry(roomL, 0.04, 0.03)),
-      frontWall: assetCache.getGeometry('r3-front-wall', () => new THREE.PlaneGeometry(roomW, roomH)),
-      frontWainscot: assetCache.getGeometry('r3-front-wainscot', () => new THREE.BoxGeometry(roomW, 1.2, 0.06)),
-      frontTrim: assetCache.getGeometry('r3-front-trim', () => new THREE.BoxGeometry(roomW, 0.04, 0.03)),
-      apseBanner: assetCache.getGeometry('r3-apse-banner', () => new THREE.BoxGeometry(roomW - 3.0, 0.6, 0.08)),
-      apseBannerTrim: assetCache.getGeometry('r3-apse-banner-trim', () => new THREE.BoxGeometry(roomW - 2.8, 0.04, 0.02)),
-      sideBanner: assetCache.getGeometry('r3-side-banner', () => new THREE.BoxGeometry(roomL - 4, 0.52, 0.06)),
-      ceiling: assetCache.getGeometry('r3-ceiling-geo', () => new THREE.PlaneGeometry(roomW, roomL)),
-      cornice: assetCache.getGeometry('r3-cornice', () => new THREE.BoxGeometry(0.7, 0.4, roomL)),
+      floor: assetCache.getGeometry(`r3-floor-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
+      travertineBorder: assetCache.getGeometry(`r3-travertine-${dimKey}`, () => new THREE.BoxGeometry(0.3, 0.02, roomL)),
+      sideWall: assetCache.getGeometry(`r3-side-wall-${dimKey}`, () => new THREE.PlaneGeometry(roomL, roomH)),
+      sideWainscot: assetCache.getGeometry(`r3-side-wainscot-${dimKey}`, () => new THREE.BoxGeometry(roomL, 1.2, 0.06)),
+      sideTrim: assetCache.getGeometry(`r3-side-trim-${dimKey}`, () => new THREE.BoxGeometry(roomL, 0.04, 0.03)),
+      frontWall: assetCache.getGeometry(`r3-front-wall-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomH)),
+      frontWainscot: assetCache.getGeometry(`r3-front-wainscot-${dimKey}`, () => new THREE.BoxGeometry(roomW, 1.2, 0.06)),
+      frontTrim: assetCache.getGeometry(`r3-front-trim-${dimKey}`, () => new THREE.BoxGeometry(roomW, 0.04, 0.03)),
+      apseBanner: assetCache.getGeometry(`r3-apse-banner-${dimKey}`, () => new THREE.BoxGeometry(roomW - 3.0, 0.6, 0.08)),
+      apseBannerTrim: assetCache.getGeometry(`r3-apse-banner-trim-${dimKey}`, () => new THREE.BoxGeometry(roomW - 2.8, 0.04, 0.02)),
+      sideBanner: assetCache.getGeometry(`r3-side-banner-${dimKey}`, () => new THREE.BoxGeometry(roomL - 4, 0.52, 0.06)),
+      ceiling: assetCache.getGeometry(`r3-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
+      cornice: assetCache.getGeometry(`r3-cornice-${dimKey}`, () => new THREE.BoxGeometry(0.7, 0.4, roomL)),
+      coveStrip: assetCache.getGeometry(`r3-cove-strip-${dimKey}`, () => new THREE.BoxGeometry(0.05, 0.04, roomL - 1.2)),
+      downlightPanel: assetCache.getGeometry('r3-downlight-panel', () => new THREE.PlaneGeometry(0.9, 0.9)),
     }
   }, [roomW, roomL, roomH])
 
@@ -404,19 +457,28 @@ export function GalleryRoom03({
         {rearApseFounders.map((rector, idx) => {
           const rx = (idx - 1.5) * 3.2
           return (
-            <FounderCard
-              key={rector.id}
-              founder={rector}
-              index={idx}
-              position={[rx, 2.5, 0.12]}
-              rotationY={0}
-              isMainFounder={true}
-              isSelected={selectedFounderId === rector.id}
-              isHovered={hoveredId === rector.id}
-              isMobile={isMobile}
-              onSelect={onSelectFounder}
-              onHover={onHover}
-            />
+            <group key={rector.id}>
+              <FounderCard
+                founder={rector}
+                index={idx}
+                position={[rx, 2.55, 0.12]}
+                rotationY={0}
+                isMainFounder={true}
+                isSelected={selectedFounderId === rector.id}
+                isHovered={hoveredId === rector.id}
+                isMobile={isMobile}
+                onSelect={onSelectFounder}
+                onHover={onHover}
+              />
+              <RectorPrasastiPodium
+                founder={rector}
+                position={[rx, 0, 1.25]}
+                rotationY={0}
+                isHovered={hoveredId === `book-podium-${rector.id}`}
+                onSelect={handleSelectRectorBook}
+                onHover={onHover}
+              />
+            </group>
           )
         })}
       </group>
@@ -425,29 +487,38 @@ export function GalleryRoom03({
       <group>
         {/* Banner Dinding Kiri */}
         <group position={[-halfW + 0.15, 4.4, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <mesh material={mats.navyWall} geometry={geos.sideBanner} />
+          <mesh material={mats.bannerNavy} geometry={geos.sideBanner} />
           <Text position={[0, 0, 0.04]} fontSize={0.24} color={C.gold} anchorX="center" anchorY="middle">
-            ERA PERINTISAN &amp; PEMANTAPAN AWAL (1957–1966)
+            KEPRESIDENAN &amp; REKTORAT UNIVERSITAS DIPONEGORO
           </Text>
         </group>
 
         {leftWingFounders.map((rector, idx) => {
-          // Dari pintu masuk (zFront) menuju dinding belakang: tahun awal (1957) paling dekat pintu masuk di kiri
-          const itemZ = zFront - 3.4 - idx * 2.6
+          // Dari pintu masuk (zFront) menuju dinding belakang dengan jarak lega 3.8m per rektor
+          const itemZ = zFront - 4.4 - idx * 3.8
           return (
-            <FounderCard
-              key={rector.id}
-              founder={rector}
-              index={idx + 4}
-              position={[-halfW + 0.08, 2.5, itemZ]}
-              rotationY={Math.PI / 2}
-              isMainFounder={false}
-              isSelected={selectedFounderId === rector.id}
-              isHovered={hoveredId === rector.id}
-              isMobile={isMobile}
-              onSelect={onSelectFounder}
-              onHover={onHover}
-            />
+            <group key={rector.id}>
+              <FounderCard
+                founder={rector}
+                index={idx + 4}
+                position={[-halfW + 0.08, 2.55, itemZ]}
+                rotationY={Math.PI / 2}
+                isMainFounder={false}
+                isSelected={selectedFounderId === rector.id}
+                isHovered={hoveredId === rector.id}
+                isMobile={isMobile}
+                onSelect={onSelectFounder}
+                onHover={onHover}
+              />
+              <RectorPrasastiPodium
+                founder={rector}
+                position={[-halfW + 1.15, 0, itemZ]}
+                rotationY={Math.PI / 2}
+                isHovered={hoveredId === `book-podium-${rector.id}`}
+                onSelect={handleSelectRectorBook}
+                onHover={onHover}
+              />
+            </group>
           )
         })}
       </group>
@@ -456,66 +527,96 @@ export function GalleryRoom03({
       <group>
         {/* Banner Dinding Kanan */}
         <group position={[halfW - 0.15, 4.4, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <mesh material={mats.navyWall} geometry={geos.sideBanner} />
+          <mesh material={mats.bannerNavy} geometry={geos.sideBanner} />
           <Text position={[0, 0, 0.04]} fontSize={0.24} color={C.gold} anchorX="center" anchorY="middle">
-            ERA REPUTASI GLOBAL, PTN-BH &amp; KEBERLANJUTAN (1998–2030)
+            KEPRESIDENAN &amp; REKTORAT UNIVERSITAS DIPONEGORO
           </Text>
         </group>
 
         {rightWingFounders.map((rector, idx) => {
-          // Melanjutkan dari sudut belakang ke arah pintu keluar: 1998 (belakang) -> 2024 (depan)
-          const itemZ = -zFront + 3.4 + idx * 2.6
+          // Melanjutkan dari sudut belakang ke arah pintu keluar dengan jarak lega 3.8m per rektor
+          const itemZ = -zFront + 4.4 + idx * 3.8
           return (
-            <FounderCard
-              key={rector.id}
-              founder={rector}
-              index={idx + 9}
-              position={[halfW - 0.08, 2.5, itemZ]}
-              rotationY={-Math.PI / 2}
-              isMainFounder={false}
-              isSelected={selectedFounderId === rector.id}
-              isHovered={hoveredId === rector.id}
-              isMobile={isMobile}
-              onSelect={onSelectFounder}
-              onHover={onHover}
-            />
+            <group key={rector.id}>
+              <FounderCard
+                founder={rector}
+                index={idx + 9}
+                position={[halfW - 0.08, 2.55, itemZ]}
+                rotationY={-Math.PI / 2}
+                isMainFounder={false}
+                isSelected={selectedFounderId === rector.id}
+                isHovered={hoveredId === rector.id}
+                isMobile={isMobile}
+                onSelect={onSelectFounder}
+                onHover={onHover}
+              />
+              <RectorPrasastiPodium
+                founder={rector}
+                position={[halfW - 1.15, 0, itemZ]}
+                rotationY={-Math.PI / 2}
+                isHovered={hoveredId === `book-podium-${rector.id}`}
+                onSelect={handleSelectRectorBook}
+                onHover={onHover}
+              />
+            </group>
           )
         })}
       </group>
 
       {/* 6. PUSAT KORIDOR: Sepasang Sofa Utsmaniyah Beludru & Kios Direktori */}
       <VelvetGalleryOttoman
-        position={[0, 0, -2.6]}
+        position={[0, 0, -2.2]}
         rotationY={0}
-        length={2.8}
+        length={3.2}
         width={1.3}
         height={0.52}
       />
       <VelvetGalleryOttoman
-        position={[0, 0, 1.2]}
+        position={[0, 0, 3.6]}
         rotationY={0}
-        length={2.8}
+        length={3.2}
         width={1.3}
         height={0.52}
       />
 
       {/* Kios Direktori Digital Rekam Jejak 13 Rektor */}
       <InteractiveRectorDirectoryKiosk
-        position={[0, 0, -5.0]}
+        position={[0, 0, -7.6]}
         rotationY={0}
+        onSelect={(e) => {
+          const chronology = histories.find((h) => h.id === 'archives-kronologi-rektor-1961-2019')
+          if (chronology && onSelectHistory) {
+            onSelectHistory(chronology, e)
+          }
+        }}
         onHover={onHover}
       />
 
-      {/* 7. Plafon Elegan & Suspended Track Light Rig */}
+      {/* 7. Plafon Elegan Navy-Gelap + Deretan Downlight LED Terang & Cove Hangat */}
       <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingSurface} geometry={geos.ceiling} />
       {/* Cornice Sepanjang Sisi Kiri & Kanan */}
       <mesh position={[-halfW + 0.35, roomH - 0.2, 0]} material={mats.ivoryCornice} geometry={geos.cornice} />
       <mesh position={[halfW - 0.35, roomH - 0.2, 0]} material={mats.ivoryCornice} geometry={geos.cornice} />
+      {/* Cove LED Hangat Sepanjang Cornice Kiri & Kanan */}
+      <mesh position={[-halfW + 0.72, roomH - 0.08, 0]} material={mats.coveGlow} geometry={geos.coveStrip} />
+      <mesh position={[halfW - 0.72, roomH - 0.08, 0]} material={mats.coveGlow} geometry={geos.coveStrip} />
+      {/* Deretan Panel Downlight LED Terang di Plafon (Ujung ke Ujung 24m) */}
+      {[-8.4, -4.2, 0, 4.2, 8.4].map((dz, di) =>
+        [-4.2, 4.2].map((dx, dxi) => (
+          <mesh
+            key={`ceil-dl-${di}-${dxi}`}
+            position={[dx, roomH - 0.02, dz]}
+            rotation={[Math.PI / 2, 0, 0]}
+            material={mats.ceilingDownlight}
+            geometry={geos.downlightPanel}
+          />
+        )),
+      )}
 
-      {/* Suspended Light Rig di Plafon (Sesuai Foto Referensi) */}
+      {/* Suspended Light Rig di Plafon (Membentang 18.4m Menyorot 14 Potret) */}
       <RectangularSuspendedLightRig
-        position={[0, roomH - 1.1, -0.6]}
-        length={7.6}
+        position={[0, roomH - 1.1, 0]}
+        length={18.4}
         width={4.2}
       />
 
@@ -524,7 +625,6 @@ export function GalleryRoom03({
         id="exit-to-base-zone-03"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone-03'}
@@ -533,8 +633,17 @@ export function GalleryRoom03({
         variant="exit"
       />
 
-      {/* 9. Pencahayaan Ambient Ruangan Museum (terpisah dari lampu sorot bingkai) */}
-      <ambientLight color="#fff8ee" intensity={2.35} />
+      {/* 9. Pencahayaan Atas & Ruangan Berlapis (Menerangi Plafon & Koridor 24m) */}
+      <ambientLight color="#fff8ee" intensity={3.45} />
+      <hemisphereLight args={['#fffdf8', '#4b5568', 1.15]} />
+      <directionalLight position={[4, 9, 5]} color="#fff4df" intensity={1.15} />
+      {!isMobile && (
+        <>
+          <pointLight position={[0, roomH - 0.55, -7.2]} color="#ffeccf" intensity={4.2} distance={20} decay={1.7} />
+          <pointLight position={[0, roomH - 0.55, 0]} color="#ffeccf" intensity={4.2} distance={20} decay={1.7} />
+          <pointLight position={[0, roomH - 0.55, 7.2]} color="#ffeccf" intensity={4.2} distance={20} decay={1.7} />
+        </>
+      )}
     </group>
   )
 }
