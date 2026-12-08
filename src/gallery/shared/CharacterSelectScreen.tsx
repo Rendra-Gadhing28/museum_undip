@@ -5,9 +5,9 @@ import { ContactShadows, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 import museumPreviewImg from '../../assets/hero.png'
 import { AVATAR_DISPLAY_NAMES, AVATAR_MODEL_PATHS, type AvatarGender } from './RobloxAvatar'
-import { ttsEngine } from './ttsEngine'
 import { WebGLErrorBoundary } from './WebGLErrorBoundary'
 import { museumAudio } from '../audio'
+import { useGraphicsQuality } from '../graphics'
 import './characterSelect.css'
 
 interface CharacterSelectScreenProps {
@@ -58,6 +58,7 @@ function PreviewAvatarModel({
         const mesh = child as THREE.Mesh
         mesh.castShadow = true
         mesh.receiveShadow = true
+        mesh.frustumCulled = false
 
         const origMat = mesh.material
         if (Array.isArray(origMat)) {
@@ -237,12 +238,9 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
   const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender>('male')
   const [hoveredAvatar, setHoveredAvatar] = useState<AvatarGender | null>(null)
   const [isExiting, setIsExiting] = useState(false)
+  const { quality, setQuality } = useGraphicsQuality()
 
   useEffect(() => {
-    ttsEngine.speak(
-      'Selamat datang di Museum Virtual Universitas Diponegoro. Silakan pilih karakter pengunjung: Dipo atau Dipa, lalu tekan tombol Masuk ke Museum.',
-      { audioId: 'char-select-welcome' },
-    )
     return () => {
       document.body.style.cursor = 'auto'
     }
@@ -252,22 +250,12 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
     museumAudio.unlock()
     museumAudio.playUiClick()
     setSelectedAvatar(avatar)
-    ttsEngine.speak(
-      avatar === 'male'
-        ? 'Karakter Dipo, batik dan peci dipilih.'
-        : 'Karakter Dipa, batik kebaya dipilih.',
-      { audioId: avatar === 'male' ? 'char-select-male' : 'char-select-female' },
-    )
   }
 
   const handleConfirm = () => {
     if (isExiting) return
     museumAudio.unlock()
     museumAudio.playUiClick()
-    museumAudio.startBgm()
-    ttsEngine.speak('Memasuki pratinjau loading Museum Virtual Undip.', {
-      audioId: 'char-select-enter',
-    })
     setIsExiting(true)
     setTimeout(() => {
       onSelect(selectedAvatar)
@@ -338,7 +326,35 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             onMouseLeave={() => setHoveredAvatar(null)}
           >
             <span className="char-select-card-label">{AVATAR_DISPLAY_NAMES.female}</span>
-            <span className="char-select-card-desc">Perempuan &middot; Batik Kebaya</span>
+            <span className="char-select-card-desc">Perempuan &middot; Batik Modern</span>
+          </button>
+        </div>
+
+        <div className="char-select-gfx-bar" role="group" aria-label="Pilih Kualitas Grafis">
+          <span className="char-select-gfx-label">Grafis:</span>
+          <button
+            type="button"
+            className={`char-select-gfx-btn ${quality === 'high' ? 'is-active' : ''}`}
+            onClick={() => {
+              museumAudio.unlock()
+              museumAudio.playUiClick()
+              setQuality('high')
+            }}
+            aria-pressed={quality === 'high'}
+          >
+            Tinggi (Detail)
+          </button>
+          <button
+            type="button"
+            className={`char-select-gfx-btn ${quality === 'low' ? 'is-active' : ''}`}
+            onClick={() => {
+              museumAudio.unlock()
+              museumAudio.playUiClick()
+              setQuality('low')
+            }}
+            aria-pressed={quality === 'low'}
+          >
+            Rendah (Ringan)
           </button>
         </div>
 

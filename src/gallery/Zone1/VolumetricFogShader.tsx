@@ -71,14 +71,14 @@ export function VolumetricFogShader({ density = 1.0, isMobile = false }: Volumet
         void main() {
           // 1. Exponential Height Decay (Paling terasa di ketinggian 0.2m - 3.0m)
           float heightFactor = clamp(1.0 - (vWorldPos.y / 6.0), 0.0, 1.0);
-          float heightDensity = pow(heightFactor, 2.2);
+          float heightDensity = heightFactor > 0.001 ? pow(max(0.0001, heightFactor), 2.2) : 0.0;
 
           // 2. Gentle Horizontal Drift
           float drift = sin(vWorldPos.x * 0.12 + uTime * 0.3) * cos(vWorldPos.z * 0.12 + uTime * 0.25) * 0.15 + 0.85;
 
           // 3. Directional Light Scattering (Mie-like forward scattering)
           // Menghadap arah datang cahaya matahari -> warna lebih hangat keemasan
-          float sunDot = max(0.0, dot(-vViewDir, uSunDir));
+          float sunDot = max(0.0001, dot(-vViewDir, uSunDir));
           float scatterFactor = pow(sunDot, 3.0);
           vec3 fogColor = mix(uColorShadow, uColorScatter, scatterFactor * 0.65 + 0.15);
 

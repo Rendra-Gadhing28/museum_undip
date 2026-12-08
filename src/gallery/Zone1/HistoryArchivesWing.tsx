@@ -5,6 +5,7 @@ import type { HistoryExhibit } from './data/exhibits'
 import { HISTORY_EXHIBITS } from './data/exhibits'
 import { HISTORY_WALL_X } from './layout'
 import { createHistoryPanelTexture } from './textures'
+import { GalleryPictureLamp } from './GalleryPictureLamp'
 import { assetCache } from './cache'
 
 interface SalonFrameConfig {
@@ -45,8 +46,7 @@ const SALON_LAYOUT: SalonFrameConfig[] = [
   // --- COLUMN 6: MONUMENTAL CENTERPIECE 2 (Z = -5.7): Pidato Presiden Soekarno ---
   { exhibitId: 'archives-soekarno-1960', z: -5.7, y: 2.95, width: 2.0, height: 1.5, frameColor: '#d4af37' },
 
-  // --- COLUMN 7 (Z = -7.9): Kunjungan Presiden & Kampus Pleburan Lama ---
-  { exhibitId: 'early-photo-soekarno-visit', z: -7.9, y: 3.9, width: 1.15, height: 1.2, frameColor: '#3d2516' },
+  // --- COLUMN 7 (Z = -7.9): Kampus Pleburan Lama ---
   { exhibitId: 'early-campus-pleburan', z: -7.9, y: 2.05, width: 1.15, height: 1.15, frameColor: '#2b1a10' },
 
   // --- COLUMN 8 (Z = -10.1): Masterplan & Peletakan Batu Pertama Tembalang ---
@@ -113,7 +113,6 @@ export function SalonItem({
       passePartout: assetCache.getGeometry(`${key}-passe-partout`, () => new THREE.BoxGeometry(fw - 0.12, fh - 0.12, 0.04)),
       goldTrim: assetCache.getGeometry(`${key}-gold-trim`, () => new THREE.BoxGeometry(fw - 0.2, fh - 0.2, 0.015)),
       canvas: assetCache.getGeometry(`${key}-canvas`, () => new THREE.PlaneGeometry(fw - 0.26, fh - 0.26)),
-      plaque: assetCache.getGeometry(`${key}-plaque`, () => new THREE.BoxGeometry(Math.min(fw * 0.75, 1.2), 0.08, 0.015)),
       hoverLine: assetCache.getGeometry(`${key}-hover-line`, () => new THREE.BoxGeometry(fw * 0.9, 0.03, 0.01)),
     }
   }, [key, fw, fh])
@@ -156,7 +155,7 @@ export function SalonItem({
       {/* 3. Passe-Partout Matboard (Ivory/White museum matboard - Desktop only) */}
       {!isMobile && (
         <mesh position={[0, 0, 0.035]} geometry={geos.passePartout} receiveShadow>
-          <meshStandardMaterial color="#f8f5ee" roughness={0.9} />
+          <meshStandardMaterial color="#eae3d5" roughness={0.92} />
         </mesh>
       )}
 
@@ -167,21 +166,22 @@ export function SalonItem({
         </mesh>
       )}
 
-      {/* 5. Exhibition Canvas */}
+      {/* 5. Exhibition Canvas (toneMapped=false agar tinta dokumen dan foto tidak pudar tersilaukan lampu) */}
       <mesh position={[0, 0, 0.06]} geometry={geos.canvas}>
-        <meshStandardMaterial map={texture} roughness={0.65} />
+        <meshBasicMaterial map={texture} color="#f2eee4" toneMapped={false} />
       </mesh>
 
-      {/* 6. Subtle Plaque Label Below Frame */}
-      <group position={[0, -fh / 2 - 0.08, 0.02]}>
-        <mesh geometry={geos.plaque}>
-          <meshStandardMaterial color="#f7f4eb" roughness={0.8} />
-        </mesh>
-      </group>
+      {/* 6. Lampu Sorot Kuningan ke Bawah di Atas Bingkai */}
+      <GalleryPictureLamp
+        frameWidth={fw}
+        frameHeight={fh}
+        isHighlighted={isSelected || isHovered}
+        isMobile={isMobile}
+      />
 
       {/* 7. Hover Line */}
       {(isHovered || isSelected) && (
-        <mesh position={[0, -fh / 2 - 0.15, 0.02]} geometry={geos.hoverLine}>
+        <mesh position={[0, -fh / 2 - 0.1, 0.02]} geometry={geos.hoverLine}>
           <meshBasicMaterial color="#d4af37" />
         </mesh>
       )}

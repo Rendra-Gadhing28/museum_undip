@@ -245,7 +245,8 @@ export function FirstPersonControls({
     const isSprinting =
       keys.current.has('ShiftLeft') ||
       keys.current.has('ShiftRight') ||
-      keys.current.has('Shift')
+      keys.current.has('Shift') ||
+      Boolean(moveInputRef.current?.sprint)
 
     const currentSpeed = isSprinting ? RUN_SPEED : WALK_SPEED
 

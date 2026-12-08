@@ -5,6 +5,7 @@ interface GalleryEnvironmentProps {
   isNearDirectory?: boolean
   hoveredId?: string | null
   isMobile?: boolean
+  isLowQuality?: boolean
   portals?: Zone1PortalDoor[]
   onSelectPortal?: (roomId: Zone1RoomId) => void
   onHover?: (id: string | null) => void
@@ -24,6 +25,7 @@ export function GalleryEnvironment({
   isNearDirectory = false,
   hoveredId = null,
   isMobile = false,
+  isLowQuality = false,
   portals = [],
   onSelectPortal,
   onHover,
@@ -33,6 +35,7 @@ export function GalleryEnvironment({
       isNearDirectory={isNearDirectory}
       hoveredId={hoveredId}
       isMobile={isMobile}
+      isLowQuality={isLowQuality}
       portals={portals}
       onSelectPortal={onSelectPortal}
       onHover={onHover}

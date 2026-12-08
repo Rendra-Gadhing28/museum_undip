@@ -75,7 +75,7 @@ export interface ThirdPersonControlsProps {
   spawnPosition?: [number, number, number]
   spawnYaw?: number
   bounds?: { minX: number; maxX: number; minZ: number; maxZ: number }
-  moveInputRef: RefObject<{ forward: number; strafe: number }>
+  moveInputRef: RefObject<{ forward: number; strafe: number; sprint?: boolean; jump?: boolean }>
   hoveredRef: RefObject<string | null>
   panelOpenRef: RefObject<boolean>
   draggedRef: RefObject<boolean>
@@ -84,6 +84,8 @@ export interface ThirdPersonControlsProps {
   isSubRoom?: boolean
   focusTarget?: FrameCameraFocusTarget | null
   onFocusArrived?: () => void
+  onPositionChange?: (pos: [number, number, number], yaw: number) => void
+  externalPosRef?: React.MutableRefObject<[number, number, number]>
   avatarId?: 'male' | 'female'
 }
 
@@ -92,7 +94,7 @@ export type FirstPersonControlsProps = ThirdPersonControlsProps
 export type SectionType = 'entrance' | 'founders' | 'map' | 'podium' | 'history' | 'prasasti'
 
 export interface MobileControlsProps {
-  moveInputRef: RefObject<{ forward: number; strafe: number }>
+  moveInputRef: RefObject<{ forward: number; strafe: number; sprint?: boolean; jump?: boolean }>
   visible: boolean
   onReset: () => void
   onTeleport: (section: SectionType) => void

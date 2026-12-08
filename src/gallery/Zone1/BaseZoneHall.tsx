@@ -33,6 +33,7 @@ interface BaseZoneHallProps {
   isNearDirectory?: boolean
   hoveredId?: string | null
   isMobile?: boolean
+  isLowQuality?: boolean
   portals?: Zone1PortalDoor[]
   onSelectPortal?: (roomId: Zone1RoomId) => void
   onHover?: (id: string | null) => void
@@ -50,6 +51,7 @@ export function BaseZoneHall({
   isNearDirectory = false,
   hoveredId = null,
   isMobile = false,
+  isLowQuality = false,
   portals = [],
   onSelectPortal,
   onHover,
@@ -62,12 +64,13 @@ export function BaseZoneHall({
   // Centralized cached materials (shared instances)
   const mats = useMemo(() => {
     return {
-      floor: assetCache.getPBRMaterial('shared-floor-light', 'marble-light', {
-        color: '#f5f0e6',
+      floor: assetCache.getPBRMaterial('bzh-floor-marble-v2', 'marble-light', {
+        color: '#efeae0',
         repeat: [12, 12],
-        roughness: 0.18,
-        metalness: 0.08,
-        normalScale: 0.35,
+        roughness: 0.84,
+        metalness: 0.0,
+        normalScale: 0.12,
+        envMapIntensity: 0.35,
       }),
       taupeWall: assetCache.getPBRMaterial('shared-wood-wainscot-dark', 'wood-dark', {
         color: '#ffffff', // Wood027 dark wood untuk dinding bawah
@@ -97,8 +100,8 @@ export function BaseZoneHall({
         roughness: 0.45,
         metalness: 0.05,
       }),
-      navy: assetCache.getPBRMaterial('bzh-navy-velvet', 'fabric-velvet', {
-        color: '#2563eb',
+      navy: assetCache.getPBRMaterial('bzh-cobalt-velvet', 'fabric-velvet', {
+        color: '#3c72c4',
         repeat: [2, 2],
         roughness: 0.82,
         metalness: 0.05,
@@ -115,7 +118,8 @@ export function BaseZoneHall({
         metalness: 0.88,
       }),
       greenFoliage: assetCache.getMaterial('bzh-green', () => new THREE.MeshStandardMaterial({ color: C.green, roughness: 0.9 })),
-      clerestory: assetCache.getMaterial('bzh-clerestory', () => new THREE.MeshStandardMaterial({ color: '#eaf3ff', emissive: C.clerestoryGlow, emissiveIntensity: 1.0 })),
+      clerestory: assetCache.getMaterial('bzh-clerestory-cool-v2', () => new THREE.MeshStandardMaterial({ color: '#d8e6f8', emissive: C.clerestoryGlow, emissiveIntensity: 0.7 })),
+      clerestorySun: assetCache.getMaterial('bzh-clerestory-sun-v2', () => new THREE.MeshStandardMaterial({ color: '#f7efd9', emissive: '#fae2ad', emissiveIntensity: 1.15 })),
       pictureFace: assetCache.getMaterial('bzh-pic-face', () => new THREE.MeshStandardMaterial({ color: '#5e5343', roughness: 0.8 })),
       // Material Medallion Tengah Bertekstur PBR Asli
       medallionGold: assetCache.getPBRMaterial('medallion-gold-brass', 'metal-gold', {
@@ -128,18 +132,18 @@ export function BaseZoneHall({
       medallionGranite: assetCache.getPBRMaterial('medallion-dark-granite', 'granite-dark', {
         color: '#444444',
         repeat: [3, 3],
-        roughness: 0.35,
-        metalness: 0.1,
-        normalScale: 0.45,
+        roughness: 0.58,
+        metalness: 0.03,
+        normalScale: 0.22,
       }),
-      medallionNavy: assetCache.getPBRMaterial('medallion-navy-velvet-core', 'fabric-velvet', {
-        color: '#2563eb', // Royal navy Undip
+      medallionNavy: assetCache.getPBRMaterial('medallion-cobalt-velvet-core', 'fabric-velvet', {
+        color: '#3c72c4', // Biru kobalt Undip lebih cerah
         repeat: [2, 2],
         roughness: 0.82,
         metalness: 0.05,
       }),
     }
-  }, [])
+  }, [isLowQuality])
 
   // Geometri terbagi (Shared Geometries) untuk menghemat VRAM dan alokasi memori CPU
   const sharedGeoms = useMemo(() => {
@@ -279,9 +283,14 @@ export function BaseZoneHall({
           {[-20.0, -13.0, -4.0, 7.0].map((pz, pi) => (
             <mesh key={`pilaster-${s}-${pi}`} position={[s * (halfW - 0.07), height / 2, pz]} material={mats.stone} geometry={sharedGeoms.pilaster} />
           ))}
-          {/* Clerestory Windows Emisif di Atas Dinding */}
+          {/* Clerestory Windows Emisif di Atas Dinding (Sisi kanan +X memancarkan kilau matahari HDR) */}
           {range(4).map((ci) => (
-            <mesh key={`clere-${s}-${ci}`} position={[s * (halfW - 0.04), height - 1.4, -16 + ci * 8]} material={mats.clerestory} geometry={sharedGeoms.clerestory} />
+            <mesh
+              key={`clere-${s}-${ci}`}
+              position={[s * (halfW - 0.04), height - 1.4, -16 + ci * 8]}
+              material={s === 1 ? mats.clerestorySun : mats.clerestory}
+              geometry={sharedGeoms.clerestory}
+            />
           ))}
         </group>
       ))}
@@ -320,16 +329,20 @@ export function BaseZoneHall({
       {/* 13. Tangga Marmer Kembar & Mezzanine Lantai 2 (Sesuai Foto Referensi 1) */}
       <AtriumGrandStaircase />
 
-      {/* 14. 3 Chandelier Kristal Bertingkat Mewah Menggantung di Plafon */}
-      <AtriumChandeliers isMobile={isMobile} />
+      {/* 14. 3 Chandelier Kristal Bertingkat Mewah Menggantung di Plafon (Disembunyikan pada mode Low) */}
+      {!isLowQuality && <AtriumChandeliers isMobile={isMobile} />}
 
       {/* 15. Plafon PVC Coffered Drop Ceiling (Sama seperti desain sebelumnya) */}
       <CeilingRoof isMobile={isMobile} showChandeliers={false} />
 
-      {/* 16. Fasilitas & Papan Direktori Museum (Signage atas pintu dihapus karena sudah ada di PortalDoor) */}
-      <Bookshelf position={[halfW - 0.35, 0, 11.5]} rotationY={-Math.PI / 2} />
-      <Bookshelf position={[-halfW + 0.35, 0, 11.5]} rotationY={Math.PI / 2} />
-      <MuseumClock position={[-4.2, 0, HALL.zFront - 0.35]} rotationY={Math.PI} scale={2.4} />
+      {/* 16. Fasilitas & Papan Direktori Museum (Jam & Lemari disembunyikan pada mode Low) */}
+      {!isLowQuality && (
+        <>
+          <Bookshelf position={[halfW - 0.35, 0, 11.5]} rotationY={-Math.PI / 2} />
+          <Bookshelf position={[-halfW + 0.35, 0, 11.5]} rotationY={Math.PI / 2} />
+          <MuseumClock position={[-4.2, 0, HALL.zFront - 0.35]} rotationY={Math.PI} scale={2.4} />
+        </>
+      )}
       <DirectoryBoard
         position={[4.5, 0, 9.5]}
         rotationY={-Math.PI / 4}
@@ -343,7 +356,6 @@ export function BaseZoneHall({
           id={`portal-${portal.id}`}
           doorNumber={portal.doorNumber}
           title={portal.title}
-          subtitle={portal.subtitle}
           position={portal.position}
           rotationY={portal.rotationY}
           isHovered={hoveredId === `portal-${portal.id}`}

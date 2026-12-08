@@ -8,6 +8,7 @@ import {
   FOUNDERS_WALL_X,
 } from './layout'
 import { createFounderPortraitTexture, createFounderPlaqueTexture } from './textures'
+import { GalleryPictureLamp } from './GalleryPictureLamp'
 import { assetCache } from './cache'
 
 export interface FounderCardProps {
@@ -70,14 +71,7 @@ export function FounderCard({
       navyMat: assetCache.getGeometry(`${prefix}-navy-mat`, () => new THREE.BoxGeometry(frameWidth - 0.12, frameHeight - 0.12, 0.03)),
       passePartout: assetCache.getGeometry(`${prefix}-passe-partout`, () => new THREE.BoxGeometry(frameWidth - 0.2, frameHeight - 0.2, 0.012)),
       canvas: assetCache.getGeometry(`${prefix}-canvas`, () => new THREE.PlaneGeometry(frameWidth - 0.26, frameHeight - 0.26)),
-      plaqueBox: assetCache.getGeometry(`${prefix}-plaque-box-v3`, () => new THREE.BoxGeometry(frameWidth * 0.95, 0.22, 0.02)),
-      sconceBase: assetCache.getGeometry('fc-sconce-base', () => new THREE.BoxGeometry(0.1, 0.06, 0.02)),
-      sconceArm: assetCache.getGeometry('fc-sconce-arm', () => new THREE.CylinderGeometry(0.008, 0.008, 0.22, 12)),
-      sconceBody: assetCache.getGeometry(`${prefix}-sconce-body`, () => new THREE.CylinderGeometry(0.038, 0.038, frameWidth * 0.58, 16)),
-      sconceCap: assetCache.getGeometry('fc-sconce-cap', () => new THREE.CylinderGeometry(0.042, 0.042, 0.02, 16)),
-      sconceEmitter: assetCache.getGeometry(`${prefix}-sconce-emitter`, () => new THREE.PlaneGeometry(frameWidth * 0.52, 0.04)),
-      sconceSheen: assetCache.getGeometry(`${prefix}-sconce-sheen`, () => new THREE.PlaneGeometry(frameWidth * 0.65, 0.2)),
-      hoverHighlight: assetCache.getGeometry(`${prefix}-hover-hi`, () => new THREE.BoxGeometry(frameWidth * 0.95, 0.04, 0.02)),
+      plaqueBox: assetCache.getGeometry(`${prefix}-plaque-box-v4`, () => new THREE.BoxGeometry(frameWidth * 0.98, 0.28, 0.02)),
     }
   }, [prefix, frameWidth, frameHeight])
 
@@ -146,81 +140,25 @@ export function FounderCard({
         </mesh>
       )}
 
-      {/* 5. Portrait Canvas Texture */}
+      {/* 5. Portrait Canvas Texture (toneMapped=false agar wajah tokoh terlihat jelas tanpa silau) */}
       <mesh position={[0, 0, 0.056]} geometry={geos.canvas}>
-        <meshStandardMaterial map={texture} roughness={0.6} />
+        <meshBasicMaterial map={texture} color="#f4f1ea" toneMapped={false} />
       </mesh>
 
-      {/* 6. Gold Plaque Label Beneath (Tampilan Lebih Besar & Tulisan Jelas) */}
-      <group position={[0, -frameHeight / 2 - 0.14, 0.03]}>
+      {/* 6. Gold Plaque Label Beneath (Bebas silau & bebas halangan highlight) */}
+      <group position={[0, -frameHeight / 2 - 0.17, 0.03]}>
         <mesh geometry={geos.plaqueBox}>
-          <meshStandardMaterial
-            map={plaqueTexture}
-            roughness={0.4}
-            metalness={0.25}
-          />
+          <meshBasicMaterial map={plaqueTexture} toneMapped={false} />
         </mesh>
       </group>
 
-      {/* 7. Gallery Sconce Downlight above the Portrait (Lampu Sconce Menyala Terang) */}
-      <group position={[0, frameHeight / 2 + 0.18, 0.1]}>
-        {/* Brass Mounting Base Plate onto Wall */}
-        <mesh position={[0, -0.04, -0.1]} rotation={[0, 0, 0]} geometry={geos.sconceBase}>
-          <meshStandardMaterial color="#c5a059" metalness={0.9} roughness={0.25} />
-        </mesh>
-        {/* Curved / Angled Brass Support Arms (Dual Rods) */}
-        {[-0.08, 0.08].map((armX, armIdx) => (
-          <mesh key={armIdx} position={[armX, 0.02, -0.04]} rotation={[0.45, 0, 0]} geometry={geos.sconceArm}>
-            <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.2} />
-          </mesh>
-        ))}
-        {/* Horizontal Brass Tubular / Hood Lamp Body */}
-        <mesh position={[0, 0.07, 0.05]} rotation={[0, 0, Math.PI / 2]} geometry={geos.sconceBody}>
-          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.2} />
-        </mesh>
-        {/* End Caps Kuningan Berkilau */}
-        {[-frameWidth * 0.29, frameWidth * 0.29].map((capX, capIdx) => (
-          <mesh key={capIdx} position={[capX, 0.07, 0.05]} rotation={[0, 0, Math.PI / 2]} geometry={geos.sconceCap}>
-            <meshStandardMaterial color="#f0d57e" metalness={0.95} roughness={0.15} />
-          </mesh>
-        ))}
-        {/* VISIBLY ON: Luminous Soft Warm Gold / Ivory LED Emitter Facing Downward onto Painting */}
-        <mesh position={[0, 0.045, 0.05]} rotation={[-0.5, 0, 0]} geometry={geos.sconceEmitter}>
-          <meshStandardMaterial
-            color="#ffffff"
-            emissive="#fff7db"
-            emissiveIntensity={6.0}
-            roughness={0.1}
-          />
-        </mesh>
-        {/* Soft Warm Wall-Grazing Downlight Sheen */}
-        <mesh position={[0, -0.05, 0.02]} rotation={[-0.8, 0, 0]} geometry={geos.sconceSheen}>
-          <meshBasicMaterial
-            color="#ffecba"
-            transparent
-            opacity={0.35}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-          />
-        </mesh>
-        {/* Interactive Spotlight down onto Canvas (only when hovered or selected to avoid GPU light overhead) */}
-        {!isMobile && (isSelected || isHovered) && (
-          <pointLight
-            position={[0, 0.02, 0.18]}
-            color="#ffecba"
-            intensity={isSelected ? 4.5 : 3.8}
-            distance={4.2}
-            decay={1.8}
-          />
-        )}
-      </group>
-
-      {/* 8. Hover Highlight Underneath */}
-      {(isHovered || isSelected) && (
-        <mesh position={[0, -frameHeight / 2 - 0.16, 0.05]} geometry={geos.hoverHighlight}>
-          <meshBasicMaterial color="#d4af37" />
-        </mesh>
-      )}
+      {/* 7. Gallery Sconce Downlight above the Portrait */}
+      <GalleryPictureLamp
+        frameWidth={frameWidth}
+        frameHeight={frameHeight}
+        isHighlighted={isSelected || isHovered}
+        isMobile={isMobile}
+      />
     </group>
   )
 }
@@ -256,14 +194,6 @@ export function FoundersWing({
         <mesh>
           <boxGeometry args={[9.5, 0.52, 0.08]} />
           <meshStandardMaterial color="#142e56" roughness={0.35} metalness={0.3} />
-        </mesh>
-        <mesh position={[0, -0.23, 0.04]}>
-          <boxGeometry args={[9.5, 0.04, 0.02]} />
-          <meshStandardMaterial color="#d4af37" roughness={0.25} metalness={0.88} />
-        </mesh>
-        <mesh position={[0, 0.23, 0.04]}>
-          <boxGeometry args={[9.5, 0.04, 0.02]} />
-          <meshStandardMaterial color="#d4af37" roughness={0.25} metalness={0.88} />
         </mesh>
       </group>
 
@@ -307,14 +237,6 @@ export function FoundersWing({
         <mesh>
           <boxGeometry args={[20.5, 0.52, 0.08]} />
           <meshStandardMaterial color="#102646" roughness={0.4} metalness={0.3} />
-        </mesh>
-        <mesh position={[0, -0.23, 0.04]}>
-          <boxGeometry args={[20.5, 0.04, 0.02]} />
-          <meshStandardMaterial color="#d4af37" roughness={0.25} metalness={0.88} />
-        </mesh>
-        <mesh position={[0, 0.23, 0.04]}>
-          <boxGeometry args={[20.5, 0.04, 0.02]} />
-          <meshStandardMaterial color="#d4af37" roughness={0.25} metalness={0.88} />
         </mesh>
       </group>
 

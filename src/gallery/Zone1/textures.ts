@@ -426,28 +426,28 @@ export function createFounderPortraitTexture(founder: Founder, index: number): T
 }
 
 export function createFounderPlaqueTexture(founder: Founder, isMainFounder = false): THREE.CanvasTexture {
-  return assetCache.getTexture(`founder-plaque-v3-${founder.id}-${isMainFounder}`, () => {
-    const [canvas, ctx] = makeCanvas(1024, 220)
+  return assetCache.getTexture(`founder-plaque-v4-${founder.id}-${isMainFounder}`, () => {
+    const [canvas, ctx] = makeCanvas(1024, 256)
     // Deep rich dark obsidian lacquer background
     ctx.fillStyle = isMainFounder ? '#160d06' : '#0b1626'
-    ctx.fillRect(0, 0, 1024, 220)
+    ctx.fillRect(0, 0, 1024, 256)
 
     // Brushed gold brass outer border
     ctx.strokeStyle = isMainFounder ? '#d4af37' : '#caa152'
     ctx.lineWidth = 6
-    ctx.strokeRect(6, 6, 1012, 208)
+    ctx.strokeRect(6, 6, 1012, 244)
 
     // Inner filigree fine border
     ctx.strokeStyle = 'rgba(245, 218, 119, 0.6)'
     ctx.lineWidth = 2
-    ctx.strokeRect(16, 16, 992, 188)
+    ctx.strokeRect(16, 16, 992, 224)
 
     // Corner decorative brass accents
     const corners = [
       [26, 26],
       [998, 26],
-      [26, 194],
-      [998, 194],
+      [26, 230],
+      [998, 230],
     ]
     ctx.fillStyle = '#f5d372'
     for (const [cx, cy] of corners) {
@@ -457,25 +457,28 @@ export function createFounderPlaqueTexture(founder: Founder, isMainFounder = fal
     }
 
     ctx.textAlign = 'center'
-    const subtitleText = founder.tenure
-      ? `${founder.title ? `${founder.title} • ` : ''}Masa Jabatan: ${founder.tenure}`
-      : founder.title
+    const subtitleText =
+      founder.category === 'rektorat'
+        ? founder.title
+        : founder.tenure
+          ? `${founder.title ? `${founder.title} • ` : ''}Masa Jabatan: ${founder.tenure}`
+          : founder.title
 
     if (subtitleText) {
       // 1. Full Name: Large, bold, majestic serif (WHITE / IVORY)
       ctx.fillStyle = '#ffffff'
-      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 950, 52, 34)
-      ctx.fillText(founder.name, 512, 88)
+      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 960, 68, 44)
+      ctx.fillText(founder.name, 512, 104)
 
       // 2. Official Title & Tenure Years: Prominent luminous gold
       ctx.fillStyle = isMainFounder ? '#f5d372' : '#e6c368'
-      fitFont(ctx, subtitleText, 'sans-serif', 'bold', 'normal', 950, 30, 20)
-      ctx.fillText(subtitleText, 512, 158)
+      fitFont(ctx, subtitleText, 'sans-serif', 'bold', 'normal', 960, 40, 26)
+      ctx.fillText(subtitleText, 512, 190)
     } else {
       // Single Name centered vertically in huge bold serif
       ctx.fillStyle = '#ffffff'
-      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 950, 58, 38)
-      ctx.fillText(founder.name, 512, 120)
+      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 960, 74, 48)
+      ctx.fillText(founder.name, 512, 144)
     }
 
     return toTexture(canvas)
@@ -511,23 +514,24 @@ export function createHistoryPanelCanvas(exhibit: HistoryExhibit): HTMLCanvasEle
   ctx.fillStyle = headGrad
   ctx.fillRect(0, 0, 800, 160)
 
-  // Gold separator line
-  ctx.fillStyle = '#d4af37'
-  ctx.fillRect(0, 156, 800, 4)
-
   // Header Text
   ctx.textAlign = 'center'
   ctx.fillStyle = '#d4af37'
   ctx.font = 'bold 16px sans-serif'
-  ctx.fillText(`ARSIP SEJARAH UNIVERSITAS DIPONEGORO • ${exhibit.period.toUpperCase()}`, 400, 52)
+  const headerSubtitle = exhibit.period
+    ? `ARSIP SEJARAH UNIVERSITAS DIPONEGORO • ${exhibit.period.toUpperCase()}`
+    : 'ARSIP SEJARAH UNIVERSITAS DIPONEGORO'
+  ctx.fillText(headerSubtitle, 400, 52)
 
   ctx.fillStyle = '#ffffff'
   fitFont(ctx, exhibit.title, 'Georgia, serif', 'bold', 'normal', 740, 32, 20)
   ctx.fillText(exhibit.title, 400, 104)
 
-  ctx.fillStyle = '#dcd6c8'
-  ctx.font = 'italic 16px Georgia, serif'
-  ctx.fillText(exhibit.shortLabel, 400, 138)
+  if (exhibit.shortLabel && exhibit.shortLabel !== exhibit.title) {
+    ctx.fillStyle = '#dcd6c8'
+    ctx.font = 'italic 16px Georgia, serif'
+    ctx.fillText(exhibit.shortLabel, 400, 138)
+  }
 
   // Central Visual Document Box (Represents historic document/decree/photo)
   ctx.fillStyle = '#ffffff'
@@ -834,9 +838,6 @@ export function createHistoryPanelCanvas(exhibit: HistoryExhibit): HTMLCanvasEle
     })
   }
 
-  // Bottom Footer Gold Bar
-  ctx.fillStyle = '#d4af37'
-  ctx.fillRect(60, 930, 680, 2)
   ctx.fillStyle = '#8c7d67'
   ctx.font = 'italic 14px Georgia, serif'
   ctx.textAlign = 'center'
@@ -1640,13 +1641,6 @@ export function createPrasastiDataURL(): string {
   ctx.font = 'italic 16px Georgia, serif'
   ctx.fillText('Semarang, Jawa Tengah • 9 Januari 1957', 400, 225)
 
-  ctx.strokeStyle = '#d4af37'
-  ctx.lineWidth = 2.5
-  ctx.beginPath()
-  ctx.moveTo(120, 255)
-  ctx.lineTo(680, 255)
-  ctx.stroke()
-
   const lines = [
     'DENGAN RAHMAT TUHAN YANG MAHA ESA',
     '',
@@ -1951,8 +1945,8 @@ export function createUndipFlagTexture(): THREE.CanvasTexture {
     const texture = toTexture(canvas)
 
     const drawFlagBase = () => {
-      // 1. Rich Deep Royal Navy Blue Field
-      ctx.fillStyle = '#0e2444'
+      // 1. Cobalt Blue Field (#0047AB)
+      ctx.fillStyle = '#0047AB'
       ctx.fillRect(0, 0, 1024, 680)
 
       // 2. Gold Fringe Border (Authentic ceremonial pataka flag fringe)

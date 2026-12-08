@@ -42,5 +42,3 @@ export function MuseumClock({
     </group>
   )
 }
-
-useGLTF.preload('/assets/jam.glb', '/draco/')

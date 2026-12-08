@@ -10,6 +10,79 @@ import { createZone2ExhibitDataURL } from '../Zone2/textures'
 import type { Zone2Exhibit } from '../Zone2/types'
 import { ttsEngine, useTTSState } from '../shared/ttsEngine'
 
+/**
+ * Menghaluskan scroll wheel pada container panel tanpa mengganggu touch-drag atau native scrollbar.
+ */
+function attachSmoothWheelScroll(container: HTMLElement | null): () => void {
+  if (!container) return () => {}
+
+  let targetTop = container.scrollTop
+  let currentTop = container.scrollTop
+  let rafId = 0
+
+  const canScroll = () => {
+    const style = window.getComputedStyle(container)
+    const overflowY = style.overflowY
+    return (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      container.scrollHeight > container.clientHeight + 1
+    )
+  }
+
+  const step = () => {
+    const diff = targetTop - currentTop
+    if (Math.abs(diff) < 0.6) {
+      container.scrollTop = targetTop
+      rafId = 0
+      return
+    }
+    currentTop += diff * 0.2
+    container.scrollTop = currentTop
+    rafId = window.requestAnimationFrame(step)
+  }
+
+  const syncFromDom = () => {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+    targetTop = container.scrollTop
+    currentTop = container.scrollTop
+  }
+
+  const onWheel = (event: WheelEvent) => {
+    if (!canScroll()) return
+    // Biarkan trackpad halus atau zoom browser berjalan natural
+    if (event.ctrlKey) return
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (!rafId) {
+      currentTop = container.scrollTop
+      targetTop = container.scrollTop
+    }
+
+    const lineFactor = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? container.clientHeight : 1
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
+    targetTop = Math.max(0, Math.min(maxScroll, targetTop + event.deltaY * lineFactor))
+
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(step)
+    }
+  }
+
+  container.addEventListener('wheel', onWheel, { passive: false })
+  container.addEventListener('pointerdown', syncFromDom, { passive: true })
+  container.addEventListener('touchstart', syncFromDom, { passive: true })
+
+  return () => {
+    if (rafId) window.cancelAnimationFrame(rafId)
+    container.removeEventListener('wheel', onWheel)
+    container.removeEventListener('pointerdown', syncFromDom)
+    container.removeEventListener('touchstart', syncFromDom)
+  }
+}
+
 interface ExhibitInformationPanelProps {
   selected: SelectedExhibit | null
   onClose: () => void
@@ -29,6 +102,9 @@ export function ExhibitInformationPanel({
   onClose,
 }: ExhibitInformationPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const panelBodyRef = useRef<HTMLDivElement>(null)
+  const contentWrapRef = useRef<HTMLDivElement>(null)
+  const galleryScrollRef = useRef<HTMLDivElement>(null)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const [isExpanded, setIsExpanded] = useState(true)
   const [displaySelected, setDisplaySelected] = useState<SelectedExhibit | null>(selected)
@@ -44,11 +120,17 @@ export function ExhibitInformationPanel({
 
     if (selected) {
       hasDisplayedRef.current = true
+      setFailedSrc(null)
       setDisplaySelected(selected)
       setIsClosing(false)
       // Default to expanded center modal so photo and text are nicely displayed side by side
       setIsExpanded(true)
-      window.requestAnimationFrame(() => closeRef.current?.focus())
+      window.requestAnimationFrame(() => {
+        if (panelBodyRef.current) panelBodyRef.current.scrollTop = 0
+        if (contentWrapRef.current) contentWrapRef.current.scrollTop = 0
+        if (galleryScrollRef.current) galleryScrollRef.current.scrollTop = 0
+        closeRef.current?.focus()
+      })
     } else if (hasDisplayedRef.current) {
       setIsClosing(true)
       closeTimerRef.current = window.setTimeout(() => {
@@ -133,8 +215,7 @@ export function ExhibitInformationPanel({
   const narrationText = useMemo(() => {
     if (!displaySelected) return ''
     if (isFounder && founderData) {
-      const quote = founderData.quote ? ` Kutipan: ${founderData.quote}.` : ''
-      return `${founderData.name}. ${founderData.role}. Periode ${founderData.years}. ${founderData.description}.${quote}`
+      return `${founderData.name}. ${founderData.role}. Periode ${founderData.years}. ${founderData.description}.`
     }
     if (isHistory && historyData) {
       return `${historyData.title}. Periode ${historyData.period}. ${historyData.description}. ${historyData.fullContent}`
@@ -165,14 +246,23 @@ export function ExhibitInformationPanel({
     return undefined
   }, [displaySelected, isFounder, founderData, isHistory, historyData, isMap, isPodium, isPrasasti, isZone2, zone2Data])
 
-  // Auto-baca narasi saat panel dibuka jika mode TTS disabilitas aktif
+  // Hentikan pembacaan TTS sebelumnya saat panel dibuka, diganti, atau ditutup (tidak auto-play)
   useEffect(() => {
-    if (selected && narrationText) {
-      ttsEngine.speak(narrationText, { audioId: narrationAudioId })
-    } else if (!selected) {
-      ttsEngine.stop()
+    ttsEngine.stop()
+  }, [selected])
+
+  // Aktifkan efek smooth scroll pada panel baik dalam mode luas maupun mode kecil/ringkas
+  useEffect(() => {
+    if (!displaySelected) return
+    const cleanups = [
+      attachSmoothWheelScroll(panelBodyRef.current),
+      attachSmoothWheelScroll(contentWrapRef.current),
+      attachSmoothWheelScroll(galleryScrollRef.current),
+    ]
+    return () => {
+      cleanups.forEach((fn) => fn())
     }
-  }, [selected, narrationText, narrationAudioId])
+  }, [displaySelected, isExpanded])
 
   useEffect(() => {
     return () => {
@@ -195,27 +285,11 @@ export function ExhibitInformationPanel({
         className={`gr-panel ${isExpanded ? 'gr-panel-expanded' : 'gr-panel-sidebar'}${isClosing ? ' gr-panel-closing' : ''}`}
         role="dialog"
         aria-label="Exhibition Details"
+        onWheel={(e) => e.stopPropagation()}
       >
         <header className="gr-panel-head">
           <div className="gr-panel-title">
-            {!isFounder && (
-              <span className="gr-badge">
-                {isHistory && `${historyData?.shortLabel || 'Arsip Sejarah'}`}
-                {isMap && 'Maket Arsitektural'}
-                {isPodium && 'Podium Kehormatan'}
-                {isPrasasti && 'Prasasti Bersejarah'}
-                {isZone2 &&
-                  (displaySelected.type === 'faculty'
-                    ? `${zone2Data?.badge || 'Perkembangan Fakultas'}`
-                    : displaySelected.type === 'transformation'
-                    ? `${zone2Data?.badge || 'Transformasi Kampus'}`
-                    : displaySelected.type === 'research'
-                    ? `${zone2Data?.badge || 'Pendidikan & Riset'}`
-                    : displaySelected.type === 'achievement'
-                    ? `${zone2Data?.badge || 'Prestasi & Kontribusi'}`
-                    : 'Monumen Kehormatan Zona 2')}
-              </span>
-            )}
+            {!isFounder && <div className="gr-title-spacer" aria-hidden="true" />}
 
             <h2 className="gr-name">
               {isFounder && founderData?.name}
@@ -226,17 +300,21 @@ export function ExhibitInformationPanel({
               {isZone2 && zone2Data?.title}
             </h2>
 
-            <p className="gr-years" style={{ fontStyle: 'normal' }}>
-              {isFounder &&
-                (founderData?.category === 'pendiri-utama'
-                  ? 'Pendiri Universitas Diponegoro'
-                  : 'Rektorat Universitas Diponegoro')}
-              {isHistory && historyData?.period}
-              {isMap && 'Pusat Utama Gedung Muladi Dome • Kawasan Tembalang'}
-              {isPodium && 'Simbol Wibawa & Nilai Perjuangan Diponegoro'}
-              {isPrasasti && '9 Januari 1957 • Diresmikan Presiden RI Ir. Soekarno'}
-              {isZone2 && `${zone2Data?.subtitle} • (${zone2Data?.period})`}
-            </p>
+            {(!isHistory || Boolean(historyData?.period)) && (
+              <p className="gr-years" style={{ fontStyle: 'normal' }}>
+                {isFounder &&
+                  (founderData?.category === 'pendiri-utama'
+                    ? 'Pendiri Universitas Diponegoro'
+                    : founderData?.id === 'prof-mr-imam-bardjo'
+                    ? 'Presiden Universitas Diponegoro'
+                    : 'Rektorat Universitas Diponegoro')}
+                {isHistory && historyData?.period}
+                {isMap && 'Pusat Utama Gedung Muladi Dome • Kawasan Tembalang'}
+                {isPodium && 'Simbol Wibawa & Nilai Perjuangan Diponegoro'}
+                {isPrasasti && '9 Januari 1957 • Diresmikan Presiden RI Ir. Soekarno'}
+                {isZone2 && `${zone2Data?.subtitle} • (${zone2Data?.period})`}
+              </p>
+            )}
           </div>
 
           <div className="gr-panel-actions">
@@ -308,16 +386,19 @@ export function ExhibitInformationPanel({
         </header>
 
         {/* Modal Body: Split 2-Column on Expanded Mode */}
-        <div className={`gr-panel-body${isExpanded ? ' gr-body-expanded' : ''}`}>
+        <div ref={panelBodyRef} className={`gr-panel-body${isExpanded ? ' gr-body-expanded' : ''}`}>
           {/* ============================================================
               LEFT COLUMN: PHOTO / MEDIA PREVIEW (OR SCROLLABLE DOCUMENT PAGES)
               ============================================================ */}
           {historyData?.galleryImages && historyData.galleryImages.length > 0 ? (
-            <div className={`gr-media-wrap gr-media-gallery-scroll${isExpanded ? ' gr-media-expanded' : ''}`}>
+            <div
+              ref={galleryScrollRef}
+              className={`gr-media-wrap gr-media-gallery-scroll${isExpanded ? ' gr-media-expanded' : ''}`}
+            >
               <div className="gr-gallery-scroll-container">
                 <div className="gr-gallery-badge">
                   <span>ARSIP ASLI DOKUMEN UNDIP ({historyData.galleryImages.length} HALAMAN)</span>
-                  <small>Scroll ke bawah untuk melihat seluruh halaman arsip autentik</small>
+                  <small>Gulir ke bawah untuk melihat seluruh halaman arsip autentik</small>
                 </div>
                 {historyData.galleryImages.map((imgUrl, pageIdx) => (
                   <div key={pageIdx} className="gr-gallery-page-card">
@@ -354,7 +435,7 @@ export function ExhibitInformationPanel({
               RIGHT COLUMN: HISTORICAL CONTENT & DOCUMENTATION
               ONLY THIS CONTAINER SCROLLS
               ============================================================ */}
-          <div className="gr-content-wrap">
+          <div ref={contentWrapRef} className="gr-content-wrap">
             {/* Founder Specific Description */}
             {isFounder && founderData && (
               <div className="gr-exhibit-text">
@@ -396,7 +477,11 @@ export function ExhibitInformationPanel({
                         Kategori
                       </td>
                       <td style={{ padding: '6px 8px', color: '#f1f5f9' }}>
-                        {founderData.category === 'pendiri-utama' ? 'Pendiri Undip' : 'Rektorat Undip'}
+                        {founderData.category === 'pendiri-utama'
+                          ? 'Pendiri Undip'
+                          : founderData.id === 'prof-mr-imam-bardjo'
+                          ? 'Presiden Universitas'
+                          : 'Rektorat Undip'}
                       </td>
                     </tr>
                   </tbody>
@@ -414,12 +499,6 @@ export function ExhibitInformationPanel({
                     <h4 className="gr-sec-title">Biografi dan Dedikasi</h4>
                     <p className="gr-desc-text">{founderData.description}</p>
                   </>
-                )}
-
-                {founderData.quote && (
-                  <blockquote className="gr-quote">
-                    "{founderData.quote}"
-                  </blockquote>
                 )}
 
                 {!founderData.role && !founderData.description && (
@@ -443,13 +522,6 @@ export function ExhibitInformationPanel({
             {/* History Specific Description */}
             {isHistory && historyData && (
               <div className="gr-exhibit-text">
-                {historyData.description && (
-                  <>
-                    <h4 className="gr-sec-title">Ringkasan Koleksi</h4>
-                    <p className="gr-desc-lead">{historyData.description}</p>
-                  </>
-                )}
-
                 {historyData.fullContent && (
                   <>
                     <h4 className="gr-sec-title">Naskah Dokumen & Catatan Sejarah</h4>
@@ -472,7 +544,7 @@ export function ExhibitInformationPanel({
                   </div>
                 )}
 
-                {!historyData.description && !historyData.fullContent && (
+                {!historyData.fullContent && (!historyData.highlights || historyData.highlights.length === 0) && (
                   <div style={{
                     padding: '28px 20px',
                     margin: '18px 0',

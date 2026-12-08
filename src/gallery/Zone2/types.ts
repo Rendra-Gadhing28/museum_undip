@@ -52,7 +52,7 @@ export type Zone2SectionType =
 export interface Zone2ControlsProps {
   resetSignal: number
   targetPosition?: [number, number, number] | null
-  moveInputRef: RefObject<{ forward: number; strafe: number }>
+  moveInputRef: RefObject<{ forward: number; strafe: number; sprint?: boolean; jump?: boolean }>
   hoveredRef: RefObject<string | null>
   panelOpenRef: RefObject<boolean>
   draggedRef: RefObject<boolean>

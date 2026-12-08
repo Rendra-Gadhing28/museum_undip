@@ -258,7 +258,7 @@ export function CampusTransformationDiorama({
         </mesh>
         <mesh position={[0.1, 0.14, -0.05]}>
           <boxGeometry args={[0.1, 0.08, 0.12]} />
-          <meshStandardMaterial color="#2563eb" />
+          <meshStandardMaterial color="#0047AB" />
         </mesh>
 
         <Text

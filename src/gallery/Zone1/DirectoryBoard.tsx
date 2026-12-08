@@ -121,8 +121,8 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // LEFT WALL DOORS (SISI KIRI - LANTAI 1)
   const leftDoors = [
-    { num: 'PINTU 02', title: 'Patriotisme Diponegoro', sub: 'Penegerian 1960–1961', y: mapY + 140 },
-    { num: 'PINTU 01', title: 'Undip For All', sub: 'The Founders 1956', y: mapY + 300 },
+    { num: 'PINTU 02', title: 'Patriotisme Diponegoro', sub: 'Amanat Soekarno 1960', y: mapY + 140 },
+    { num: 'PINTU 01', title: 'Undip For All', sub: 'Akta, SK & PP (1956–1961)', y: mapY + 300 },
   ]
   leftDoors.forEach((d) => {
     ctx.fillStyle = '#182638'
@@ -143,7 +143,7 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // RIGHT WALL DOORS (SISI KANAN - LANTAI 1 & MEZZANINE)
   const rightDoors = [
-    { num: 'PINTU 05 (Lt. 2)', title: 'Makin Jaya', sub: 'Milestone & Prestasi', y: mapY + 30 },
+    { num: 'PINTU 05 (Lt. 2)', title: 'Puncak Jaya Wijaya', sub: 'Prestasi Nasional & Dunia', y: mapY + 30 },
     { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
     { num: 'PINTU 03', title: 'Dharma Rektorat', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
   ]
@@ -171,11 +171,11 @@ function createDirectoryTexture(): THREE.CanvasTexture {
   ctx.fillText('Daftar Ruangan Galeri Pameran:', 100, 835)
 
   const directoryList = [
-    { tag: '01', name: 'Ruang Prakarsa — Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Prasasti The Founders (8 Pendiri) & Akta Yayasan 1956.' },
-    { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Penegerian Universitas Diponegoro.' },
-    { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Estafet Tri Dharma Rektorat Undip beserta masa jabatan.' },
+    { tag: '01', name: 'Ruang Prakarsa Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Narasi Berdirinya Undip, Akta 1956, SK 1960, PP 1961 & The Founders.' },
+    { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Amanat Presiden Soekarno 1960.' },
+    { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Jejak kepemimpinan para Rektor Undip beserta masa bakti.' },
     { tag: '04', name: 'Ruang Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
-    { tag: '05', name: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Milestone, Muladi Dome, & Prestasi Nasional hingga Dunia.' },
+    { tag: '05', name: 'Ruang Puncak Jaya Wijaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Pencapaian, Muladi Dome, & Prestasi Nasional hingga Internasional.' },
   ]
 
   directoryList.forEach((item, idx) => {

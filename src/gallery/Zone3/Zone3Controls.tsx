@@ -5,10 +5,13 @@ import {
   ZONE3_BOUNDS,
   ZONE3_DIRECTORY_POS,
   ZONE3_DIRECTORY_PROXIMITY_RADIUS,
-  ZONE3_EYE_HEIGHT,
+  ZONE3_RUN_SPEED,
   ZONE3_START_POSITION,
   ZONE3_WALK_SPEED,
-  ZONE3_RUN_SPEED,
+  findNearestSeat,
+  getZone3FloorHeight,
+  resolveZone3Collisions,
+  type SeatSnapTarget,
 } from './layout'
 import { RobloxAvatar, type AvatarAnimState } from '../shared/RobloxAvatar'
 import {
@@ -27,15 +30,17 @@ import { museumAudio } from '../audio'
 
 interface Zone3ControlsProps {
   resetSignal: number
+  toggleSitSignal?: number
   targetPosition: [number, number, number] | null
-  moveInputRef: React.MutableRefObject<{ forward: number; strafe: number }>
+  spawnPosition?: [number, number, number]
+  spawnYaw?: number
+  moveInputRef: React.MutableRefObject<{ forward: number; strafe: number; sprint?: boolean; jump?: boolean }>
   hoveredRef: React.MutableRefObject<string | null>
   panelOpenRef: React.MutableRefObject<boolean>
   draggedRef: React.MutableRefObject<boolean>
   onProximityChange?: (isNear: boolean) => void
-  isTouring: boolean
-  tourStationIndex: number | null
-  onTourStationArrived?: () => void
+  onSeatStateChange?: (canSit: boolean, isSeated: boolean) => void
+  onPositionChange?: (pos: [number, number, number], yaw: number) => void
   avatarId?: 'male' | 'female'
 }
 
@@ -49,53 +54,95 @@ const DRAG_THRESHOLD = 5
 const DRAG_SENSITIVITY = 0.004
 const LOOK_SENSITIVITY = 0.0022
 
-// 5 Stasiun Sinematik Tur Sejarah Undip
-const TOUR_WAYPOINTS = [
-  { pos: [0, ZONE3_EYE_HEIGHT + 0.2, 2.0], lookAt: [0, 1.2, -2.5] },       // 1. Meja Pusaka & Lambang Diponegoro
-  { pos: [-4.2, ZONE3_EYE_HEIGHT, -4.0], lookAt: [-7.2, 1.6, -4.0] },      // 2. Sayap Artefak Akademik
-  { pos: [-4.2, ZONE3_EYE_HEIGHT, 4.0], lookAt: [-7.8, 2.4, 4.0] },        // 3. Hall of Legacy (Tokoh)
-  { pos: [4.2, ZONE3_EYE_HEIGHT, -4.0], lookAt: [7.2, 1.6, -4.0] },        // 4. Sayap Dokumen & Audiovisual
-  { pos: [0, ZONE3_EYE_HEIGHT + 0.3, -15.0], lookAt: [0, 2.8, -21.0] },    // 5. HERO: Plaza Prasasti Monumental
-]
-
 /**
- * Kontrol Navigasi Hibrida Zona 3:
- * 1. Mode Bebas: Third-Person Roblox-Style Avatar (WASD/Panah/Spasi/Shift/Touch/Orbit Camera)
- * 2. Mode Guided Tour: Kamera meluncur otomatis menyusuri atraksi warisan sejarah kampus
+ * Zone 3 Third-Person Avatar Controls:
+ * - Tiered floor elevation (concourse -> 4 tiers -> circular stage)
+ * - Press E near any connected auditorium seat to sit facing the curved screen, press E again to stand
  */
 export function Zone3Controls({
   resetSignal,
+  toggleSitSignal = 0,
   targetPosition,
+  spawnPosition = ZONE3_START_POSITION,
+  spawnYaw = Math.PI,
   moveInputRef,
   panelOpenRef,
   draggedRef,
   onProximityChange,
-  isTouring,
-  tourStationIndex,
-  onTourStationArrived,
+  onSeatStateChange,
+  onPositionChange,
   avatarId = 'male',
 }: Zone3ControlsProps) {
   const { camera, gl } = useThree()
   const keys = useRef(new Set<string>())
 
-  // Camera orbit state
-  const camYaw = useRef(0)
+  const camYaw = useRef(spawnYaw + Math.PI)
   const camPitch = useRef(DEFAULT_CAM_PITCH)
   const camDistance = useRef(DEFAULT_CAM_DISTANCE)
 
-  // Character state (feet at y = 0)
-  const pos = useRef<[number, number, number]>([ZONE3_START_POSITION[0], 0, ZONE3_START_POSITION[2]])
-  const charYaw = useRef(Math.PI)
+  const initialFloorY = getZone3FloorHeight(spawnPosition[0], spawnPosition[2])
+  const pos = useRef<[number, number, number]>([
+    spawnPosition[0],
+    initialFloorY,
+    spawnPosition[2],
+  ])
+  const charYaw = useRef(spawnYaw)
+  const onPositionChangeRef = useRef(onPositionChange)
+  const lastSavedTimeRef = useRef(0)
+
+  useEffect(() => {
+    onPositionChangeRef.current = onPositionChange
+  }, [onPositionChange])
   const vy = useRef(0)
   const animState = useRef<AvatarAnimState>('idle')
 
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const isNearDirectoryRef = useRef(false)
+  const seatedTargetRef = useRef<SeatSnapTarget | null>(null)
+  const canSitRef = useRef(false)
 
-  // Keyboard Event Listeners
+  const toggleSit = () => {
+    if (seatedTargetRef.current) {
+      const stand = seatedTargetRef.current.standPos
+      pos.current = [stand[0], stand[1], stand[2]]
+      seatedTargetRef.current = null
+      canSitRef.current = false
+      onSeatStateChange?.(false, false)
+      museumAudio.playUiClick()
+      return
+    }
+
+    const nearest = findNearestSeat(pos.current[0], pos.current[2])
+    if (nearest) {
+      seatedTargetRef.current = nearest
+      pos.current = [...nearest.seatPos]
+      charYaw.current = nearest.seatYaw
+      camYaw.current = 0
+      camPitch.current = 0.08
+      vy.current = 0
+      animState.current = 'idle'
+      canSitRef.current = true
+      onSeatStateChange?.(true, true)
+      museumAudio.playUiClick()
+    }
+  }
+
+  useEffect(() => {
+    if (toggleSitSignal > 0) {
+      toggleSit()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toggleSitSignal])
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (panelOpenRef.current || isTouring) return
+      if (panelOpenRef.current) return
+
+      if (e.code === 'KeyE' || e.key.toLowerCase() === 'e') {
+        e.preventDefault()
+        toggleSit()
+        return
+      }
 
       if (e.code === 'KeyN' || e.key.toLowerCase() === 'n') {
         e.preventDefault()
@@ -107,15 +154,16 @@ export function Zone3Controls({
             const res = element.requestPointerLock() as unknown as Promise<void> | undefined
             if (res && typeof res.catch === 'function') res.catch(() => {})
           } catch {
-            // pointer lock error handle
+            // ignore pointer lock rejection
           }
         }
         return
       }
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && !seatedTargetRef.current) {
         e.preventDefault()
-        if (pos.current[1] <= 0.001) {
+        const groundY = getZone3FloorHeight(pos.current[0], pos.current[2])
+        if (pos.current[1] <= groundY + 0.05) {
           vy.current = JUMP_VELOCITY
           museumAudio.unlock()
           museumAudio.playJump()
@@ -141,12 +189,15 @@ export function Zone3Controls({
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-  }, [gl, panelOpenRef, isTouring])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, panelOpenRef])
 
-  // Reset Signal
   useEffect(() => {
     if (resetSignal > 0) {
-      pos.current = [ZONE3_START_POSITION[0], 0, ZONE3_START_POSITION[2]]
+      seatedTargetRef.current = null
+      onSeatStateChange?.(false, false)
+      const fy = getZone3FloorHeight(ZONE3_START_POSITION[0], ZONE3_START_POSITION[2])
+      pos.current = [ZONE3_START_POSITION[0], fy, ZONE3_START_POSITION[2]]
       camYaw.current = 0
       camPitch.current = DEFAULT_CAM_PITCH
       camDistance.current = DEFAULT_CAM_DISTANCE
@@ -155,33 +206,34 @@ export function Zone3Controls({
       keys.current.clear()
       if (document.pointerLockElement) document.exitPointerLock()
     }
-  }, [resetSignal])
+  }, [resetSignal, onSeatStateChange])
 
-  // Teleport to target position & auto-orient camera
   useEffect(() => {
     if (!targetPosition) return
-    pos.current = [targetPosition[0], 0, targetPosition[2]]
+    seatedTargetRef.current = null
+    onSeatStateChange?.(false, false)
+    const [tx, tz] = resolveZone3Collisions(targetPosition[0], targetPosition[2])
+    const fy = getZone3FloorHeight(tx, tz)
+    pos.current = [tx, fy, tz]
     vy.current = 0
-    if (targetPosition[0] < -2) camYaw.current = -Math.PI / 2
-    else if (targetPosition[0] > 2) camYaw.current = Math.PI / 2
+    if (tx < -4) camYaw.current = -Math.PI / 2
+    else if (tx > 4) camYaw.current = Math.PI / 2
     else camYaw.current = 0
     camPitch.current = DEFAULT_CAM_PITCH
     charYaw.current = camYaw.current + Math.PI
-  }, [targetPosition])
+  }, [targetPosition, onSeatStateChange])
 
-  // Pointer Drag Orbit & Wheel Zoom (Desktop & Mobile)
   useEffect(() => {
     const el = gl.domElement
 
     const onPointerDown = (e: PointerEvent) => {
-      if (panelOpenRef.current || isTouring) return
+      if (panelOpenRef.current) return
       draggedRef.current = false
       if (e.button !== 0 && e.button !== 2) return
       drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
     }
 
     const onPointerMove = (e: PointerEvent) => {
-      if (isTouring) return
       const locked = document.pointerLockElement === el
       if (locked) {
         camYaw.current -= e.movementX * LOOK_SENSITIVITY
@@ -211,7 +263,7 @@ export function Zone3Controls({
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (panelOpenRef.current || isTouring) return
+      if (panelOpenRef.current) return
       e.preventDefault()
       camDistance.current = Math.max(
         MIN_CAM_DISTANCE,
@@ -219,9 +271,7 @@ export function Zone3Controls({
       )
     }
 
-    const onContextMenu = (e: MouseEvent) => {
-      e.preventDefault()
-    }
+    const onContextMenu = (e: MouseEvent) => e.preventDefault()
 
     el.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointermove', onPointerMove)
@@ -235,58 +285,28 @@ export function Zone3Controls({
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('contextmenu', onContextMenu)
     }
-  }, [gl, panelOpenRef, draggedRef, isTouring])
+  }, [gl, panelOpenRef, draggedRef])
 
-  useEffect(() => {
-    if (isTouring) {
-      museumAudio.setMovementSfx('idle')
-    }
-    return () => {
-      museumAudio.setMovementSfx('idle')
-    }
-  }, [isTouring])
-
-  // Frame Loop
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
 
-    // ==============================================================
-    // A) MODE GUIDED TOUR SINEMATIK
-    // ==============================================================
-    if (isTouring && tourStationIndex !== null && TOUR_WAYPOINTS[tourStationIndex]) {
-      const station = TOUR_WAYPOINTS[tourStationIndex]
-      const targetPos = new THREE.Vector3(...(station.pos as [number, number, number]))
-      const targetLook = new THREE.Vector3(...(station.lookAt as [number, number, number]))
-
-      camera.position.lerp(targetPos, dt * 2.2)
-
-      const currentLook = new THREE.Vector3()
-      camera.getWorldDirection(currentLook)
-      const desiredLook = targetLook.clone().sub(camera.position).normalize()
-      currentLook.lerp(desiredLook, dt * 2.5)
-      camera.lookAt(camera.position.clone().add(currentLook))
-
-      if (camera.position.distanceTo(targetPos) < 0.22) {
-        onTourStationArrived?.()
-      }
+    if (seatedTargetRef.current) {
+      const targetSeat = seatedTargetRef.current
+      pos.current[0] = THREE.MathUtils.lerp(pos.current[0], targetSeat.seatPos[0], Math.min(1, dt * 12))
+      pos.current[1] = THREE.MathUtils.lerp(pos.current[1], targetSeat.seatPos[1], Math.min(1, dt * 12))
+      pos.current[2] = THREE.MathUtils.lerp(pos.current[2], targetSeat.seatPos[2], Math.min(1, dt * 12))
+      charYaw.current = lerpAngle(charYaw.current, targetSeat.seatYaw, Math.min(1, dt * 12))
+      animState.current = 'idle'
       museumAudio.setMovementSfx('idle')
-      return
-    }
-
-    // ==============================================================
-    // B) MODE GLIDE TELEPORTASI WAYPOINT
-    // ==============================================================
-    if (targetPosition) {
+    } else if (targetPosition) {
       const dx = targetPosition[0] - pos.current[0]
       const dz = targetPosition[2] - pos.current[2]
-      pos.current[0] += dx * 0.1
-      pos.current[1] = 0
-      pos.current[2] += dz * 0.1
+      const [nx, nz] = resolveZone3Collisions(pos.current[0] + dx * 0.1, pos.current[2] + dz * 0.1)
+      pos.current[0] = nx
+      pos.current[2] = nz
+      pos.current[1] = THREE.MathUtils.lerp(pos.current[1], getZone3FloorHeight(nx, nz), Math.min(1, dt * 14))
       animState.current = Math.hypot(dx, dz) > 0.1 ? 'walk' : 'idle'
     } else {
-      // ==============================================================
-      // C) MODE THIRD-PERSON ROBLOX WALK-THROUGH (WASD / SPASI / TOUCH)
-      // ==============================================================
       let forward = 0
       let strafe = 0
 
@@ -300,8 +320,20 @@ export function Zone3Controls({
         strafe += moveInputRef.current.strafe
       }
 
-      let isRunning = false
+      let isRunning = Boolean(moveInputRef.current?.sprint)
       SPRINT_KEYS.forEach((k) => { if (keys.current.has(k)) isRunning = true })
+
+      if (moveInputRef.current?.jump) {
+        moveInputRef.current.jump = false
+        if (!panelOpenRef.current && !seatedTargetRef.current) {
+          const groundY = getZone3FloorHeight(pos.current[0], pos.current[2])
+          if (pos.current[1] <= groundY + 0.08) {
+            vy.current = JUMP_VELOCITY
+            museumAudio.unlock()
+            museumAudio.playJump()
+          }
+        }
+      }
 
       const speed = (isRunning ? ZONE3_RUN_SPEED : ZONE3_WALK_SPEED) * dt
       const len = Math.hypot(forward, strafe)
@@ -318,8 +350,12 @@ export function Zone3Controls({
         const moveX = strafe * cosY - forward * sinY
         const moveZ = -forward * cosY - strafe * sinY
 
-        pos.current[0] = Math.max(ZONE3_BOUNDS.minX, Math.min(ZONE3_BOUNDS.maxX, pos.current[0] + moveX * speed))
-        pos.current[2] = Math.max(ZONE3_BOUNDS.minZ, Math.min(ZONE3_BOUNDS.maxZ, pos.current[2] + moveZ * speed))
+        const [resolvedX, resolvedZ] = resolveZone3Collisions(
+          pos.current[0] + moveX * speed,
+          pos.current[2] + moveZ * speed,
+        )
+        pos.current[0] = resolvedX
+        pos.current[2] = resolvedZ
 
         const targetYaw = Math.atan2(moveX, moveZ)
         charYaw.current = lerpAngle(charYaw.current, targetYaw, Math.min(1, dt * 14))
@@ -329,29 +365,51 @@ export function Zone3Controls({
         animState.current = 'idle'
       }
 
-      // Jump & gravity physics
-      if (pos.current[1] > 0 || vy.current > 0) {
+      const targetFloorY = getZone3FloorHeight(pos.current[0], pos.current[2])
+      if (pos.current[1] > targetFloorY + 0.02 || vy.current > 0) {
         vy.current -= GRAVITY * dt
         pos.current[1] += vy.current * dt
-        if (pos.current[1] <= 0) {
-          pos.current[1] = 0
+        if (pos.current[1] <= targetFloorY) {
+          pos.current[1] = targetFloorY
           vy.current = 0
         }
+      } else {
+        pos.current[1] = THREE.MathUtils.lerp(pos.current[1], targetFloorY, Math.min(1, dt * 16))
       }
 
-      const isGrounded = pos.current[1] <= 0.08 && vy.current <= 0.05
+      const isGrounded = Math.abs(pos.current[1] - targetFloorY) <= 0.1 && vy.current <= 0.05
       museumAudio.setMovementSfx(!panelOpenRef.current && isGrounded ? animState.current : 'idle')
+
+      // Check seat proximity for "Tekan E untuk Duduk" prompt
+      const nearSeat = findNearestSeat(pos.current[0], pos.current[2]) !== null
+      if (nearSeat !== canSitRef.current) {
+        canSitRef.current = nearSeat
+        onSeatStateChange?.(nearSeat, false)
+      }
     }
 
-    // Update Kamera Third-Person
     updateThirdPersonCamera(camera, pos.current, camYaw.current, camPitch.current, camDistance.current, ZONE3_BOUNDS)
 
-    // Cek kedekatan dengan Papan Direktori
     const distToDir = Math.hypot(pos.current[0] - ZONE3_DIRECTORY_POS[0], pos.current[2] - ZONE3_DIRECTORY_POS[2])
     const isNear = distToDir < ZONE3_DIRECTORY_PROXIMITY_RADIUS
     if (isNear !== isNearDirectoryRef.current) {
       isNearDirectoryRef.current = isNear
       onProximityChange?.(isNear)
+    }
+
+    if (onPositionChangeRef.current && !seatedTargetRef.current) {
+      const now = performance.now()
+      if (now - lastSavedTimeRef.current >= 450) {
+        lastSavedTimeRef.current = now
+        onPositionChangeRef.current(
+          [
+            Number(pos.current[0].toFixed(2)),
+            Number(pos.current[1].toFixed(2)),
+            Number(pos.current[2].toFixed(2)),
+          ],
+          Number(charYaw.current.toFixed(3)),
+        )
+      }
     }
   })
 
@@ -361,7 +419,7 @@ export function Zone3Controls({
       rotationYRef={charYaw}
       animStateRef={animState}
       avatarId={avatarId}
-      visible={!isTouring}
+      visible={true}
     />
   )
 }

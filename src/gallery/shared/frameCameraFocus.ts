@@ -74,6 +74,34 @@ export function computeFrameCameraFocus(
   const quat = new THREE.Quaternion()
   object.getWorldQuaternion(quat)
 
+  const focusLocalOffset = object.userData?.focusLocalOffset as [number, number, number] | undefined
+  if (Array.isArray(focusLocalOffset) && focusLocalOffset.length === 3) {
+    const lookOffset = object.userData?.focusLookAtOffset as [number, number, number] | undefined
+    const targetLook = center.clone()
+    if (Array.isArray(lookOffset) && lookOffset.length === 3) {
+      targetLook.add(new THREE.Vector3(lookOffset[0], lookOffset[1], lookOffset[2]).applyQuaternion(quat))
+    }
+
+    const camOffset = new THREE.Vector3(
+      focusLocalOffset[0],
+      focusLocalOffset[1],
+      focusLocalOffset[2],
+    ).applyQuaternion(quat)
+    const camPos = targetLook.clone().add(camOffset)
+    camPos.y = Math.max(0.85, camPos.y)
+
+    if (bounds) {
+      const pad = 0.2
+      camPos.x = THREE.MathUtils.clamp(camPos.x, bounds.minX - pad, bounds.maxX + pad)
+      camPos.z = THREE.MathUtils.clamp(camPos.z, bounds.minZ - pad, bounds.maxZ + pad)
+    }
+
+    return {
+      position: camPos,
+      lookAt: targetLook,
+    }
+  }
+
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat).normalize()
 
   // Handle horizontal displays (e.g. vitrines / pedestals) vs vertical wall frames

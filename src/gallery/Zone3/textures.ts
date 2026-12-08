@@ -380,3 +380,318 @@ export function createRetroFilmTexture(): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }
+
+/**
+ * 6. Standby Poster Texture for the 160-degree Curved Panoramic Screen
+ * Used before on-demand video playback starts (or as fallback if video fails).
+ */
+export function createTheaterStandbyTexture(fallbackMessage?: string): THREE.CanvasTexture {
+  const key = `z3-theater-standby-${fallbackMessage ?? 'default'}`
+  return assetCache.getTexture(key, () => {
+    const [canvas, ctx] = makeCanvas(2048, 576)
+
+    // Warm deep heritage vignette (non-commercial university museum feel)
+    const grad = ctx.createLinearGradient(0, 0, 2048, 576)
+    grad.addColorStop(0, '#18212E')
+    grad.addColorStop(0.5, '#26394C')
+    grad.addColorStop(1, '#18212E')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 2048, 576)
+
+    // Subtle warm radial glow in center
+    const glow = ctx.createRadialGradient(1024, 288, 30, 1024, 288, 720)
+    glow.addColorStop(0, 'rgba(179, 148, 89, 0.22)')
+    glow.addColorStop(1, 'rgba(24, 33, 46, 0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, 2048, 576)
+
+    // Restrained antique gold border hairlines
+    ctx.strokeStyle = 'rgba(179, 148, 89, 0.65)'
+    ctx.lineWidth = 4
+    ctx.strokeRect(36, 30, 1976, 516)
+    ctx.strokeStyle = 'rgba(233, 224, 208, 0.25)'
+    ctx.lineWidth = 1.5
+    ctx.strokeRect(50, 44, 1948, 488)
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#D9CBB5'
+    ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('UNIVERSITAS DIPONEGORO • ZONA 3', 1024, 165)
+
+    ctx.fillStyle = '#F5EBDC'
+    ctx.font = 'bold 74px "Times New Roman", Georgia, serif'
+    ctx.fillText('THE HERITAGE OF UNDIP', 1024, 265)
+
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'italic 36px Georgia, serif'
+    ctx.fillText('Preserving the Past, Inspiring the Future.', 1024, 330)
+
+    // Divider
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(640, 370)
+    ctx.lineTo(1408, 370)
+    ctx.stroke()
+
+    ctx.fillStyle = fallbackMessage ? '#FCA5A5' : '#E9E0D0'
+    ctx.font = '600 24px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText(
+      fallbackMessage || 'Klik Layar atau Tekan Tombol PLAY pada Kontrol Teater untuk Memutar Film Sejarah',
+      1024,
+      432,
+    )
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * 7. Circular Heritage Stage Floor Medallion (Indonesian-inspired geometric inlay)
+ */
+export function createStageMedallionTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('z3-stage-medallion-tex', () => {
+    const [canvas, ctx] = makeCanvas(1024, 1024)
+    const cx = 512
+    const cy = 512
+
+    ctx.fillStyle = '#E6DDD0'
+    ctx.fillRect(0, 0, 1024, 1024)
+
+    // Outer Walnut ring
+    ctx.beginPath()
+    ctx.arc(cx, cy, 485, 0, Math.PI * 2)
+    ctx.fillStyle = '#3E2A1E'
+    ctx.fill()
+
+    // Inner Marble ring
+    ctx.beginPath()
+    ctx.arc(cx, cy, 450, 0, Math.PI * 2)
+    ctx.fillStyle = '#E6DDD0'
+    ctx.fill()
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 6
+    ctx.stroke()
+
+    // Deep Navy heritage ring
+    ctx.beginPath()
+    ctx.arc(cx, cy, 360, 0, Math.PI * 2)
+    ctx.fillStyle = '#26394C'
+    ctx.fill()
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 5
+    ctx.stroke()
+
+    // Inner Travertine field
+    ctx.beginPath()
+    ctx.arc(cx, cy, 290, 0, Math.PI * 2)
+    ctx.fillStyle = '#DDD2BE'
+    ctx.fill()
+
+    // 8-fold Indonesian geometric star / Kawung petals
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI * 2) / 8
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate(a)
+
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.quadraticCurveTo(58, -125, 0, -255)
+      ctx.quadraticCurveTo(-58, -125, 0, 0)
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(96, 71, 53, 0.25)' : 'rgba(168, 149, 121, 0.3)'
+      ctx.fill()
+      ctx.strokeStyle = '#B39459'
+      ctx.lineWidth = 2.5
+      ctx.stroke()
+
+      ctx.restore()
+    }
+
+    ctx.beginPath()
+    ctx.arc(cx, cy, 72, 0, Math.PI * 2)
+    ctx.fillStyle = '#26394C'
+    ctx.fill()
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 5
+    ctx.stroke()
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * 8. Vertical Deep Navy UNDIP Ceremonial Banner Texture
+ */
+export function createUndipBannerTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('z3-undip-vertical-banner', () => {
+    const [canvas, ctx] = makeCanvas(512, 1024)
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 1024)
+    grad.addColorStop(0, '#1A2838')
+    grad.addColorStop(0.5, '#26394C')
+    grad.addColorStop(1, '#141E2B')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 512, 1024)
+
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 10
+    ctx.strokeRect(20, 20, 472, 984)
+
+    ctx.strokeStyle = 'rgba(233, 224, 208, 0.35)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(36, 36, 440, 952)
+
+    // Emblem Shield Silhouette
+    ctx.save()
+    ctx.translate(256, 380)
+    ctx.beginPath()
+    ctx.moveTo(0, -130)
+    ctx.lineTo(105, -75)
+    ctx.lineTo(85, 65)
+    ctx.lineTo(0, 135)
+    ctx.lineTo(-85, 65)
+    ctx.lineTo(-105, -75)
+    ctx.closePath()
+    ctx.fillStyle = 'rgba(179, 148, 89, 0.16)'
+    ctx.fill()
+    ctx.strokeStyle = '#E5C47C'
+    ctx.lineWidth = 6
+    ctx.stroke()
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'bold 42px "Times New Roman", serif'
+    ctx.fillText('1957', 0, 15)
+    ctx.restore()
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'bold 54px "Times New Roman", Georgia, serif'
+    ctx.fillText('UNDIP', 256, 610)
+
+    ctx.fillStyle = '#E9E0D0'
+    ctx.font = '24px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('UNIVERSITAS', 256, 675)
+    ctx.fillText('DIPONEGORO', 256, 710)
+
+    ctx.fillStyle = 'rgba(179, 148, 89, 0.8)'
+    ctx.font = 'italic 20px Georgia, serif'
+    ctx.fillText('Noble • Valuable', 256, 790)
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * 9. Side Exhibition Wall Header Texture ("A Journey Through Time" / "The Legacy Lives On")
+ */
+export function createTimelineWallTexture(
+  heading: string,
+  subtitle: string,
+  items: { year: string; title: string }[],
+): THREE.CanvasTexture {
+  const key = `z3-timeline-wall-${heading}`
+  return assetCache.getTexture(key, () => {
+    const [canvas, ctx] = makeCanvas(1024, 768)
+
+    ctx.fillStyle = '#3E2A1E'
+    ctx.fillRect(0, 0, 1024, 768)
+
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 6
+    ctx.strokeRect(20, 20, 984, 728)
+
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#F5EBDC'
+    ctx.font = 'bold 48px "Times New Roman", Georgia, serif'
+    ctx.fillText(heading, 56, 98)
+
+    ctx.fillStyle = '#D9CBB5'
+    ctx.font = 'italic 24px Georgia, serif'
+    ctx.fillText(subtitle, 56, 138)
+
+    // Horizontal Gold Timeline Spine
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(56, 210)
+    ctx.lineTo(968, 210)
+    ctx.stroke()
+
+    let y = 265
+    for (const item of items.slice(0, 5)) {
+      ctx.fillStyle = '#E5C47C'
+      ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif'
+      ctx.fillText(item.year, 56, y)
+
+      ctx.fillStyle = '#E9E0D0'
+      ctx.font = '24px "Segoe UI", system-ui, sans-serif'
+      ctx.fillText(item.title, 220, y, 740)
+
+      ctx.strokeStyle = 'rgba(179, 148, 89, 0.25)'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(56, y + 26)
+      ctx.lineTo(968, y + 26)
+      ctx.stroke()
+
+      y += 92
+    }
+
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('KLIK PANEL UNTUK MENJELAJAHI LINIMASA INTERAKTIF', 56, 712)
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * 10. Touchscreen UI Graphic for Interactive Heritage Kiosks
+ */
+export function createKioskStandbyTexture(title: string, badge: string): THREE.CanvasTexture {
+  const key = `z3-kiosk-screen-${title}`
+  return assetCache.getTexture(key, () => {
+    const [canvas, ctx] = makeCanvas(512, 320)
+
+    const grad = ctx.createLinearGradient(0, 0, 512, 320)
+    grad.addColorStop(0, '#16263A')
+    grad.addColorStop(1, '#26394C')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 512, 320)
+
+    ctx.strokeStyle = '#B39459'
+    ctx.lineWidth = 6
+    ctx.strokeRect(10, 10, 492, 300)
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText(badge.toUpperCase(), 256, 62)
+
+    ctx.fillStyle = '#F5EBDC'
+    ctx.font = 'bold 28px "Times New Roman", Georgia, serif'
+    ctx.fillText(title, 256, 130, 440)
+
+    // Interactive touch cards preview
+    ctx.fillStyle = 'rgba(233, 224, 208, 0.12)'
+    ctx.fillRect(46, 165, 195, 72)
+    ctx.fillRect(271, 165, 195, 72)
+    ctx.strokeStyle = 'rgba(179, 148, 89, 0.6)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(46, 165, 195, 72)
+    ctx.strokeRect(271, 165, 195, 72)
+
+    ctx.fillStyle = '#E9E0D0'
+    ctx.font = '15px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('Periode Sejarah', 143, 206)
+    ctx.fillText('Arsip & Linimasa', 368, 206)
+
+    ctx.fillStyle = '#E5C47C'
+    ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('SENTUH / KLIK KIOSK', 256, 280)
+
+    return toTexture(canvas)
+  })
+}

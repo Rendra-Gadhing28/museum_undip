@@ -38,21 +38,21 @@ export function formatTelemetryForChapter(
     case 'room1':
       return {
         chapterId,
-        primaryValue: `8 Tokoh Founders & Akta Yayasan 1956`,
+        primaryValue: `Akta 1956, SK 1960, PP 1961 & The Founders`,
         secondaryValue: `Balai Prakarsa Diponegoro • Pintu 01`,
       }
 
     case 'room2':
       return {
         chapterId,
-        primaryValue: `Keppres Penegerian 1960 & PP No. 7/1961`,
+        primaryValue: `Nilai Patriotisme & Amanat Presiden Soekarno`,
         secondaryValue: `Mandala Kedaulatan Ilmu • Pintu 02`,
       }
 
     case 'room3':
       return {
         chapterId,
-        primaryValue: `Estafet Kepemimpinan Rektorat Undip`,
+        primaryValue: `Kepemimpinan Rektorat Undip`,
         secondaryValue: `Sasana Pamong Dharma • Pintu 03`,
       }
 

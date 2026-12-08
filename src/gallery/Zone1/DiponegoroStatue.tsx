@@ -122,19 +122,23 @@ export function DiponegoroStatue({
       // 2. Gold Trims & Keris Pusaka (PBR Metal Gold)
       goldAccent: assetCache.getPBRMaterial('statue-gold-metal', 'metal-gold', {
         color: '#ffffff',
-        roughness: 0.25,
-        metalness: 0.9,
+        roughness: 0.45,
+        metalness: 0.75,
+        envMapIntensity: 0.55,
       }),
       goldBright: assetCache.getPBRMaterial('statue-gold-bright-metal', 'metal-gold', {
         color: '#ffffff',
-        roughness: 0.2,
-        metalness: 0.95,
+        roughness: 0.4,
+        metalness: 0.8,
+        envMapIntensity: 0.6,
       }),
       // 3. White Marble Plinth & Wood Base
-      marblePlinth: assetCache.getPBRMaterial('shared-floor-light', 'marble-light', {
+      marblePlinth: assetCache.getPBRMaterial('statue-marble-plinth-v2', 'marble-light', {
         color: '#f8f5ee',
         repeat: [4, 4],
-        roughness: 0.2,
+        roughness: 0.72,
+        metalness: 0.01,
+        envMapIntensity: 0.4,
       }),
       teakBase: assetCache.getPBRMaterial('pod-wood-carved-dark-v3', 'wood-dark', {
         color: '#ffffff',
@@ -147,12 +151,14 @@ export function DiponegoroStatue({
         roughness: 0.48,
       }),
       navyPlate: assetCache.getPBRMaterial('pod-navy-velvet-panel-v2', 'fabric-velvet', {
-        color: '#1a3c70',
+        color: '#4f7fc4',
         repeat: [2, 2],
-        roughness: 0.85,
+        roughness: 0.88,
+        metalness: 0.02,
+        envMapIntensity: 0.35,
       }),
       navyVelvet: assetCache.getPBRMaterial('shared-fabric-velvet', 'fabric-velvet', {
-        color: '#102a4e',
+        color: '#4370b3',
         repeat: [4, 1],
         roughness: 0.9,
       }),
@@ -284,8 +290,8 @@ export function DiponegoroStatue({
           <meshStandardMaterial
             map={officialLogoTexture}
             transparent
-            roughness={0.4}
-            metalness={0.1}
+            roughness={0.75}
+            metalness={0.0}
           />
         </mesh>
 

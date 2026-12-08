@@ -40,8 +40,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'yayasan-pendiri',
     doorNumber: 'RUANG 01',
-    title: 'Ruang Prakarsa — Undip For All',
-    subtitle: '8 Tokoh Pendiri & Akta Yayasan 1956',
+    title: 'Ruang Prakarsa Undip For All',
+    subtitle: 'Berdirinya Undip, Akta 1956, SK 1960 & PP 1961',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, 4.0],
     rotationY: Math.PI / 2,
@@ -51,18 +51,15 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     historyIds: [
       'history-sejarah-lahirnya-undip',
       'archives-notary-1956',
-      'history-4-jaksa-perintis',
-      'history-pembukaan-1957',
-      'archives-statuta-1957',
-      'early-photo-panti-budaya',
-      'early-photo-students-1957',
+      'decree-sk-mendikbud-1960',
+      'decree-sk-1961',
     ],
   },
   {
     id: 'penegerian-soekarno',
     doorNumber: 'RUANG 02',
     title: 'Ruang Patriotisme Diponegoro',
-    subtitle: 'Jujur, Berani, Adil & Penegerian Undip',
+    subtitle: 'Jujur, Berani, Adil & Amanat Presiden Soekarno',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, -4.0],
     rotationY: Math.PI / 2,
@@ -71,32 +68,27 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     founderIds: [],
     historyIds: [
       'artwork-diponegoro-center',
-      'decree-sk-mendikbud-1960',
-      'decree-sk-1961',
-      'decree-lembaran-negara',
-      'history-dies-natalis-pertempuran5hari',
       'archives-soekarno-1960',
-      'early-photo-soekarno-visit',
     ],
   },
   {
     id: 'rektorat-pimpinan',
     doorNumber: 'RUANG 03',
     title: 'Ruang Dharma Kepemimpinan',
-    subtitle: 'Estafet Tri Dharma Rektorat Undip',
+    subtitle: 'Jejak Kepemimpinan Rektor Undip',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, 4.0],
     rotationY: -Math.PI / 2,
     returnPosition: [HALL.halfWidth - 2.6, EYE_HEIGHT, 4.0],
     roofStyle: 'octagon-dome',
     founderIds: UNDIP_LEADERSHIP_13.map((f) => f.id),
-    historyIds: [],
+    historyIds: ['archives-kronologi-rektor-1961-2019'],
   },
   {
     id: 'pembangunan-kampus',
     doorNumber: 'RUANG 04',
     title: 'Ruang Widya Puraya',
-    subtitle: 'Maket Ikonik Pleburan – Tembalang',
+    subtitle: 'Maket Ikonik Pleburan & Tembalang',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, -4.0],
     rotationY: -Math.PI / 2,
@@ -115,8 +107,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'muladi-dome',
     doorNumber: 'RUANG 05',
-    title: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya',
-    subtitle: 'Milestone & Prestasi Nasional–Dunia',
+    title: 'Ruang Puncak Jaya Wijaya',
+    subtitle: 'Pencapaian & Prestasi Nasional serta Internasional Undip',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 4.8, -18.0],
     rotationY: -Math.PI / 2,
@@ -155,9 +147,9 @@ export function computeSubRoomDimensions(
   roomId?: Zone1RoomId,
 ): SubRoomDimensions {
   if (roomId === 'yayasan-pendiri') {
-    const halfWidth = 7.0
-    const length = 18.0
-    const height = 7.2
+    const halfWidth = 12.0
+    const length = 28.0
+    const height = 8.0
     const zFront = length / 2
     const zBack = -length / 2
     return {
@@ -166,7 +158,7 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
       bounds: {
         minX: -(halfWidth - 0.9),
         maxX: halfWidth - 0.9,
@@ -177,9 +169,9 @@ export function computeSubRoomDimensions(
   }
 
   if (roomId === 'penegerian-soekarno') {
-    const halfWidth = 7.5
-    const length = 18.0
-    const height = 5.8
+    const halfWidth = 11.0
+    const length = 28.0
+    const height = 6.8
     const zFront = length / 2
     const zBack = -length / 2
     return {
@@ -188,7 +180,7 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
       bounds: {
         minX: -(halfWidth - 0.9),
         maxX: halfWidth - 0.9,
@@ -200,7 +192,7 @@ export function computeSubRoomDimensions(
 
   if (roomId === 'rektorat-pimpinan') {
     const halfWidth = 8.0
-    const length = 17.0
+    const length = 24.0
     const height = 5.8
     const zFront = length / 2
     const zBack = -length / 2
@@ -210,7 +202,7 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
       bounds: {
         minX: -(halfWidth - 0.9),
         maxX: halfWidth - 0.9,
@@ -221,9 +213,9 @@ export function computeSubRoomDimensions(
   }
 
   if (roomId === 'pembangunan-kampus') {
-    const halfWidth = 8.5
-    const length = 19.0
-    const height = 5.8
+    const halfWidth = 11.5
+    const length = 28.0
+    const height = 6.6
     const zFront = length / 2
     const zBack = -length / 2
     return {
@@ -232,7 +224,7 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
       bounds: {
         minX: -(halfWidth - 0.9),
         maxX: halfWidth - 0.9,
@@ -243,9 +235,9 @@ export function computeSubRoomDimensions(
   }
 
   if (roomId === 'muladi-dome') {
-    const halfWidth = 7.5
-    const length = 18.0
-    const height = 5.8
+    const halfWidth = 11.0
+    const length = 27.0
+    const height = 6.6
     const zFront = length / 2
     const zBack = -length / 2
     return {
@@ -254,7 +246,7 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
       bounds: {
         minX: -(halfWidth - 0.9),
         maxX: halfWidth - 0.9,

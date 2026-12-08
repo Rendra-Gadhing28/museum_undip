@@ -603,3 +603,317 @@ export function createZone2ExhibitDataURL(exhibit: Zone2Exhibit): string {
 
   return canvas.toDataURL('image/png')
 }
+
+/**
+ * Aged Beige Limestone Flooring with subtle natural stone variation and warm taupe grout.
+ * Palette: Aged Ivory (#D9CBB5 / #CFC1AA) & Antique Taupe (#8B765D)
+ */
+export function createHeritageLimestoneFloorTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('zone2-heritage-limestone-floor', () => {
+    const [canvas, ctx] = makeCanvas(1024, 1024)
+
+    // Warm taupe grout background
+    ctx.fillStyle = '#8B765D'
+    ctx.fillRect(0, 0, 1024, 1024)
+
+    const tileSize = 256
+    const tones = ['#D9CBB5', '#D3C4AD', '#CFC1AA', '#DDD0BC']
+
+    for (let ix = 0; ix < 4; ix++) {
+      for (let iy = 0; iy < 4; iy++) {
+        const x = ix * tileSize
+        const y = iy * tileSize
+        const tone = tones[(ix * 3 + iy * 5) % tones.length]
+        ctx.fillStyle = tone
+        ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6)
+
+        // Subtle warm stone veining (restrained, non-glossy)
+        ctx.strokeStyle = 'rgba(139, 118, 93, 0.16)'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.moveTo(x + 18, y + 34)
+        ctx.bezierCurveTo(x + 90, y + 90, x + 165, y + 140, x + tileSize - 24, y + tileSize - 22)
+        ctx.stroke()
+
+        ctx.strokeStyle = 'rgba(73, 55, 44, 0.08)'
+        ctx.lineWidth = 0.9
+        ctx.beginPath()
+        ctx.moveTo(x + tileSize - 32, y + 22)
+        ctx.bezierCurveTo(x + 170, y + 100, x + 95, y + 180, x + 22, y + tileSize - 28)
+        ctx.stroke()
+
+        // Inner bevel hairline
+        ctx.strokeStyle = 'rgba(255, 248, 236, 0.25)'
+        ctx.lineWidth = 1
+        ctx.strokeRect(x + 5, y + 5, tileSize - 10, tileSize - 10)
+      }
+    }
+
+    const tex = toTexture(canvas)
+    tex.wrapS = THREE.RepeatWrapping
+    tex.wrapT = THREE.RepeatWrapping
+    return tex
+  })
+}
+
+/**
+ * Central Indonesian-inspired geometric floor medallion (restrained Kawung / Ceplok motif).
+ * Uses Aged Ivory, Heritage Walnut, Antique Taupe, Deep Heritage Navy, and Antique Brass.
+ */
+export function createJavaneseMedallionTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('zone2-javanese-floor-medallion', () => {
+    const [canvas, ctx] = makeCanvas(1024, 1024)
+    const cx = 512
+    const cy = 512
+
+    // Base Aged Ivory stone
+    ctx.fillStyle = '#D9CBB5'
+    ctx.fillRect(0, 0, 1024, 1024)
+
+    // Outer Heritage Walnut border
+    ctx.strokeStyle = '#49372C'
+    ctx.lineWidth = 34
+    ctx.strokeRect(24, 24, 976, 976)
+
+    // Antique Brass outer & inner inlay lines
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 6
+    ctx.strokeRect(52, 52, 920, 920)
+    ctx.strokeRect(72, 72, 880, 880)
+
+    // Outer circular ring — Antique Taupe
+    ctx.beginPath()
+    ctx.arc(cx, cy, 405, 0, Math.PI * 2)
+    ctx.fillStyle = '#CFC1AA'
+    ctx.fill()
+    ctx.strokeStyle = '#49372C'
+    ctx.lineWidth = 14
+    ctx.stroke()
+
+    // Brass ring inlay
+    ctx.beginPath()
+    ctx.arc(cx, cy, 382, 0, Math.PI * 2)
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 4
+    ctx.stroke()
+
+    // Deep Heritage Navy band
+    ctx.beginPath()
+    ctx.arc(cx, cy, 336, 0, Math.PI * 2)
+    ctx.fillStyle = '#302C38'
+    ctx.fill()
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 4
+    ctx.stroke()
+
+    // Inner Aged Ivory field
+    ctx.beginPath()
+    ctx.arc(cx, cy, 276, 0, Math.PI * 2)
+    ctx.fillStyle = '#D9CBB5'
+    ctx.fill()
+
+    // 8-fold Javanese Kawung / Ceplok geometric petals (restrained & symmetrical)
+    const petalCount = 8
+    for (let i = 0; i < petalCount; i++) {
+      const angle = (i * Math.PI * 2) / petalCount
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate(angle)
+
+      // Outer petal in Antique Taupe
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.quadraticCurveTo(64, -120, 0, -245)
+      ctx.quadraticCurveTo(-64, -120, 0, 0)
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(139, 118, 93, 0.35)' : 'rgba(73, 55, 44, 0.22)'
+      ctx.fill()
+      ctx.strokeStyle = '#A88650'
+      ctx.lineWidth = 2.5
+      ctx.stroke()
+
+      // Inner diamond motif in Deep Heritage Navy
+      ctx.beginPath()
+      ctx.moveTo(0, -55)
+      ctx.lineTo(22, -120)
+      ctx.lineTo(0, -185)
+      ctx.lineTo(-22, -120)
+      ctx.closePath()
+      ctx.fillStyle = '#302C38'
+      ctx.fill()
+      ctx.strokeStyle = '#A88650'
+      ctx.lineWidth = 2
+      ctx.stroke()
+
+      ctx.restore()
+    }
+
+    // Center compass / Surya Majapahit restrained octagon in Walnut + Brass
+    ctx.beginPath()
+    ctx.arc(cx, cy, 68, 0, Math.PI * 2)
+    ctx.fillStyle = '#49372C'
+    ctx.fill()
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 4
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2)
+    ctx.fillStyle = '#A88650'
+    ctx.fill()
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * Deep Heritage Navy signage plate with Antique Brass border & gold typography
+ * for the 5 Historical Gallery Portals.
+ */
+export function createHistoricalSignageTexture(
+  doorNumber: string,
+  title: string,
+  subtitle: string,
+): THREE.CanvasTexture {
+  const key = `zone2-portal-signage-${doorNumber}-${title}`
+  return assetCache.getTexture(key, () => {
+    const [canvas, ctx] = makeCanvas(768, 256)
+
+    // Deep Heritage Navy (#302C38) gradient
+    const grad = ctx.createLinearGradient(0, 0, 768, 256)
+    grad.addColorStop(0, '#302C38')
+    grad.addColorStop(0.5, '#373241')
+    grad.addColorStop(1, '#28242F')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 768, 256)
+
+    // Antique Brass outer & inner border
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 8
+    ctx.strokeRect(10, 10, 748, 236)
+
+    ctx.strokeStyle = 'rgba(168, 134, 80, 0.45)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(22, 22, 724, 212)
+
+    // Corner geometric accents
+    const corners = [
+      [22, 22],
+      [746, 22],
+      [22, 234],
+      [746, 234],
+    ]
+    ctx.fillStyle = '#A88650'
+    for (const [cx, cy] of corners) {
+      ctx.fillRect(cx - 5, cy - 5, 10, 10)
+    }
+
+    // Room number badge
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#C4A269'
+    ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText(doorNumber.toUpperCase(), 384, 66)
+
+    // Main title in Gold / Aged Ivory
+    ctx.fillStyle = '#F2E5C8'
+    ctx.font = 'bold 42px "Times New Roman", Georgia, serif'
+    ctx.fillText(title, 384, 134, 680)
+
+    // Divider line
+    ctx.strokeStyle = 'rgba(168, 134, 80, 0.7)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(164, 158)
+    ctx.lineTo(604, 158)
+    ctx.stroke()
+
+    // Subtitle
+    ctx.fillStyle = '#D9CBB5'
+    ctx.font = '22px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText(subtitle, 384, 200, 680)
+
+    return toTexture(canvas)
+  })
+}
+
+/**
+ * Central Museum Directory Board texture for Zone 2 Base Zone.
+ * Lists the 5 gallery portals and verified Zone 2 theme.
+ */
+export function createZone2DirectoryTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('zone2-directory-board-tex', () => {
+    const [canvas, ctx] = makeCanvas(768, 1024)
+
+    // Deep Heritage Navy background
+    ctx.fillStyle = '#302C38'
+    ctx.fillRect(0, 0, 768, 1024)
+
+    // Antique Brass border
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 10
+    ctx.strokeRect(18, 18, 732, 988)
+
+    ctx.strokeStyle = 'rgba(217, 203, 181, 0.35)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(34, 34, 700, 956)
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#C4A269'
+    ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('UNIVERSITAS DIPONEGORO • ZONA 2', 384, 88)
+
+    ctx.fillStyle = '#F2E5C8'
+    ctx.font = 'bold 38px "Times New Roman", Georgia, serif'
+    ctx.fillText('THE GROWTH OF KNOWLEDGE', 384, 140)
+
+    ctx.fillStyle = '#D9CBB5'
+    ctx.font = 'italic 22px Georgia, serif'
+    ctx.fillText('Peta Panduan 5 Ruang Galeri', 384, 180)
+
+    ctx.strokeStyle = '#A88650'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(110, 210)
+    ctx.lineTo(658, 210)
+    ctx.stroke()
+
+    const entries = [
+      { num: 'RUANG 01 • SAYAP KIRI', title: 'Fakultas Perintis (1957–1961)', sub: 'FH, FEB, FT, FK' },
+      { num: 'RUANG 02 • SAYAP KIRI', title: 'Ekspansi Keilmuan', sub: 'FPP, FIB, FISIP, FPIK, FSM, FKM, FPsi' },
+      { num: 'RUANG 03 • SAYAP KANAN', title: 'Transformasi Kampus', sub: 'Pleburan, Tembalang & Jepara' },
+      { num: 'RUANG 04 • SAYAP KANAN', title: 'Riset & Inovasi', sub: 'PIP Bina Kelautan & Hilirisasi Paten' },
+      { num: 'RUANG 05 • SUMBU BELAKANG', title: 'Pengabdian & Reputasi', sub: 'KKN Tematik 3T & Peringkat Global' },
+    ]
+
+    let y = 265
+    for (const item of entries) {
+      roundRect(ctx, 64, y, 640, 122, 10)
+      ctx.fillStyle = 'rgba(217, 203, 181, 0.08)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(168, 134, 80, 0.55)'
+      ctx.lineWidth = 2
+      ctx.stroke()
+
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#C4A269'
+      ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif'
+      ctx.fillText(item.num, 92, y + 36)
+
+      ctx.fillStyle = '#F5EBDC'
+      ctx.font = 'bold 28px "Times New Roman", Georgia, serif'
+      ctx.fillText(item.title, 92, y + 74)
+
+      ctx.fillStyle = '#D9CBB5'
+      ctx.font = '20px "Segoe UI", system-ui, sans-serif'
+      ctx.fillText(item.sub, 92, y + 105)
+
+      y += 140
+    }
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#C4A269'
+    ctx.font = '18px "Segoe UI", system-ui, sans-serif'
+    ctx.fillText('Dekati papan ini atau klik pintu galeri untuk menjelajah', 384, 968)
+
+    return toTexture(canvas)
+  })
+}

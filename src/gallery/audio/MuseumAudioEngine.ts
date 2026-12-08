@@ -3,8 +3,8 @@
  *
  * Menyediakan:
  * 1. Unlock AudioContext resmi saat interaksi pertama pengguna (mematuhi Autoplay Policy)
- * 2. BGM (Musik Latar Belakang) ambient pad orkestra lembut bernuansa museum
- * 3. SFX Prosedural: hover, masuk/keluar pintu ruangan, buka/tutup modal, dan klik UI
+ * 2. SFX Prosedural & file audio: langkah kaki, lompat, pintu ruangan, zoom, hover, buka/tutup modal, dan klik UI
+ * (Musik latar / BGM dinonaktifkan sesuai revisi; efek suara tetap aktif)
  */
 
 type AudioListener = (muted: boolean) => void
@@ -22,10 +22,6 @@ const SFX_URLS: Record<SfxKey, string> = {
 class MuseumAudioEngine {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
-  private bgmGain: GainNode | null = null
-  private bgmNodes: AudioNode[] = []
-  private bgmInterval: number | null = null
-  private isBgmPlaying = false
   private muted = false
   private listeners = new Set<AudioListener>()
   private lastHoverTime = 0
@@ -164,97 +160,13 @@ class MuseumAudioEngine {
     }
   }
 
-  /** Memulai BGM ambient museum lembut (pad harmonis berwibawa) */
+  /** BGM dinonaktifkan sesuai revisi (hanya SFX yang tetap aktif) */
   public startBgm(): void {
-    const ctx = this.ensureContext()
-    if (!ctx || !this.masterGain || this.isBgmPlaying) return
-
-    this.isBgmPlaying = true
-    const bgmGain = ctx.createGain()
-    bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    bgmGain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 2.4)
-
-    const lowpass = ctx.createBiquadFilter()
-    lowpass.type = 'lowpass'
-    lowpass.frequency.value = 420
-    lowpass.Q.value = 0.7
-
-    bgmGain.connect(lowpass)
-    lowpass.connect(this.masterGain)
-
-    this.bgmGain = bgmGain
-
-    // Progresi nada hangat museum (C3, G3, D4, E4, B3)
-    const chords: number[][] = [
-      [130.81, 196.0, 293.66, 329.63], // Cmaj9
-      [110.0, 164.81, 246.94, 329.63], // Am9
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 293.66, 392.0],  // G6
-    ]
-
-    const oscs: OscillatorNode[] = []
-    const oscGains: GainNode[] = []
-
-    chords[0].forEach((freq, idx) => {
-      const osc = ctx.createOscillator()
-      const g = ctx.createGain()
-      osc.type = idx % 2 === 0 ? 'sine' : 'triangle'
-      osc.frequency.value = freq
-      osc.detune.value = (idx - 1.5) * 4
-      g.gain.value = idx === 0 ? 0.36 : 0.2
-
-      osc.connect(g)
-      g.connect(bgmGain)
-      osc.start()
-
-      oscs.push(osc)
-      oscGains.push(g)
-    })
-
-    this.bgmNodes = [...oscs, ...oscGains, bgmGain, lowpass]
-
-    let chordIndex = 0
-    this.bgmInterval = window.setInterval(() => {
-      if (!this.ctx || !this.isBgmPlaying) return
-      chordIndex = (chordIndex + 1) % chords.length
-      const nextChord = chords[chordIndex]
-      const now = this.ctx.currentTime
-      oscs.forEach((osc, i) => {
-        osc.frequency.setTargetAtTime(nextChord[i], now, 1.4)
-      })
-    }, 6500)
+    /* BGM removed; SFX only */
   }
 
   public stopBgm(): void {
-    this.isBgmPlaying = false
-    if (this.bgmInterval !== null) {
-      window.clearInterval(this.bgmInterval)
-      this.bgmInterval = null
-    }
-    if (this.ctx && this.bgmGain) {
-      const now = this.ctx.currentTime
-      this.bgmGain.gain.cancelScheduledValues(now)
-      this.bgmGain.gain.setTargetAtTime(0.0001, now, 0.25)
-    }
-    const nodesToStop = [...this.bgmNodes]
-    this.bgmNodes = []
-    this.bgmGain = null
-    window.setTimeout(() => {
-      nodesToStop.forEach((node) => {
-        if ('stop' in node && typeof (node as OscillatorNode).stop === 'function') {
-          try {
-            ;(node as OscillatorNode).stop()
-          } catch {
-            // ignore already stopped
-          }
-        }
-        try {
-          node.disconnect()
-        } catch {
-          // ignore
-        }
-      })
-    }, 450)
+    /* BGM removed; SFX only */
   }
 
   /** SFX: Hover pintu atau bingkai pameran */

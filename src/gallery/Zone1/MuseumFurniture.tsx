@@ -228,7 +228,7 @@ export function GlassTable({ position, rotationY = 0 }: FurnitureProps) {
 export function Armchair({ position, rotationY = 0 }: FurnitureProps) {
   const materials = useMemo(() => {
     return {
-      navyVelvet: MaterialLibrary.royalVelvet('#0e2a47'),
+      navyVelvet: MaterialLibrary.royalVelvet('#2b5285'),
       woodFrame: MaterialLibrary.polishedTeakwood(),
       goldStuds: assetCache.getPBRMaterial('furn-armchair-gold-pbr', 'metal-gold', {
         color: '#ffffff',

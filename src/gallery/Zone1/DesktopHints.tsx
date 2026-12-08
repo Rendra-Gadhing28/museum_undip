@@ -17,7 +17,7 @@ export function DesktopHints() {
         <kbd>Spasi</kbd> lompat
       </span>
       <span>klik & geser / klik kanan putar kamera</span>
-      <span>scroll zoom kamera</span>
+      <span>gulir perbesar kamera</span>
       <span>
         <kbd>N</kbd> kunci / lepas kursor
       </span>

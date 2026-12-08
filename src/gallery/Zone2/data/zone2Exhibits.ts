@@ -306,7 +306,7 @@ export const TRANSFORMATION_EXHIBITS: Zone2Exhibit[] = [
     shortLabel: 'Kampus Terpadu Modern (180+ Ha)',
     subtitle: 'Lompatan Raksasa Menuju Fasilitas Kampus Terbesar di Jawa Tengah',
     description: 'Proyek relokasi besar-besaran ke perbukitan Tembalang seluas 180 hektar, menghadirkan Gedung Widya Purabaya, RSND, laboratorium sentral, dan stadion.',
-    fullContent: 'Untuk mengatasi keterbatasan ruang di Pleburan dan mewujudkan kampus riset terpadu, pada era 1980-an kepemimpinan Rektor Prof. Sudarto dan Prof. Moeljono S. Trastotenojo memulai pembebasan lahan di perbukitan Tembalang seluas lebih dari 180 hektar. Relokasi bertahap dimulai pada awal 1990-an dan tuntas di dekade 2000-an. Kampus Tembalang dirancang dengan tata ruang hijau terpadu: dilengkapi Danau Retensi, Stadion Utama, Masjid Kampus, Gedung Serbaguna Muladi Dome, dan Gedung Rektorat Widya Purabaya yang megah.',
+    fullContent: 'Untuk mengatasi keterbatasan ruang di Pleburan dan mewujudkan kampus riset terpadu, pada era 1980-an kepemimpinan Rektor Prof. Sudarto dan Prof. Moeljono S. Trastotenojo memulai pembebasan lahan di perbukitan Tembalang seluas lebih dari 180 hektar. Relokasi bertahap dimulai pada awal 1990-an dan tuntas pada tahun 2000-an. Kampus Tembalang dirancang dengan tata ruang hijau terpadu: dilengkapi Danau Retensi, Stadion Utama, Masjid Kampus, Gedung Serbaguna Muladi Dome, dan Gedung Rektorat Widya Purabaya yang megah.',
     highlights: [
       'Luas wilayah terpadu 180+ hektar di dataran tinggi berhawa sejuk',
       'Gedung Ikonik: Gedung Widya Purabaya, ICT Center, RSND, Muladi Dome',

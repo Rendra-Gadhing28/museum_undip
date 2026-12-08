@@ -17,14 +17,6 @@ export interface SpeakOptions {
 
 type TTSListener = (snapshot: TTSSnapshot) => void
 
-function readStoredEnabled(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(TTS_ENABLED_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
 function readStoredRate(): number {
   try {
     if (typeof window === 'undefined') return 1.0
@@ -58,7 +50,22 @@ function splitIntoChunks(text: string, maxLen = 180): string[] {
             sub = sub ? `${sub} ${p}` : p
           } else {
             if (sub) chunks.push(sub)
-            sub = p
+            if (p.length <= maxLen) {
+              sub = p
+            } else {
+              // Split oversized comma-less clause by words so Web Speech API never stalls
+              const words = p.split(' ')
+              let wordBuf = ''
+              for (const w of words) {
+                if (wordBuf.length + w.length + 1 <= maxLen) {
+                  wordBuf = wordBuf ? `${wordBuf} ${w}` : w
+                } else {
+                  if (wordBuf) chunks.push(wordBuf)
+                  wordBuf = w
+                }
+              }
+              sub = wordBuf
+            }
           }
         }
         buffer = sub
@@ -70,7 +77,7 @@ function splitIntoChunks(text: string, maxLen = 180): string[] {
 }
 
 class MuseumTTSEngine {
-  private isEnabled = readStoredEnabled()
+  private isEnabled = false
   private isSpeaking = false
   private rate = readStoredRate()
   private listeners = new Set<TTSListener>()
@@ -124,7 +131,7 @@ class MuseumTTSEngine {
     }
   }
 
-  setEnabled(next: boolean, announce = true) {
+  setEnabled(next: boolean, _announce = false) {
     this.isEnabled = next
     try {
       window.localStorage.setItem(TTS_ENABLED_KEY, String(next))
@@ -134,18 +141,13 @@ class MuseumTTSEngine {
 
     if (!next) {
       this.stop()
-    } else if (announce) {
-      this.speak(
-        'Mode aksesibilitas suara aktif. Narasi akan dibacakan otomatis saat Anda membuka panel informasi atau berpindah layar.',
-        { force: true, audioId: 'tts-enabled' },
-      )
     }
     this.emit()
   }
 
   toggleEnabled(): boolean {
     const next = !this.isEnabled
-    this.setEnabled(next, true)
+    this.setEnabled(next, false)
     return next
   }
 
@@ -165,6 +167,8 @@ class MuseumTTSEngine {
   stop() {
     this.queueId += 1
     if (this.currentAudio) {
+      this.currentAudio.onended = null
+      this.currentAudio.onerror = null
       this.currentAudio.pause()
       this.currentAudio.currentTime = 0
       this.currentAudio = null
@@ -219,10 +223,19 @@ class MuseumTTSEngine {
         this.emit()
       }
 
+      try {
+        window.speechSynthesis.resume()
+      } catch {
+        // Ignore resume errors in browsers that do not support it
+      }
       window.speechSynthesis.speak(utterance)
     }
 
-    speakNext(0)
+    // Small delay avoids Chromium cancelling the new utterance right after speechSynthesis.cancel()
+    window.setTimeout(() => {
+      if (expectedQueueId !== this.queueId) return
+      speakNext(0)
+    }, 40)
   }
 
   speak(text: string, options?: SpeakOptions) {

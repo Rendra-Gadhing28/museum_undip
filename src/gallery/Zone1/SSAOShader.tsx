@@ -88,7 +88,7 @@ export function SSAOShader({ enableScreenSpace = true, isMobile = false }: SSAOS
         varying vec2 vUv;
         void main() {
           // Gradien kuadratik gelap di pertemuan sudut (vUv.y = 0) dan memudar ke 0 (vUv.y = 1)
-          float ao = pow(1.0 - vUv.y, 2.2) * 0.45;
+          float ao = pow(max(0.0001, 1.0 - vUv.y), 2.2) * 0.45;
           gl_FragColor = vec4(0.04, 0.06, 0.1, ao);
         }
       `,

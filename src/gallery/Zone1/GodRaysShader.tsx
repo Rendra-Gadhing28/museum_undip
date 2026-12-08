@@ -3,29 +3,122 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 interface GodRaysShaderProps {
-  /** Jumlah berkas cahaya matahari (default: 4 berkas dari jendela atas) */
+  /** Intensitas berkas cahaya matahari */
   intensity?: number
   isMobile?: boolean
 }
 
+function createFloorSunPatchTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+  const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124)
+  grad.addColorStop(0.0, 'rgba(255, 242, 210, 0.05)')
+  grad.addColorStop(0.5, 'rgba(255, 232, 184, 0.02)')
+  grad.addColorStop(1.0, 'rgba(255, 224, 168, 0.0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 256)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 /**
- * GodRaysShader — Berkas Cahaya Matahari Volumetrik Menembus Jendela (R3F Custom Shader)
- *
- * Menggunakan GLSL ShaderMaterial dengan:
- * - Falloff lateral halus (smoothstep) tanpa tepi poligon tajam
- * - Gradien vertikal alami (terang di sumber jendela, memudar lembut ke lantai)
- * - Turbulensi atmosferik prosedural dua lapis (simulasi aliran udara & debu mikroskopis)
- * - View-angle grazing attenuation (mencegah clipping tajam saat kamera mendekat)
- * - Additive blending murni dengan zero depth-write untuk performa tinggi 60 FPS
+ * SunDustMotes — Partikel debu emas berkilau yang melayang di dalam berkas sinar matahari (1 Draw Call GPU).
+ */
+function SunDustMotes({ zPositions }: { zPositions: number[] }) {
+  const materialRef = useRef<THREE.ShaderMaterial>(null)
+
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color('#ffe9b8') },
+    }),
+    [],
+  )
+
+  const geometry = useMemo(() => {
+    const count = 220
+    const positions = new Float32Array(count * 3)
+    const phases = new Float32Array(count)
+    const sizes = new Float32Array(count)
+
+    for (let i = 0; i < count; i++) {
+      const zAnchor = zPositions[i % zPositions.length]
+      const t = (i * 0.6180339887) % 1
+      const jitterX = (Math.sin(i * 12.9898) * 0.5) * 3.2
+      const jitterZ = (Math.cos(i * 78.233) * 0.5) * 2.8
+      positions[i * 3] = 15.8 - t * 14.5 + jitterX
+      positions[i * 3 + 1] = 12.2 - t * 10.6
+      positions[i * 3 + 2] = zAnchor + jitterZ
+      phases[i] = (i * 0.37) % (Math.PI * 2)
+      sizes[i] = 10.0 + (i % 5) * 3.5
+    }
+
+    const geom = new THREE.BufferGeometry()
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geom.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
+    geom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1))
+    return geom
+  }, [zPositions])
+
+  useFrame((_, delta) => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.uTime.value += delta
+    }
+  })
+
+  return (
+    <points geometry={geometry}>
+      <shaderMaterial
+        ref={materialRef}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        vertexShader={/* glsl */ `
+          uniform float uTime;
+          attribute float aPhase;
+          attribute float aSize;
+          varying float vAlpha;
+
+          void main() {
+            vec3 pos = position;
+            pos.y += sin(uTime * 0.45 + aPhase) * 0.35;
+            pos.x += cos(uTime * 0.3 + aPhase * 1.3) * 0.28;
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            gl_PointSize = clamp(aSize / max(1.0, -mvPosition.z), 1.5, 6.5);
+            vAlpha = 0.14 + 0.2 * (sin(uTime * 1.4 + aPhase * 2.0) * 0.5 + 0.5);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `}
+        fragmentShader={/* glsl */ `
+          uniform vec3 uColor;
+          varying float vAlpha;
+
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float soft = smoothstep(0.5, 0.05, d);
+            gl_FragColor = vec4(uColor, soft * vAlpha);
+          }
+        `}
+      />
+    </points>
+  )
+}
+
+/**
+ * GodRaysShader — Berkas Cahaya Matahari Volumetrik Menembus Jendela Clerestory + Partikel Kilau & Patch Lantai
  */
 export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShaderProps) {
   const materialRef = useRef<THREE.ShaderMaterial>(null)
 
-  // Shader uniforms
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color('#fff0d0') },
+      uColor: { value: new THREE.Color('#ffefc8') },
       uIntensity: { value: intensity },
       uNoiseScale: { value: 0.12 },
     }),
@@ -38,20 +131,19 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
     }
   })
 
-  // Geometri berkas cahaya: 4 shaft trapezoid memanjang dari jendela atas (Y ~12.5) menuju lantai atrium (Y ~0)
+  // Selaras dengan 4 jendela clerestory sisi kanan (+X = 17.96, Y = 13.1, Z = -16, -8, 0, 8)
   const beamConfigs = useMemo(
     () => [
-      { startPos: [13.8, 12.2, -10.0] as [number, number, number], rotY: 0.1, length: 18.0, widthTop: 2.2, widthBottom: 4.8 },
-      { startPos: [13.8, 12.2, -4.0] as [number, number, number], rotY: 0.05, length: 18.5, widthTop: 2.4, widthBottom: 5.2 },
-      { startPos: [13.8, 12.2, 2.5] as [number, number, number], rotY: -0.05, length: 18.0, widthTop: 2.2, widthBottom: 4.8 },
-      { startPos: [13.8, 12.2, 8.5] as [number, number, number], rotY: -0.1, length: 17.5, widthTop: 2.0, widthBottom: 4.5 },
+      { startPos: [17.2, 13.0, -16.0] as [number, number, number], rotY: 0.04, length: 19.5, widthTop: 1.9, widthBottom: 4.8 },
+      { startPos: [17.2, 13.0, -8.0] as [number, number, number], rotY: 0.02, length: 19.5, widthTop: 2.1, widthBottom: 5.2 },
+      { startPos: [17.2, 13.0, 0.0] as [number, number, number], rotY: -0.02, length: 19.5, widthTop: 2.1, widthBottom: 5.2 },
+      { startPos: [17.2, 13.0, 8.0] as [number, number, number], rotY: -0.04, length: 19.5, widthTop: 1.9, widthBottom: 4.8 },
     ],
     [],
   )
 
   const beamGeometries = useMemo(() => {
     return beamConfigs.map((cfg) => {
-      // Buat silinder atau plane trapezoid 3D
       const geom = new THREE.CylinderGeometry(
         cfg.widthTop * 0.5,
         cfg.widthBottom * 0.5,
@@ -60,7 +152,6 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         1,
         true,
       )
-      // Geser pivot ke puncak sumber cahaya jendela
       geom.translate(0, -cfg.length / 2, 0)
       return geom
     })
@@ -96,28 +187,18 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         varying vec3 vViewDir;
 
         void main() {
-          // 1. Vertical Gradient: Terang di puncak (jendela), memudar lembut ke arah lantai
-          float vGrad = pow(1.0 - vUv.y, 1.4);
-
-          // 2. Lateral Soft Falloff (Silinder/Cone rim soften)
-          // Menggunakan sudut pandang normal terhadap pandangan mata (fresnel lembut)
+          float vGrad = pow(max(0.0001, 1.0 - vUv.y), 1.45);
           float rim = abs(dot(vViewDir, vNormal));
-          float beamRim = smoothstep(0.0, 0.45, rim);
+          float beamRim = smoothstep(0.0, 0.48, rim);
 
-          // 3. Dual-layer Animated Atmospheric Turbulence
           float noise1 = sin(vWorldPos.y * 0.7 - uTime * 0.8 + vWorldPos.z * 0.5) * 0.5 + 0.5;
           float noise2 = cos(vWorldPos.y * 1.3 + uTime * 0.6 + vWorldPos.x * 0.6) * 0.5 + 0.5;
-          float turbulence = mix(0.78, 1.22, (noise1 + noise2) * 0.5);
+          float turbulence = mix(0.8, 1.22, (noise1 + noise2) * 0.5);
 
-          // 4. Perhitungan Alpha akhir
-          float alpha = vGrad * beamRim * turbulence * uIntensity * 0.38;
+          float alpha = vGrad * beamRim * turbulence * uIntensity * 0.11;
+          if (alpha < 0.004) discard;
 
-          // Lembutkan agar tidak ada artefak clipping
-          if (alpha < 0.005) discard;
-
-          // Warna cahaya matahari hangat keemasan
-          vec3 finalColor = uColor * (1.0 + vGrad * 0.4);
-
+          vec3 finalColor = uColor * (0.95 + vGrad * 0.2);
           gl_FragColor = vec4(finalColor, alpha);
         }
       `,
@@ -128,18 +209,31 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
     })
   }, [uniforms])
 
+  const floorPatchTex = useMemo(() => createFloorSunPatchTexture(), [])
+
   return (
     <group name="museum-god-rays-group">
       {beamConfigs.map((cfg, idx) => (
-        <mesh
-          key={`godray-beam-${idx}`}
-          position={cfg.startPos}
-          // Kemiringan sinar matahari diagonal ~52 derajat dari dinding kanan atas ke lantai kiri tengah
-          rotation={[0.15, cfg.rotY, 0.86]}
-          geometry={beamGeometries[idx]}
-          material={customShaderMaterial}
-        />
+        <group key={`godray-beam-${idx}`}>
+          <mesh
+            position={cfg.startPos}
+            rotation={[0.08, cfg.rotY, 0.78]}
+            geometry={beamGeometries[idx]}
+            material={customShaderMaterial}
+          />
+          <mesh position={[3.6, 0.022, cfg.startPos[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[7.2, 4.4]} />
+            <meshBasicMaterial
+              map={floorPatchTex}
+              transparent
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
       ))}
+
+      {!isMobile && <SunDustMotes zPositions={[-16, -8, 0, 8]} />}
     </group>
   )
 }

@@ -33,7 +33,7 @@
     { "id": "ph-09", "title": "Rombongan Mahasiswa Riset Oseanografi Pertama", "year": "1968", "width": 2.4, "height": 1.7, "source": "FPIK Undip" },
     { "id": "ph-10", "title": "Sidang Terbuka Senat Pengukuhan Guru Besar I", "year": "1962", "width": 2.5, "height": 1.8, "source": "Dewan Guru Besar Undip" },
     { "id": "ph-11", "title": "Gedung Rektorat Pleburan Masa Awal", "year": "1959", "width": 1.9, "height": 1.4, "source": "Koleksi Sejarah Semarang" },
-    { "id": "ph-12", "title": "Mr. Imam Bardjo Memberikan Sambutan Rektor", "year": "1957", "width": 2.2, "height": 1.6, "source": "Arsip Pengadilan Tinggi Jateng" },
+    { "id": "ph-12", "title": "Mr. Imam Bardjo Memberikan Sambutan Presiden Universitas", "year": "1957", "width": 2.2, "height": 1.6, "source": "Arsip Pengadilan Tinggi Jateng" },
     { "id": "ph-13", "title": "Mr. Soedarto Bersama Para Mahasiswa Hukum", "year": "1964", "width": 2.0, "height": 1.5, "source": "Fakultas Hukum Undip" },
     { "id": "ph-14", "title": "Pawai Dies Natalis Mahasiswa di Simpang Lima", "year": "1965", "width": 2.8, "height": 2.0, "source": "Dokumentasi BEM Undip" },
     { "id": "ph-15", "title": "Diskusi Akademik Mazhab Hukum Progresif", "year": "1973", "width": 2.2, "height": 1.6, "source": "Pusat Kajian Hukum Progresif" },
@@ -80,7 +80,7 @@
       "id": "tokoh-bardjo",
       "name": "Mr. Imam Bardjo",
       "period": "1902–1959",
-      "role": "Presiden (Rektor) Pertama Universitas Semarang",
+      "role": "Presiden Pertama Universitas Semarang",
       "contribution": "Ketua Pengadilan Tinggi Jawa Tengah yang memimpin perkuliahan perdana tahun 1957.",
       "quote": "Bermula dari cita-cita luhur di Kota Semarang untuk mencerdaskan rakyat merdeka.",
       "linkedTo": ["tokoh-soedarto", "tokoh-sulaiman"],
@@ -150,7 +150,7 @@
   "documents": [
     { "id": "doc-01", "title": "Akta Notaris Lie Kie Kiat No. 59 (Pendirian Yayasan)", "year": "4 Desember 1956", "type": "Plinth Miring Kaca", "description": "Dokumen hukum fundamental pendirian badan hukum Universitas Semarang.", "source": "Arsip Statis Rektorat Undip" },
     { "id": "doc-02", "title": "Peraturan Pemerintah No. 7 Tahun 1961 (Penegerian Undip)", "year": "15 Oktober 1960/1961", "type": "Plinth Miring Kaca", "description": "Keputusan resmi penegerian Undip dan penetapan Dies Natalis resmi 15 Oktober 1957.", "source": "Lembaran Negara Republik Indonesia" },
-    { "id": "doc-03", "title": "Surat Keputusan Menteri PP dan K No. 101247/UU", "year": "9 Desember 1960", "type": "Plinth Miring Kaca", "description": "Pengesahan status universitas negeri di bawah naungan kementerian pendidikan nasional.", "source": "Kementerian Pendidikan dan Kebudayaan" },
+    { "id": "doc-03", "title": "Surat Keputusan Menteri Pendidikan, Pengajaran, dan Kebudayaan No. 101247/UU", "year": "3 Desember 1960", "type": "Plinth Miring Kaca", "description": "Pengesahan status universitas negeri di bawah naungan Kementerian Pendidikan, Pengajaran, dan Kebudayaan yang diresmikan oleh Jenderal Supardo.", "source": "Kementerian Pendidikan, Pengajaran, dan Kebudayaan" },
     { "id": "doc-04", "title": "Piagam Penganugerahan Nama dari Presiden Soekarno", "year": "9 Januari 1960", "type": "Plinth Miring Kaca", "description": "Amanat tertulis penganugerahan nama Diponegoro saat Dies Natalis III.", "source": "Pusat Arsip Kepresidenan" },
     { "id": "doc-05", "title": "Lembar Masterplan Awal Kawasan Kampus Pleburan", "year": "1958", "type": "Floating Page 2x2.8m", "description": "Denah arsitektur kolonial tropis komplek ruang kuliah dan perpustakaan Pleburan.", "source": "Dinas Tata Kota Semarang" },
     { "id": "doc-06", "title": "Naskah Orasi Ilmiah Dies Natalis I Mr. Imam Bardjo", "year": "1958", "type": "Floating Page 2x2.8m", "description": "Manuskrip pidato ilmiah perdana tentang kedaulatan pendidikan tinggi daerah.", "source": "Arsip Senat Undip" },
@@ -182,7 +182,7 @@
     ],
     "listeningStations": [
       { "id": "listen-1", "title": "Gramofon Suara: Pidato Pembukaan 9 Januari 1957", "type": "Pita Suara Piringan Hitam" },
-      { "id": "listen-2", "title": "Radio Antik: Wawancara Rektor Mr. Imam Bardjo", "type": "Siaran RRI Semarang 1958" },
+      { "id": "listen-2", "title": "Radio Antik: Wawancara Presiden Mr. Imam Bardjo", "type": "Siaran RRI Semarang 1958" },
       { "id": "listen-3", "title": "Kaset Audio: Mars & Himne Universitas Diponegoro Perdana", "type": "Paduan Suara Mahasiswa 1963" }
     ]
   }

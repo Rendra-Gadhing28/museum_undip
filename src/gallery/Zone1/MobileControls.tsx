@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MobileControlsProps } from './types'
 
 const JOYSTICK_RADIUS = 48
@@ -18,6 +18,58 @@ export function MobileControls({
   const padRef = useRef<HTMLDivElement>(null)
   const activeRef = useRef(false)
   const [knob, setKnob] = useState({ x: 0, y: 0 })
+  const [isSprinting, setIsSprinting] = useState(false)
+
+  useEffect(() => {
+    if (!visible) {
+      activeRef.current = false
+      if (moveInputRef.current) {
+        moveInputRef.current.forward = 0
+        moveInputRef.current.strafe = 0
+      }
+      setKnob({ x: 0, y: 0 })
+    }
+  }, [visible, moveInputRef])
+
+  const toggleSprint = () => {
+    setIsSprinting((prev) => {
+      const next = !prev
+      if (moveInputRef.current) {
+        moveInputRef.current.sprint = next
+      }
+      return next
+    })
+  }
+
+  const triggerJump = () => {
+    if (moveInputRef.current) {
+      moveInputRef.current.jump = true
+    }
+  }
+
+  const triggerInteract = () => {
+    const canvas = document.querySelector('canvas')
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    const opts: PointerEventInit = {
+      bubbles: true,
+      cancelable: true,
+      clientX: cx,
+      clientY: cy,
+      pointerId: 1,
+      pointerType: 'touch',
+    }
+    canvas.dispatchEvent(new PointerEvent('pointerdown', opts))
+    canvas.dispatchEvent(new PointerEvent('pointerup', opts))
+    canvas.dispatchEvent(new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      clientX: cx,
+      clientY: cy,
+    }))
+  }
 
   const update = (clientX: number, clientY: number) => {
     const pad = padRef.current
@@ -99,6 +151,40 @@ export function MobileControls({
           }}
         />
         <span className="gr-joy-label">Gerak</span>
+      </div>
+
+      {/* Touch Action Buttons: Lari, Interaksi, Lompat */}
+      <div className={`gr-mobile-actions${visible ? '' : ' gr-hidden'}`}>
+        <button
+          type="button"
+          className={`gr-mobile-action-btn${isSprinting ? ' is-active' : ''}`}
+          aria-pressed={isSprinting}
+          aria-label="Tombol Lari"
+          onClick={toggleSprint}
+        >
+          <span className="gr-action-label">Lari</span>
+        </button>
+        <button
+          type="button"
+          className="gr-mobile-action-btn gr-mobile-interact-btn"
+          aria-label="Tombol Interaksi"
+          onClick={triggerInteract}
+        >
+          <span className="gr-action-icon" aria-hidden="true">👆</span>
+          <span className="gr-action-label">Interaksi</span>
+        </button>
+        <button
+          type="button"
+          className="gr-mobile-action-btn gr-mobile-jump-btn"
+          aria-label="Tombol Lompat"
+          onPointerDown={(e) => {
+            e.preventDefault()
+            triggerJump()
+          }}
+        >
+          <span className="gr-action-icon" aria-hidden="true">⬆</span>
+          <span className="gr-action-label">Lompat</span>
+        </button>
       </div>
 
       <p className="gr-mobile-hint">Geser layar untuk melihat · Ketuk objek untuk info</p>

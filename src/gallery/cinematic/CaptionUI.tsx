@@ -73,26 +73,16 @@ export function CaptionUI({
     }
   }, [phase, exitingPhase])
 
-  // Auto-baca narasi saat intro sinematik berjalan jika mode TTS disabilitas aktif
+  // Hentikan pembacaan TTS saat sinematik selesai (tidak ada auto-play)
   useEffect(() => {
-    if (phase === 'statement') {
-      const slide = NARRATIVE_SLIDES[0]
-      if (slide) {
-        ttsEngine.speak(`${slide.heading}. ${slide.body}`, { audioId: 'intro-statement' })
-      }
-    } else if (phase === 'tour' && chapter?.title) {
-      ttsEngine.speak(`${chapter.title}. ${chapter.description}`, {
-        audioId: `chapter-${chapter.id}`,
-      })
-    } else if (phase === 'done') {
+    if (phase === 'done') {
       ttsEngine.stop()
     }
-  }, [phase, chapter?.id, chapter?.title, chapter?.description])
+  }, [phase])
 
   const triggerLineExitAdvance = () => {
     if (!isCanvasReady || isExitingLines || isFadingOut) return
     museumAudio.unlock()
-    museumAudio.startBgm()
     museumAudio.playUiClick()
     setExitingPhase(phase)
     if (exitTimerRef.current !== null) {
@@ -244,7 +234,7 @@ export function CaptionUI({
         <div className="cinematic-caption-meta">
           {chapter.chapterNumber !== null ? (
             <span className="cinematic-chapter-badge">
-              RUANG 0{chapter.chapterNumber} / 0{chapter.totalTechChapters}
+              GALERI 0{chapter.chapterNumber} / 0{chapter.totalTechChapters}
             </span>
           ) : (
             <span className="cinematic-chapter-badge">MUSEUM VIRTUAL UNDIP</span>

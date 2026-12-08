@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Founder } from './data/exhibits'
 import { assetCache } from './cache'
+import { GalleryPictureLamp } from './GalleryPictureLamp'
 import { getCleanOfficialUndipLogo } from './textures'
 
 interface TheFoundersPrasastiProps {
@@ -503,6 +504,22 @@ export function TheFoundersPrasasti({
             metalness={0.18}
           />
         </mesh>
+
+        {/* 2B. Tiga Lampu Sorot Kuningan ke Bawah di Atas Bingkai Prasasti */}
+        {[-2.8, 0, 2.8].map((lampX) => (
+          <group key={`prasasti-lamp-${lampX}`} position={[lampX, 0, 0]}>
+            <GalleryPictureLamp
+              frameWidth={2.2}
+              frameHeight={slabH}
+              yOffset={0.22}
+              zOffset={0.14}
+              isHighlighted={Boolean(
+                selectedFounderId || (hoveredId && founders.some((f) => f.id === hoveredId)),
+              )}
+              isMobile={isMobile}
+            />
+          </group>
+        ))}
 
         {/* 3. Logo UNDIP Bentuk Emas Timbul di Puncak Tengah */}
         <group position={[0, 2.16, 0.115]}>

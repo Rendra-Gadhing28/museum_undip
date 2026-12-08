@@ -1,141 +1,316 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
-import { createFloorTexture } from '../Zone1/textures'
-import { CeilingRoof } from '../Zone1/CeilingRoof'
-import { RedCarpet } from '../Zone1/RedCarpet'
 import { Bookshelf } from '../Zone1/MuseumFurniture'
+import { assetCache } from '../Zone1/cache'
 import {
+  ZONE2_DIRECTORY_POS,
   ZONE2_HALL,
   ZONE2_HALL_CENTER_Z,
   ZONE2_HALL_LENGTH,
+  ZONE2_ORIENTATION_DESK_POS,
+  ZONE2_PALETTE,
 } from './layout'
-import { createZone2MonumentTexture } from './textures'
-import { ZONE2_MONUMENT } from './data/zone2Exhibits'
+import { ZONE2_PORTAL_DOORS, type Zone2PortalDoor } from './subRooms'
+import { createJavaneseMedallionTexture } from './textures'
+import {
+  ACHIEVEMENT_EXHIBITS,
+  FACULTY_EXHIBITS,
+  RESEARCH_EXHIBITS,
+  TRANSFORMATION_EXHIBITS,
+  ZONE2_MONUMENT,
+} from './data/zone2Exhibits'
 import type { Zone2Exhibit } from './types'
-import { MaterialLibrary, QUALITY } from '../graphics'
+import { HistoricalWallBay, RecessedWallNiche } from './components/HistoricalWallSystem'
+import { HistoricalColumn } from './components/HistoricalColumns'
+import { HistoricalCofferedCeiling } from './components/HistoricalCofferedCeiling'
+import { HistoricalPortalDoor } from './components/HistoricalPortalDoor'
+import {
+  HistoricalOrientationDesk,
+  HistoricalWallSconce,
+  Zone2DirectoryStand,
+} from './components/HistoricalDecor'
 
 interface Zone2EnvironmentProps {
-  onSelectMonument?: (exhibit: Zone2Exhibit) => void
-  onHover?: (id: string | null) => void
+  hoveredId?: string | null
+  isNearDirectory?: boolean
   isMobile?: boolean
+  onSelectMonument?: (exhibit: Zone2Exhibit) => void
+  onSelectPortal?: (portal: Zone2PortalDoor) => void
+  onHover?: (id: string | null) => void
+}
+
+const ZONE2_INTRO_EXHIBIT: Zone2Exhibit = {
+  id: 'zone2-heritage-hall-intro',
+  title: 'Historical Knowledge & Research Heritage Hall',
+  category: 'monument',
+  period: 'Era Ekspansi & Inovasi',
+  shortLabel: 'Zona 2 • The Growth of Knowledge',
+  subtitle: 'Mekarnya Fakultas, Transformasi Kampus & Riset Kelautan Undip',
+  description:
+    'Aula utama Zona 2 memetakan perjalanan intelektual Universitas Diponegoro melalui lima ruang galeri: Fakultas Perintis, Ekspansi Keilmuan, Transformasi Kampus, Riset & Inovasi Kelautan, serta Pengabdian & Reputasi Dunia.',
+  fullContent:
+    'Zona 2 ("The Growth of Knowledge") menghadirkan kisah pertumbuhan Universitas Diponegoro dari empat fakultas perintis (FH, FEB, FT, FK) hingga menjadi universitas riset bereputasi global dengan 11 fakultas dan sekolah vokasi.\n\nDari pusat aula ini, pengunjung dapat mengamati Diorama Transformasi Kampus (Pleburan, Tembalang, dan Jepara) serta memasuki lima pintu galeri tematik di sekeliling ruangan.',
+  highlights: [
+    'Ruang 01 & 02: Sejarah 11 Fakultas Universitas Diponegoro',
+    'Ruang 03: Transformasi Kampus Pleburan, Tembalang & Jepara',
+    'Ruang 04 & 05: Riset PIP Bina Kelautan, Paten, KKN Tematik & Reputasi Global',
+  ],
+  badge: 'Orientasi Zona 2',
 }
 
 /**
- * Zone 2 Architectural Environment — The Growth of Knowledge
- * Retains the monumental architectural DNA of Zone 1:
- * - Italian Crema Marfil marble floor (cached)
- * - Deep navy wainscoting with gold trim
- * - Heavy partition walls framing Zone 2 (strict render boundary isolation)
- * - Back Wall: Grand "The Growth of Knowledge" Bronze-Gold Monument
- * - Coffered ceiling with warm cove illumination
+ * Zone 2 Base Zone — Historical Knowledge & Research Heritage Hall
+ *
+ * Architectural composition:
+ * - 24m × 20m × 7.8m symmetrical Grand Historical Hall
+ * - Aged limestone flooring with walnut perimeter border, brass inlay & Javanese geometric medallion
+ * - Three-layer historical walls (walnut wainscoting, aged ivory plaster + pilasters, layered cornice)
+ * - Selected recessed wall niches displaying verified UNDIP exhibits
+ * - Perimeter fluted limestone columns with Ionic-inspired capitals
+ * - Historic coffered ceiling with warm cove lighting & central chandelier
+ * - 5 consistent rounded-arch Historical Portal Doors (2 Left, 2 Right, 1 Rear)
  */
 export function Zone2Environment({
-  onSelectMonument,
-  onHover,
+  hoveredId = null,
+  isNearDirectory = false,
   isMobile = false,
+  onSelectMonument,
+  onSelectPortal,
+  onHover,
 }: Zone2EnvironmentProps) {
-  const floorTexture = useMemo(() => {
-    const tex = createFloorTexture()
-    tex.wrapS = THREE.RepeatWrapping
-    tex.wrapT = THREE.RepeatWrapping
-    tex.repeat.set(6, 16)
-    return tex
+  const medallionTexture = useMemo(() => createJavaneseMedallionTexture(), [])
+
+  const mats = useMemo(() => {
+    return {
+      limestoneFloor: assetCache.getPBRMaterial('z2-floor-tiles-v2', 'zona2-tiles', {
+        color: '#e5dac6', // Warm beige limestone tiles (Tiles142)
+        repeat: [10, 8],
+        roughness: 0.56,
+        metalness: 0.04,
+        normalScale: 0.25,
+      }),
+      walnutBorder: assetCache.getPBRMaterial('z2-floor-walnut-v2', 'zona2-wood', {
+        color: '#8c725e',
+        repeat: [10, 1],
+        roughness: 0.52,
+        metalness: 0.04,
+      }),
+      brassInlay: assetCache.getPBRMaterial('z2-antique-brass', 'metal-gold', {
+        color: ZONE2_PALETTE.antiqueBrass,
+        roughness: 0.34,
+        metalness: 0.84,
+      }),
+      deepNavy: assetCache.getMaterial('z2-monument-navy', () => new THREE.MeshStandardMaterial({
+        color: ZONE2_PALETTE.deepNavy,
+        roughness: 0.7,
+        metalness: 0.12,
+      })),
+    }
   }, [])
 
-  const monumentTexture = useMemo(() => createZone2MonumentTexture(), [])
-
   const halfW = ZONE2_HALL.halfWidth
+  const width = halfW * 2
   const height = ZONE2_HALL.height
   const length = ZONE2_HALL_LENGTH
   const centerZ = ZONE2_HALL_CENTER_Z
 
+  // Responsive header plate widths scaled to building width
+  const frontBannerW = Math.max(4.8, Math.min(width * 0.34, 9.6))
+  const rearBannerW = Math.max(4.4, Math.min(width * 0.3, 8.6))
+
+  // Perimeter column coordinates (clear of all 5 portals & central walkway)
+  const columnPositions: [number, number, number][] = [
+    [-(halfW - 1.15), 0, 8.2],
+    [-(halfW - 1.15), 0, 0.0],
+    [-(halfW - 1.15), 0, -8.2],
+    [halfW - 1.15, 0, 8.2],
+    [halfW - 1.15, 0, 0.0],
+    [halfW - 1.15, 0, -8.2],
+    [-3.1, 0, ZONE2_HALL.zBack + 1.05],
+    [3.1, 0, ZONE2_HALL.zBack + 1.05],
+  ]
+
   return (
     <group>
-      {/* 1. Master Marble Floor */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0, centerZ]}
-        receiveShadow
-      >
-        <planeGeometry args={[halfW * 2, length]} />
+      {/* ================================================================
+          1. HISTORICAL LIMESTONE FLOORING & JAVANESE GEOMETRIC MEDALLION
+         ================================================================ */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, centerZ]} receiveShadow>
+        <planeGeometry args={[width, length]} />
+        <primitive object={mats.limestoneFloor} attach="material" />
+      </mesh>
+
+      {/* Dark Walnut Perimeter Borders */}
+      <mesh position={[0, 0.008, ZONE2_HALL.zFront - 0.38]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[width, 0.76]} />
+        <primitive object={mats.walnutBorder} attach="material" />
+      </mesh>
+      <mesh position={[0, 0.008, ZONE2_HALL.zBack + 0.38]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[width, 0.76]} />
+        <primitive object={mats.walnutBorder} attach="material" />
+      </mesh>
+      <mesh position={[-(halfW - 0.38), 0.008, centerZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[0.76, length - 1.52]} />
+        <primitive object={mats.walnutBorder} attach="material" />
+      </mesh>
+      <mesh position={[halfW - 0.38, 0.008, centerZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[0.76, length - 1.52]} />
+        <primitive object={mats.walnutBorder} attach="material" />
+      </mesh>
+
+      {/* Restrained Antique Brass Floor Inlay Frame */}
+      <mesh position={[0, 0.011, ZONE2_HALL.zFront - 0.8]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width - 1.6, 0.07]} />
+        <primitive object={mats.brassInlay} attach="material" />
+      </mesh>
+      <mesh position={[0, 0.011, ZONE2_HALL.zBack + 0.8]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width - 1.6, 0.07]} />
+        <primitive object={mats.brassInlay} attach="material" />
+      </mesh>
+      <mesh position={[-(halfW - 0.8), 0.011, centerZ]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.07, length - 1.54]} />
+        <primitive object={mats.brassInlay} attach="material" />
+      </mesh>
+      <mesh position={[halfW - 0.8, 0.011, centerZ]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.07, length - 1.54]} />
+        <primitive object={mats.brassInlay} attach="material" />
+      </mesh>
+
+      {/* Central Indonesian-Inspired Geometric Floor Medallion */}
+      <mesh position={[0, 0.013, -0.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[8.4, 8.4]} />
         <meshStandardMaterial
-          map={floorTexture}
-          normalMap={QUALITY.current.physicalMaterials ? MaterialLibrary.cremaMarfilMarble().normalMap : null}
-          normalScale={new THREE.Vector2(0.22, 0.22)}
-          roughnessMap={QUALITY.current.physicalMaterials ? MaterialLibrary.cremaMarfilMarble().roughnessMap : null}
-          roughness={0.24}
+          map={medallionTexture}
+          roughness={0.54}
           metalness={0.08}
         />
       </mesh>
 
-      {/* 2. Left Wall (Faculty Wing Side) */}
-      <mesh
-        position={[-halfW, height / 2, centerZ]}
-        rotation={[0, Math.PI / 2, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[length, height]} />
-        <meshStandardMaterial color="#f7f4ec" roughness={0.92} />
-      </mesh>
+      {/* ================================================================
+          2. THREE-LAYER HISTORICAL WALLS (4 PERIMETER WALLS)
+         ================================================================ */}
+      {/* Left Wall */}
+      <HistoricalWallBay
+        width={length}
+        height={height}
+        position={[-halfW, 0, centerZ]}
+        rotationY={Math.PI / 2}
+        panelCount={6}
+      />
 
-      {/* 3. Right Wall (Research & Community Wing Side) */}
-      <mesh
-        position={[halfW, height / 2, centerZ]}
-        rotation={[0, -Math.PI / 2, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[length, height]} />
-        <meshStandardMaterial color="#f7f4ec" roughness={0.92} />
-      </mesh>
+      {/* Right Wall */}
+      <HistoricalWallBay
+        width={length}
+        height={height}
+        position={[halfW, 0, centerZ]}
+        rotationY={-Math.PI / 2}
+        panelCount={6}
+      />
 
-      {/* 4. Front Partition Wall (Dividing Zone 2 from Adjacent Zones) */}
-      <group position={[0, height / 2, ZONE2_HALL.zFront]}>
-        <mesh rotation={[0, Math.PI, 0]} receiveShadow>
-          <planeGeometry args={[halfW * 2, height]} />
-          <meshStandardMaterial color="#f7f4ec" roughness={0.92} />
+      {/* Front Entrance Wall */}
+      <HistoricalWallBay
+        width={width}
+        height={height}
+        position={[0, 0, ZONE2_HALL.zFront]}
+        rotationY={Math.PI}
+        panelCount={6}
+      />
+
+      {/* Rear Feature Wall */}
+      <HistoricalWallBay
+        width={width}
+        height={height}
+        position={[0, 0, ZONE2_HALL.zBack]}
+        rotationY={0}
+        panelCount={6}
+      />
+
+      {/* ================================================================
+          3. SELECTED RECESSED WALL NICHES (VERIFIED ARCHIVAL CONTENT)
+         ================================================================ */}
+      {/* Left Wall Center Niche (between Portal 01 & Portal 02) */}
+      <RecessedWallNiche
+        position={[-(halfW - 0.08), 3.35, 0]}
+        rotationY={Math.PI / 2}
+        exhibit={FACULTY_EXHIBITS[0]}
+        variant="navy"
+        isHovered={hoveredId === FACULTY_EXHIBITS[0].id}
+        onSelect={onSelectMonument}
+        onHover={onHover}
+      />
+
+      {/* Right Wall Center Niche (between Portal 03 & Portal 04) */}
+      <RecessedWallNiche
+        position={[halfW - 0.08, 3.35, 0]}
+        rotationY={-Math.PI / 2}
+        exhibit={RESEARCH_EXHIBITS[0]}
+        variant="burgundy"
+        isHovered={hoveredId === RESEARCH_EXHIBITS[0].id}
+        onSelect={onSelectMonument}
+        onHover={onHover}
+      />
+
+      {/* Rear Wall Flanking Niches */}
+      <RecessedWallNiche
+        position={[-5.9, 3.35, ZONE2_HALL.zBack + 0.08]}
+        rotationY={0}
+        exhibit={TRANSFORMATION_EXHIBITS[0]}
+        variant="navy"
+        isHovered={hoveredId === TRANSFORMATION_EXHIBITS[0].id}
+        onSelect={onSelectMonument}
+        onHover={onHover}
+      />
+      <RecessedWallNiche
+        position={[5.9, 3.35, ZONE2_HALL.zBack + 0.08]}
+        rotationY={0}
+        exhibit={ACHIEVEMENT_EXHIBITS[0]}
+        variant="burgundy"
+        isHovered={hoveredId === ACHIEVEMENT_EXHIBITS[0].id}
+        onSelect={onSelectMonument}
+        onHover={onHover}
+      />
+
+      {/* ================================================================
+          4. ENTRANCE & REAR FOCAL SIGNAGE
+         ================================================================ */}
+      {/* Front Entrance Wall Architrave Header (responsive to building width) */}
+      <group position={[0, 4.1, ZONE2_HALL.zFront - 0.14]} rotation={[0, Math.PI, 0]}>
+        <mesh>
+          <boxGeometry args={[frontBannerW, 1.5, 0.14]} />
+          <primitive object={mats.brassInlay} attach="material" />
         </mesh>
-
-        {/* Grand Partition Archway Frame */}
-        <group position={[0, -1.2, -0.05]} rotation={[0, Math.PI, 0]}>
-          <mesh>
-            <boxGeometry args={[4.4, 5.8, 0.16]} />
-            <meshStandardMaterial color="#0b1d3a" metalness={0.3} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0, 0.09]}>
-            <boxGeometry args={[4.2, 5.6, 0.02]} />
-            <meshStandardMaterial color="#142e56" />
-          </mesh>
-          <Text
-            position={[0, 2.4, 0.12]}
-            fontSize={0.24}
-            color="#ffd700"
-            anchorX="center"
-            anchorY="middle"
-          >
-            SELAMAT DATANG DI ZONA 2
-          </Text>
-          <Text
-            position={[0, 2.05, 0.12]}
-            fontSize={0.16}
-            color="#ffffff"
-            anchorX="center"
-            anchorY="middle"
-          >
-            THE GROWTH OF KNOWLEDGE
-          </Text>
-        </group>
+        <mesh position={[0, 0, 0.08]}>
+          <boxGeometry args={[frontBannerW - 0.2, 1.32, 0.02]} />
+          <primitive object={mats.deepNavy} attach="material" />
+        </mesh>
+        <Text
+          position={[0, 0.24, 0.1]}
+          fontSize={Math.min(0.22, frontBannerW * 0.028)}
+          color={ZONE2_PALETTE.antiqueBrassBright}
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={frontBannerW * 0.88}
+          textAlign="center"
+        >
+          ZONA 2 • HISTORICAL KNOWLEDGE & RESEARCH HERITAGE HALL
+        </Text>
+        <Text
+          position={[0, -0.18, 0.1]}
+          fontSize={Math.min(0.32, frontBannerW * 0.042)}
+          color="#F5EBDC"
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={frontBannerW * 0.88}
+          textAlign="center"
+        >
+          THE GROWTH OF KNOWLEDGE
+        </Text>
       </group>
 
-      {/* 5. Back Focal Wall — Royal Navy Blue with Monument */}
-      <mesh position={[0, height / 2, ZONE2_HALL.zBack]} receiveShadow>
-        <planeGeometry args={[halfW * 2, height]} />
-        <meshStandardMaterial color="#142e56" roughness={0.7} />
-      </mesh>
-
-      {/* 6. Back Wall: Grand "The Growth of Knowledge" Monument Plaque */}
+      {/* Rear Feature Wall Upper Monument Header (above Portal 05, responsive to building width) */}
       <group
-        position={[0, 4.2, ZONE2_HALL.zBack + 0.18]}
+        position={[0, 6.08, ZONE2_HALL.zBack + 0.16]}
         onClick={(e) => {
           e.stopPropagation()
           onSelectMonument?.(ZONE2_MONUMENT)
@@ -144,80 +319,105 @@ export function Zone2Environment({
           e.stopPropagation()
           onHover?.('zone2-monument')
         }}
-        onPointerOut={() => onHover?.(null)}
+        onPointerOut={(e) => {
+          e.stopPropagation()
+          onHover?.(null)
+        }}
       >
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[11.8, 5.8, 0.16]} />
-          <meshStandardMaterial color="#101a2b" metalness={0.6} roughness={0.3} />
+        <mesh castShadow>
+          <boxGeometry args={[rearBannerW, 1.02, 0.14]} />
+          <primitive object={mats.brassInlay} attach="material" />
         </mesh>
-        <mesh position={[0, 0, 0.09]}>
-          <boxGeometry args={[11.9, 5.9, 0.04]} />
-          <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.2} />
+        <mesh position={[0, 0, 0.08]}>
+          <boxGeometry args={[rearBannerW - 0.18, 0.86, 0.02]} />
+          <primitive object={mats.deepNavy} attach="material" />
         </mesh>
-        <mesh position={[0, 0, 0.12]}>
-          <planeGeometry args={[11.6, 5.6]} />
-          <meshStandardMaterial map={monumentTexture} roughness={0.3} metalness={0.2} />
-        </mesh>
+        <Text
+          position={[0, 0.14, 0.1]}
+          fontSize={Math.min(0.23, rearBannerW * 0.032)}
+          color={ZONE2_PALETTE.antiqueBrassBright}
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={rearBannerW * 0.88}
+          textAlign="center"
+        >
+          MONUMEN THE GROWTH OF KNOWLEDGE
+        </Text>
+        <Text
+          position={[0, -0.18, 0.1]}
+          fontSize={Math.min(0.14, rearBannerW * 0.02)}
+          color={ZONE2_PALETTE.agedIvory}
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={rearBannerW * 0.88}
+          textAlign="center"
+        >
+          Pena Emas & Kitab Pengetahuan Berkelanjutan UNDIP • Klik untuk Detail
+        </Text>
       </group>
 
-      {/* 7. Wainscoting along Left & Right Walls */}
-      <mesh
-        position={[-halfW + 0.08, 0.65, centerZ]}
-        rotation={[0, Math.PI / 2, 0]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[length, 1.3, 0.15]} />
-        <meshStandardMaterial color="#0b1d3a" roughness={0.3} metalness={0.2} />
-      </mesh>
-      <mesh
-        position={[halfW - 0.08, 0.65, centerZ]}
-        rotation={[0, -Math.PI / 2, 0]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[length, 1.3, 0.15]} />
-        <meshStandardMaterial color="#0b1d3a" roughness={0.3} metalness={0.2} />
-      </mesh>
+      {/* ================================================================
+          5. PERIMETER FLUTED LIMESTONE COLUMNS & WALL SCONCES
+         ================================================================ */}
+      {columnPositions.map((pos, idx) => (
+        <HistoricalColumn key={`col-${idx}`} position={pos} height={height} />
+      ))}
 
-      {/* 8. Gold Crown Molding along the Walls */}
-      <mesh
-        position={[-halfW + 0.08, 1.32, centerZ]}
-        rotation={[0, Math.PI / 2, 0]}
-      >
-        <boxGeometry args={[length, 0.05, 0.18]} />
-        <meshStandardMaterial color="#d4af37" metalness={0.8} roughness={0.2} />
-      </mesh>
-      <mesh
-        position={[halfW - 0.08, 1.32, centerZ]}
-        rotation={[0, -Math.PI / 2, 0]}
-      >
-        <boxGeometry args={[length, 0.05, 0.18]} />
-        <meshStandardMaterial color="#d4af37" metalness={0.8} roughness={0.2} />
-      </mesh>
+      {/* Wall Sconces flanking portals & niches */}
+      <HistoricalWallSconce position={[-(halfW - 0.12), 3.4, 6.8]} rotationY={Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[-(halfW - 0.12), 3.4, 1.8]} rotationY={Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[-(halfW - 0.12), 3.4, -1.8]} rotationY={Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[-(halfW - 0.12), 3.4, -6.8]} rotationY={Math.PI / 2} isMobile={isMobile} />
 
-      {/* 9. Master Central Red Carpet Runner */}
-      <RedCarpet />
+      <HistoricalWallSconce position={[halfW - 0.12, 3.4, 6.8]} rotationY={-Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[halfW - 0.12, 3.4, 1.8]} rotationY={-Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[halfW - 0.12, 3.4, -1.8]} rotationY={-Math.PI / 2} isMobile={isMobile} />
+      <HistoricalWallSconce position={[halfW - 0.12, 3.4, -6.8]} rotationY={-Math.PI / 2} isMobile={isMobile} />
 
-      {/* 10. Monumental Coffered Ceiling Roof with Alternating Rectangular Gaps */}
-      <CeilingRoof
-        halfWidth={halfW}
-        height={height}
-        length={length}
-        centerZ={centerZ}
-        zFront={ZONE2_HALL.zFront}
-        zBack={ZONE2_HALL.zBack}
-        isMobile={isMobile}
+      {/* ================================================================
+          6. FIVE HISTORICAL GALLERY PORTALS (2 LEFT, 2 RIGHT, 1 REAR)
+         ================================================================ */}
+      {ZONE2_PORTAL_DOORS.map((portal) => (
+        <HistoricalPortalDoor
+          key={portal.id}
+          id={portal.id}
+          doorNumber={portal.doorNumber}
+          title={portal.title}
+          subtitle={portal.subtitle}
+          position={portal.position}
+          rotationY={portal.rotationY}
+          isHovered={hoveredId === portal.id}
+          onSelect={() => onSelectPortal?.(portal)}
+          onHover={onHover ?? (() => {})}
+        />
+      ))}
+
+      {/* ================================================================
+          7. CENTRAL ORIENTATION AREA & UNIVERSITY LIBRARY FURNITURE
+         ================================================================ */}
+      <Zone2DirectoryStand
+        position={ZONE2_DIRECTORY_POS}
+        rotationY={-0.38}
+        isNear={isNearDirectory}
       />
 
-      {/* 11. Museum Furniture: Archival Bookshelves */}
+      <HistoricalOrientationDesk
+        position={ZONE2_ORIENTATION_DESK_POS}
+        rotationY={0.38}
+        introExhibit={ZONE2_INTRO_EXHIBIT}
+        isHovered={hoveredId === 'zone2-orientation-desk'}
+        onSelectIntro={onSelectMonument}
+        onHover={onHover}
+      />
 
-      {/* Left-wall bookshelves moved to the front/back corners so the
-          11 faculty panels can span the full left wall of Zone 2 */}
-      <Bookshelf position={[-6.4, 0, 11.4]} rotationY={Math.PI} />
-      <Bookshelf position={[halfW - 0.5, 0, 9.8]} rotationY={-Math.PI / 2} />
-      <Bookshelf position={[-6.4, 0, -25.3]} rotationY={0} />
-      <Bookshelf position={[halfW - 0.5, 0, -19.5]} rotationY={-Math.PI / 2} />
+      {/* Reused Historic Library Bookshelves in rear corners */}
+      <Bookshelf position={[-9.2, 0, ZONE2_HALL.zBack + 0.72]} rotationY={0} />
+      <Bookshelf position={[9.2, 0, ZONE2_HALL.zBack + 0.72]} rotationY={0} />
+
+      {/* ================================================================
+          8. HISTORIC COFFERED CEILING & CHANDELIER
+         ================================================================ */}
+      <HistoricalCofferedCeiling isMobile={isMobile} />
     </group>
   )
 }

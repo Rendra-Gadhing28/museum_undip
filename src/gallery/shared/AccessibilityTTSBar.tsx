@@ -98,16 +98,23 @@ export function AccessibilityTTSBar() {
 
       <button
         type="button"
-        className={`undip-tts-fab ${isEnabled ? 'is-active' : ''}`}
+        className={`undip-tts-fab ${isEnabled ? 'is-active' : ''} ${isSpeaking ? 'is-speaking' : ''}`}
         aria-expanded={isOpen}
         aria-label="Buka pengaturan aksesibilitas Text-to-Speech"
+        title={isSpeaking ? 'Sedang Membaca (Aksesibilitas TTS)' : 'Aksesibilitas Suara (TTS)'}
         onClick={() => setIsOpen((prev) => !prev)}
       >
-        <span
-          className={`undip-tts-dot ${isSpeaking ? 'is-speaking' : isEnabled ? 'is-on' : ''}`}
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="currentColor"
           aria-hidden="true"
-        />
-        <span>{isSpeaking ? 'Sedang Membaca...' : 'Aksesibilitas TTS'}</span>
+        >
+          <circle cx="5" cy="12" r="2.2" />
+          <circle cx="12" cy="12" r="2.2" />
+          <circle cx="19" cy="12" r="2.2" />
+        </svg>
       </button>
     </div>
   )

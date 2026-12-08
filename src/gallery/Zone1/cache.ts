@@ -1,4 +1,23 @@
 import * as THREE from 'three'
+import { QUALITY } from '../graphics/MaterialLibrary'
+
+const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
+  'marble-light': '#efe8dc',
+  'marble-accent': '#d8cdbb',
+  'marble-undip': '#d8cdbb',
+  'wood-dark': '#4a382b',
+  'wood-light': '#6b4f35',
+  'metal-gold': '#b89438',
+  'coffee-table': '#5a4231',
+  'plaster-white': '#e9e1d3',
+  'granite-dark': '#444444',
+  'fabric-velvet': '#2e568d',
+  'zona2-tiles': '#D9CBB5',
+  'zona2-wood': '#49372C',
+  'zona2-fabric': '#673C38',
+  'zona2-wicker': '#8B765D',
+  'zona3-fabric-dark': '#2b2e36',
+}
 
 /**
  * Museum Virtual Undip - Master Memory Cache
@@ -17,6 +36,11 @@ export type PBRTextureType =
   | 'plaster-white'
   | 'granite-dark'
   | 'fabric-velvet'
+  | 'zona2-tiles'
+  | 'zona2-wood'
+  | 'zona2-fabric'
+  | 'zona2-wicker'
+  | 'zona3-fabric-dark'
 
 export interface PBRMaterialOptions {
   color?: string | number
@@ -24,6 +48,7 @@ export interface PBRMaterialOptions {
   roughness?: number
   metalness?: number
   normalScale?: number
+  envMapIntensity?: number
 }
 
 class AssetCache {
@@ -127,11 +152,34 @@ class AssetCache {
     pbrType: PBRTextureType,
     options: PBRMaterialOptions = {},
   ): THREE.MeshStandardMaterial {
+    if (!QUALITY.current.physicalMaterials) {
+      return this.getMaterial(`${key}-low`, () => {
+        const rawColor = options.color
+        let resolvedColor: THREE.ColorRepresentation =
+          !rawColor || rawColor === '#ffffff' || rawColor === 0xffffff
+            ? LOW_PBR_FALLBACK_COLORS[pbrType]
+            : rawColor
+        if (pbrType === 'fabric-velvet') {
+          resolvedColor = new THREE.Color(resolvedColor).lerp(new THREE.Color('#4d7cc2'), 0.35)
+        }
+        return new THREE.MeshStandardMaterial({
+          color: resolvedColor,
+          roughness: Math.max(options.roughness ?? 0.65, 0.55),
+          metalness: Math.min(options.metalness ?? 0.05, 0.25),
+        })
+      })
+    }
+
     return this.getMaterial(key, () => {
+      const matColor =
+        pbrType === 'fabric-velvet'
+          ? new THREE.Color(options.color ?? '#ffffff').lerp(new THREE.Color('#ffffff'), 0.68)
+          : (options.color ?? '#ffffff')
       const mat = new THREE.MeshStandardMaterial({
-        color: options.color ?? '#ffffff',
+        color: matColor,
         roughness: options.roughness ?? 0.5,
         metalness: options.metalness ?? 0.05,
+        envMapIntensity: options.envMapIntensity ?? 1.0,
       })
 
       const basePath = `/textures/pbr/${pbrType}`

@@ -27,63 +27,9 @@ interface Zone1SubRoomProps {
   hoveredId: string | null
   isMobile?: boolean
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
-  onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
+  onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => void
   onHover: (id: string | null) => void
   onExitRoom: () => void
-}
-
-/**
- * Lampu Hias Dinding (Picture Accent Lamp) di atas setiap bingkai pameran
- * Memberikan pendar cahaya hangat lembut (low-light soft warm ambient).
- */
-function PictureAccentLamp({
-  position,
-  rotationY,
-  isMobile = false,
-}: {
-  position: [number, number, number]
-  rotationY: number
-  isMobile?: boolean
-}) {
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Dudukan Dinding Emas */}
-      <mesh position={[0, 0, 0.02]}>
-        <boxGeometry args={[0.16, 0.07, 0.04]} />
-        <meshStandardMaterial color="#b89438" roughness={0.35} metalness={0.82} />
-      </mesh>
-      {/* Tangkai Lengan Lampu */}
-      <mesh position={[0, 0.02, 0.14]}>
-        <boxGeometry args={[0.035, 0.03, 0.24]} />
-        <meshStandardMaterial color="#c8a248" roughness={0.32} metalness={0.85} />
-      </mesh>
-      {/* Kap Lampu Hias Memanjang */}
-      <mesh position={[0, 0.01, 0.27]}>
-        <boxGeometry args={[0.72, 0.055, 0.11]} />
-        <meshStandardMaterial color="#c8a248" roughness={0.3} metalness={0.86} />
-      </mesh>
-      {/* Strip Bohlam Hangat Menyala */}
-      <mesh position={[0, -0.02, 0.27]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.64, 0.07]} />
-        <meshStandardMaterial
-          color="#fff4d6"
-          emissive="#ffdc94"
-          emissiveIntensity={3.4}
-          roughness={0.2}
-        />
-      </mesh>
-      {/* Pendar Cahaya Hangat Lembut Menyinari Bingkai di Bawahnya */}
-      {!isMobile && (
-        <pointLight
-          position={[0, -0.18, 0.34]}
-          color="#ffdf9e"
-          intensity={2.4}
-          distance={4.2}
-          decay={1.8}
-        />
-      )}
-    </group>
-  )
 }
 
 /**
@@ -331,10 +277,12 @@ export function Zone1SubRoom({
     return (
       <GalleryRoom03
         founders={founders}
+        histories={histories}
         selectedFounderId={selectedFounderId}
         hoveredId={hoveredId}
         isMobile={isMobile}
         onSelectFounder={onSelectFounder}
+        onSelectHistory={onSelectHistory}
         onHover={onHover}
         onExitRoom={onExitRoom}
       />
@@ -424,10 +372,8 @@ export function Zone1SubRoom({
 
   return (
     <group>
-      {/* Pencahayaan 3000-3500K Warm White Netral */}
-      <ambientLight intensity={0.92} color="#fff8ee" />
-      <hemisphereLight args={['#fffaf2', '#CFC4B2', 0.6]} />
-      <directionalLight position={[4, dims.height + 2, 6]} intensity={0.48} color="#fff7ea" />
+      {/* Pencahayaan Ambient Ruangan Museum (terpisah dari lampu sorot bingkai) */}
+      <ambientLight intensity={2.85} color="#fff8ee" />
 
       {/* Panel Lampu Plafon LED Warm White */}
       {ceilingLightZs.map((lz, idx) => (
@@ -443,19 +389,10 @@ export function Zone1SubRoom({
             <meshStandardMaterial
               color="#fffaf2"
               emissive="#fff6e8"
-              emissiveIntensity={2.6}
+              emissiveIntensity={1.6}
               roughness={0.22}
             />
           </mesh>
-          {!isMobile && (
-            <pointLight
-              position={[0, -0.65, 0]}
-              color="#fff6e8"
-              intensity={6.0}
-              distance={20}
-              decay={1.6}
-            />
-          )}
         </group>
       ))}
 
@@ -542,21 +479,11 @@ export function Zone1SubRoom({
       </mesh>
       <mesh position={[0, 3.8, dims.zBack + 0.04]}>
         <boxGeometry args={[Math.min(dims.halfWidth * 1.55, 7.6) - 0.16, 2.14, 0.03]} />
-        <meshStandardMaterial color="#23364F" roughness={0.5} metalness={0.1} />
+        <meshStandardMaterial color="#33537d" roughness={0.5} metalness={0.1} />
       </mesh>
       <group position={[0, 3.8, dims.zBack + 0.08]}>
         <Text
-          position={[0, 0.55, 0]}
-          fontSize={0.22}
-          letterSpacing={0.15}
-          color="#B2935D"
-          anchorX="center"
-          anchorY="middle"
-        >
-          {portal.doorNumber}
-        </Text>
-        <Text
-          position={[0, 0.05, 0]}
+          position={[0, 0.3, 0]}
           fontSize={0.44}
           fontWeight={700}
           color="#E9E1D3"
@@ -568,7 +495,7 @@ export function Zone1SubRoom({
           {portal.title}
         </Text>
         <Text
-          position={[0, -0.48, 0]}
+          position={[0, -0.32, 0]}
           fontSize={0.2}
           color="#E9E1D3"
           anchorX="center"
@@ -594,7 +521,6 @@ export function Zone1SubRoom({
         id="exit-to-base-zone"
         doorNumber="KELUAR"
         title="Kembali ke Aula Utama"
-        subtitle="Base Zone 1"
         position={[0, 0, dims.zFront - 0.04]}
         rotationY={Math.PI}
         isHovered={hoveredId === 'exit-to-base-zone'}
@@ -603,22 +529,11 @@ export function Zone1SubRoom({
         variant="exit"
       />
 
-      {/* 7. Bingkai Koleksi & Arsip + Lampu Hias di Atasnya */}
+      {/* 7. Bingkai Koleksi & Arsip */}
       {placedItems.map((entry) => {
-        const lampPos: [number, number, number] = [
-          entry.position[0],
-          entry.position[1] + 0.92,
-          entry.position[2],
-        ]
-
         if (entry.kind === 'founder') {
           return (
             <group key={entry.item.id}>
-              <PictureAccentLamp
-                position={lampPos}
-                rotationY={entry.rotationY}
-                isMobile={isMobile}
-              />
               <FounderCard
                 founder={entry.item}
                 index={entry.index}
@@ -637,11 +552,6 @@ export function Zone1SubRoom({
 
         return (
           <group key={entry.item.id}>
-            <PictureAccentLamp
-              position={lampPos}
-              rotationY={entry.rotationY}
-              isMobile={isMobile}
-            />
             <SalonItem
               config={{
                 exhibitId: entry.item.id,

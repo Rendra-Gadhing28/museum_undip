@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ZoneGraphicsManager } from './ZoneGraphicsManager'
+import { useGraphicsQuality } from './GraphicsQualityContext'
 import type { ZoneId } from './zoneGfxConfig'
 
 interface ZoneGraphicsControllerProps {
@@ -14,20 +15,21 @@ interface ZoneGraphicsControllerProps {
  */
 export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
   const { gl, scene, camera } = useThree()
+  const { quality } = useGraphicsQuality()
   const frameCount = useRef(0)
 
   useEffect(() => {
-    // 1. Terapkan konfigurasi zona aktif
+    // 1. Terapkan konfigurasi zona aktif & mode kualitas grafis (high/low)
     ZoneGraphicsManager.applyZone(zone, gl, scene, camera)
 
-    // 2. Minta kalkulasi shadow map
+    // 2. Minta kalkulasi shadow map jika aktif
     ZoneGraphicsManager.requestShadowUpdate(gl)
 
     return () => {
       // Bersihkan zona saat unmount
       ZoneGraphicsManager.releaseZone(zone)
     }
-  }, [zone, gl, scene, camera])
+  }, [zone, quality, gl, scene, camera])
 
   // Sample performa dan update telemetry setiap 15 frame
   useFrame((_, delta) => {

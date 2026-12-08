@@ -120,6 +120,8 @@ export function ThirdPersonControls({
   isSubRoom = false,
   focusTarget = null,
   onFocusArrived,
+  onPositionChange,
+  externalPosRef,
   avatarId = 'male',
 }: ThirdPersonControlsProps) {
   const { camera, gl } = useThree()
@@ -144,12 +146,18 @@ export function ThirdPersonControls({
   const floorYRef = useRef(initialFloorY)
   const focusAnimatorRef = useRef(new FrameFocusAnimator())
   const onFocusArrivedRef = useRef(onFocusArrived)
+  const onPositionChangeRef = useRef(onPositionChange)
+  const lastSavedTimeRef = useRef(0)
   const restCamPosRef = useRef(new THREE.Vector3())
   const restLookAtRef = useRef(new THREE.Vector3())
 
   useEffect(() => {
     onFocusArrivedRef.current = onFocusArrived
   }, [onFocusArrived])
+
+  useEffect(() => {
+    onPositionChangeRef.current = onPositionChange
+  }, [onPositionChange])
 
   useEffect(() => {
     if (focusTarget) {
@@ -186,7 +194,12 @@ export function ThirdPersonControls({
     onStairsRef.current = false
     floorYRef.current = floorY
     focusAnimatorRef.current.reset()
-  }, [spawnPosition, spawnYaw, isSubRoom])
+    if (externalPosRef) {
+      externalPosRef.current[0] = pos.current[0]
+      externalPosRef.current[1] = pos.current[1]
+      externalPosRef.current[2] = pos.current[2]
+    }
+  }, [spawnPosition, spawnYaw, isSubRoom, externalPosRef])
 
   useEffect(() => {
     disabledRef.current = disabled
@@ -258,17 +271,27 @@ export function ThirdPersonControls({
 
     const onBlur = () => {
       keys.current.clear()
+      drag.current = null
+      draggedRef.current = false
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        onBlur()
+      }
     }
 
     window.addEventListener('keydown', onKeyDown, { passive: false })
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [gl, panelOpenRef])
+  }, [gl, panelOpenRef, draggedRef])
 
   // Pointer Orbit & Wheel Zoom (Left or Right drag on desktop, drag on touch)
   useEffect(() => {
@@ -427,7 +450,17 @@ export function ThirdPersonControls({
     const isSprinting =
       keys.current.has('ShiftLeft') ||
       keys.current.has('ShiftRight') ||
-      keys.current.has('Shift')
+      keys.current.has('Shift') ||
+      Boolean(moveInputRef.current?.sprint)
+
+    if (moveInputRef.current?.jump) {
+      moveInputRef.current.jump = false
+      if (!panelOpenRef.current && !isCameraFocusing && Math.abs(pos.current[1] - floorYRef.current) <= 0.15) {
+        vy.current = JUMP_VELOCITY
+        museumAudio.unlock()
+        museumAudio.playJump()
+      }
+    }
 
     const currentSpeed = isSprinting ? RUN_SPEED : WALK_SPEED
 
@@ -441,7 +474,7 @@ export function ThirdPersonControls({
       pos.current[0] = Math.max(bounds.minX, Math.min(bounds.maxX, pos.current[0] + moveX * currentSpeed * dt))
       pos.current[2] = Math.max(bounds.minZ, Math.min(bounds.maxZ, pos.current[2] + moveZ * currentSpeed * dt))
 
-      // Hindari menembus perabotan 3D & monumen (sliding collision response) hanya di Aula Utama Base Zone
+      // Hindari menembus perabotan 3D & monumen (sliding collision response) di Aula Utama Base Zone
       if (!isSubRoom) {
         const resolved = resolveObstacleCollisions(pos.current[0], pos.current[2], pos.current[1])
         pos.current[0] = resolved[0]
@@ -573,13 +606,29 @@ export function ThirdPersonControls({
       pos.current[1] = THREE.MathUtils.lerp(pos.current[1], targetFloorY, Math.min(1, dt * 20))
     }
 
-    // Sinkronkan SFX langkah kaki (berjalan / berlari) hanya saat menapak lantai/tangga
+    // Sinkronkan animasi Jump saat melompat & SFX langkah kaki hanya saat menapak lantai/tangga
+    const isAirborne =
+      !onStairsRef.current && (vy.current > 0.25 || pos.current[1] - targetFloorY > 0.22)
+    if (isAirborne) {
+      animState.current = 'jump'
+    }
+
     const isGrounded =
       (onStairsRef.current && vy.current <= 0.05) ||
       (Math.abs(pos.current[1] - targetFloorY) <= 0.14 && vy.current <= 0.05)
     museumAudio.setMovementSfx(
-      !panelOpenRef.current && !isCameraFocusing && isGrounded ? animState.current : 'idle',
+      !panelOpenRef.current && !isCameraFocusing && isGrounded
+        ? animState.current === 'jump'
+          ? 'idle'
+          : animState.current
+        : 'idle',
     )
+
+    if (externalPosRef) {
+      externalPosRef.current[0] = pos.current[0]
+      externalPosRef.current[1] = pos.current[1]
+      externalPosRef.current[2] = pos.current[2]
+    }
 
     // Compute default third-person orbit camera pose behind stationary or moving character
     const restPose = computeThirdPersonCameraPose(
@@ -607,6 +656,21 @@ export function ThirdPersonControls({
     if (isNear !== isNearDirectoryRef.current) {
       isNearDirectoryRef.current = isNear
       onProximityChange?.(isNear)
+    }
+
+    if (!disabledRef.current && onPositionChangeRef.current) {
+      const now = performance.now()
+      if (now - lastSavedTimeRef.current >= 450) {
+        lastSavedTimeRef.current = now
+        onPositionChangeRef.current(
+          [
+            Number(pos.current[0].toFixed(2)),
+            Number(pos.current[1].toFixed(2)),
+            Number(pos.current[2].toFixed(2)),
+          ],
+          Number(charYaw.current.toFixed(3)),
+        )
+      }
     }
   })
 
