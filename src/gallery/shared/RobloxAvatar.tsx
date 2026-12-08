@@ -132,7 +132,7 @@ export function RobloxAvatar({
   })
 
   return (
-    <group ref={groupRef} visible={visible}>
+    <group ref={groupRef} name="roblox-avatar" visible={visible}>
       <primitive object={clonedScene} />
       <Billboard position={[0, nameTagY, 0]}>
         <Text

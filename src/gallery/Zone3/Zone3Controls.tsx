@@ -14,6 +14,7 @@ import {
   type SeatSnapTarget,
 } from './layout'
 import { RobloxAvatar, type AvatarAnimState } from '../shared/RobloxAvatar'
+import { MobileCenterInteractScanner } from '../shared/MobileCenterInteractScanner'
 import {
   DEFAULT_CAM_DISTANCE,
   DEFAULT_CAM_PITCH,
@@ -414,12 +415,20 @@ export function Zone3Controls({
   })
 
   return (
-    <RobloxAvatar
-      positionRef={pos}
-      rotationYRef={charYaw}
-      animStateRef={animState}
-      avatarId={avatarId}
-      visible={true}
-    />
+    <>
+      <MobileCenterInteractScanner
+        playerPosRef={pos}
+        avatarYawRef={charYaw}
+        panelOpenRef={panelOpenRef}
+        draggedRef={draggedRef}
+      />
+      <RobloxAvatar
+        positionRef={pos}
+        rotationYRef={charYaw}
+        animStateRef={animState}
+        avatarId={avatarId}
+        visible={true}
+      />
+    </>
   )
 }

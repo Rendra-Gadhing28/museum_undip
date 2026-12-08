@@ -14,6 +14,7 @@ import {
   WALK_SPEED,
 } from './layout'
 import { RobloxAvatar, type AvatarAnimState } from '../shared/RobloxAvatar'
+import { MobileCenterInteractScanner } from '../shared/MobileCenterInteractScanner'
 import {
   DEFAULT_CAM_DISTANCE,
   DEFAULT_CAM_PITCH,
@@ -137,6 +138,7 @@ export function ThirdPersonControls({
   const pos = useRef<[number, number, number]>([spawnPosition[0], initialFloorY, spawnPosition[2]])
   const charYaw = useRef(Math.PI)
   const vy = useRef(0)
+  const smoothVel = useRef({ x: 0, z: 0 })
   const animState = useRef<AvatarAnimState>('idle')
 
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -463,6 +465,8 @@ export function ThirdPersonControls({
     }
 
     const currentSpeed = isSprinting ? RUN_SPEED : WALK_SPEED
+    let targetVelX = 0
+    let targetVelZ = 0
 
     if (inputLen > 0.01) {
       const cosY = Math.cos(camYaw.current)
@@ -471,8 +475,31 @@ export function ThirdPersonControls({
       const moveX = strafe * cosY - forward * sinY
       const moveZ = -forward * cosY - strafe * sinY
 
-      pos.current[0] = Math.max(bounds.minX, Math.min(bounds.maxX, pos.current[0] + moveX * currentSpeed * dt))
-      pos.current[2] = Math.max(bounds.minZ, Math.min(bounds.maxZ, pos.current[2] + moveZ * currentSpeed * dt))
+      targetVelX = moveX * currentSpeed
+      targetVelZ = moveZ * currentSpeed
+
+      // Smoothly rotate character to face movement direction (Roblox-style)
+      const targetYaw = Math.atan2(moveX, moveZ)
+      charYaw.current = lerpAngle(charYaw.current, targetYaw, 1 - Math.exp(-15 * dt))
+
+      animState.current = isSprinting ? 'run' : 'walk'
+    } else {
+      animState.current = 'idle'
+    }
+
+    const velSmooth = 1 - Math.exp(-(inputLen > 0.01 ? 16 : 14) * dt)
+    smoothVel.current.x += (targetVelX - smoothVel.current.x) * velSmooth
+    smoothVel.current.z += (targetVelZ - smoothVel.current.z) * velSmooth
+
+    if (Math.hypot(smoothVel.current.x, smoothVel.current.z) > 0.01) {
+      pos.current[0] = Math.max(
+        bounds.minX,
+        Math.min(bounds.maxX, pos.current[0] + smoothVel.current.x * dt),
+      )
+      pos.current[2] = Math.max(
+        bounds.minZ,
+        Math.min(bounds.maxZ, pos.current[2] + smoothVel.current.z * dt),
+      )
 
       // Hindari menembus perabotan 3D & monumen (sliding collision response) di Aula Utama Base Zone
       if (!isSubRoom) {
@@ -480,14 +507,9 @@ export function ThirdPersonControls({
         pos.current[0] = resolved[0]
         pos.current[2] = resolved[1]
       }
-
-      // Smoothly rotate character to face movement direction (Roblox-style)
-      const targetYaw = Math.atan2(moveX, moveZ)
-      charYaw.current = lerpAngle(charYaw.current, targetYaw, Math.min(1, dt * 14))
-
-      animState.current = isSprinting ? 'run' : 'walk'
     } else {
-      animState.current = 'idle'
+      smoothVel.current.x = 0
+      smoothVel.current.z = 0
     }
 
     let targetFloorY = 0
@@ -675,15 +697,24 @@ export function ThirdPersonControls({
   })
 
   return (
-    <Suspense fallback={null}>
-      <RobloxAvatar
-        positionRef={pos}
-        rotationYRef={charYaw}
-        animStateRef={animState}
-        avatarId={avatarId}
-        visible={!disabled}
+    <>
+      <MobileCenterInteractScanner
+        playerPosRef={pos}
+        avatarYawRef={charYaw}
+        panelOpenRef={panelOpenRef}
+        draggedRef={draggedRef}
+        disabled={disabled}
       />
-    </Suspense>
+      <Suspense fallback={null}>
+        <RobloxAvatar
+          positionRef={pos}
+          rotationYRef={charYaw}
+          animStateRef={animState}
+          avatarId={avatarId}
+          visible={!disabled}
+        />
+      </Suspense>
+    </>
   )
 }
 
