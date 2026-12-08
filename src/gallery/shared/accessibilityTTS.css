@@ -228,3 +228,15 @@
   background: rgba(239, 68, 68, 0.2);
   color: #fecaca;
 }
+
+@media (max-width: 820px) {
+  .undip-tts-wrapper {
+    right: max(clamp(16px, 5vw, 40px), env(safe-area-inset-right));
+    bottom: calc(clamp(14px, 2.4vh, 24px) + env(safe-area-inset-bottom));
+  }
+
+  .undip-tts-fab {
+    width: clamp(38px, 5.4vmax, 48px);
+    height: clamp(38px, 5.4vmax, 48px);
+  }
+}
