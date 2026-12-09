@@ -11,7 +11,7 @@ interface PortalDoorProps {
   isHovered: boolean
   onSelect: () => void
   onHover: (id: string | null) => void
-  variant?: 'portal' | 'exit'
+  variant?: 'portal' | 'exit' | 'atrium'
 }
 
 /**
@@ -30,8 +30,9 @@ export function PortalDoor({
   onHover,
   variant = 'portal',
 }: PortalDoorProps) {
-  const headerBg = variant === 'exit' ? '#4a3a2f' : '#315078'
-  const trimColor = isHovered ? '#C6A870' : '#B2935D'
+  const isAtrium = variant === 'atrium'
+  const headerBg = isAtrium ? '#3b342d' : variant === 'exit' ? '#4a3a2f' : '#315078'
+  const trimColor = isHovered ? '#C6A870' : isAtrium ? '#9e8455' : '#B2935D'
 
   const doorMats = useMemo(() => {
     return {
@@ -53,6 +54,22 @@ export function PortalDoor({
         color: '#3f76c7', // Biru kobalt velvet insert lebih cerah
         repeat: [1, 2],
         roughness: 0.85,
+      }),
+      atriumPlaqueBronze: assetCache.getPBRMaterial('portal-atrium-bronze', 'atrium-bronze-dark', {
+        color: '#4f463e',
+        repeat: [2, 1],
+        roughness: 0.44,
+        metalness: 0.86,
+        normalScale: 0.22,
+        metalnessMap: true,
+      }),
+      atriumPlaqueBrass: assetCache.getPBRMaterial('portal-atrium-brass', 'atrium-brass-aged', {
+        color: '#c9ae79',
+        repeat: [2, 1],
+        roughness: 0.34,
+        metalness: 0.92,
+        normalScale: 0.2,
+        metalnessMap: true,
       }),
     }
   }, [])
@@ -85,19 +102,27 @@ export function PortalDoor({
         {/* Bingkai Antique Gold (#B2935D) Papan Judul */}
         <mesh castShadow>
           <boxGeometry args={[3.7, 1.08, 0.12]} />
-          <meshStandardMaterial
-            color={trimColor}
-            roughness={0.36}
-            metalness={0.78}
-            emissive={isHovered ? '#B2935D' : '#000000'}
-            emissiveIntensity={isHovered ? 0.22 : 0}
-          />
+          {isAtrium && !isHovered ? (
+            <primitive object={doorMats.atriumPlaqueBrass} attach="material" />
+          ) : (
+            <meshStandardMaterial
+              color={trimColor}
+              roughness={0.36}
+              metalness={0.78}
+              emissive={isHovered ? '#B2935D' : '#000000'}
+              emissiveIntensity={isHovered ? 0.22 : 0}
+            />
+          )}
         </mesh>
 
-        {/* Bidang Latar Muted Navy (#23364F) Papan Judul */}
+        {/* Bidang Latar Muted Navy (#23364F) / Dark Bronze (Atrium) Papan Judul */}
         <mesh position={[0, 0, 0.045]}>
           <boxGeometry args={[3.52, 0.92, 0.05]} />
-          <meshStandardMaterial color={headerBg} roughness={0.44} metalness={0.16} />
+          {isAtrium ? (
+            <primitive object={doorMats.atriumPlaqueBronze} attach="material" />
+          ) : (
+            <meshStandardMaterial color={headerBg} roughness={0.44} metalness={0.16} />
+          )}
         </mesh>
 
         {/* Nomor / Label Ruang (hanya untuk pintu keluar; pintu ruang sudah diawali kata Ruang) */}

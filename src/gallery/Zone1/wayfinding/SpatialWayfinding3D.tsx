@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { Zone1PortalDoor } from '../subRooms'
+import { COLUMN_CIRCLE_OBSTACLES } from '../atrium/atriumLayout'
 import {
   getCurrentTargetRoomId,
   useWayfindingStore,
@@ -42,12 +43,7 @@ const FLOOR1_RECT_OBSTACLES: RectObstacle[] = [
   { minX: 2.4, maxX: 5.6, minZ: -10.8, maxZ: -8.8 },
 ]
 
-const FLOOR1_CIRCLE_OBSTACLES: CircleObstacle[] = [
-  { x: -12.2, z: 10.2, r: 1.15 },
-  { x: -12.2, z: -3.0, r: 1.15 },
-  { x: 12.2, z: 10.2, r: 1.15 },
-  { x: 12.2, z: -3.0, r: 1.15 },
-]
+const FLOOR1_CIRCLE_OBSTACLES: CircleObstacle[] = COLUMN_CIRCLE_OBSTACLES
 
 // Titik koridor aman di Lantai 1 untuk routing bebas tabrakan
 const FLOOR1_WAYGRAPH_NODES: [number, number][] = [

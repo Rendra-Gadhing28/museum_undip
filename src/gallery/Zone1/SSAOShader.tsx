@@ -22,17 +22,12 @@ interface SSAOShaderProps {
  * 2. Architectural Contact Occlusion Strips: Gradien oklusi fisik pada pertemuan lantai-dinding
  *    dan di bawah alas monumen/podium, menjamin sudut selalu grounded dan memiliki kedalaman kontras tinggi.
  */
-export function SSAOShader({ enableScreenSpace = true, isMobile = false }: SSAOShaderProps) {
+function SSAOComposer({ isMobile }: { isMobile: boolean }) {
   const { gl, scene, camera, size } = useThree()
   const composerRef = useRef<EffectComposer | null>(null)
 
-  // 1. Setup GTAO EffectComposer untuk desktop
   useEffect(() => {
-    if (isMobile || !enableScreenSpace) {
-      composerRef.current?.dispose()
-      composerRef.current = null
-      return
-    }
+    if (isMobile) return
 
     try {
       const composer = new EffectComposer(gl)
@@ -60,19 +55,20 @@ export function SSAOShader({ enableScreenSpace = true, isMobile = false }: SSAOS
       composerRef.current?.dispose()
       composerRef.current = null
     }
-  }, [enableScreenSpace, isMobile, gl, scene, camera, size])
+  }, [isMobile, gl, scene, camera, size])
 
-  // Update ukuran composer saat viewport browser berubah
   useEffect(() => {
     composerRef.current?.setSize(size.width, size.height)
   }, [size])
 
-  // Ambil alih render loop R3F jika composer aktif
   useFrame((_, delta) => {
-    if (composerRef.current) {
-      composerRef.current.render(delta)
-    }
+    composerRef.current?.render(delta)
   }, 1)
+
+  return null
+}
+
+export function SSAOShader({ enableScreenSpace = true, isMobile = false }: SSAOShaderProps) {
 
   // 2. Architectural Corner Contact Occlusion Shader Material
   const contactMaterial = useMemo(() => {
@@ -107,6 +103,7 @@ export function SSAOShader({ enableScreenSpace = true, isMobile = false }: SSAOS
 
   return (
     <group name="museum-ambient-contact-occlusion">
+      {enableScreenSpace && !isMobile && <SSAOComposer isMobile={isMobile} />}
       {/* Pertemuan Lantai & Dinding Samping Kiri */}
       <mesh
         position={[-halfW + 0.35, 0.005, (zFront + zBack) / 2]}

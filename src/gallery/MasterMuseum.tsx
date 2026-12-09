@@ -329,6 +329,18 @@ function MasterMuseumContent() {
                   </button>
                   <button
                     type="button"
+                    className={`gr-zone-gfx-btn ${quality === 'medium' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      museumAudio.unlock()
+                      museumAudio.playUiClick()
+                      setQuality('medium')
+                    }}
+                    aria-pressed={quality === 'medium'}
+                  >
+                    Sedang
+                  </button>
+                  <button
+                    type="button"
                     className={`gr-zone-gfx-btn ${quality === 'low' ? 'is-active' : ''}`}
                     onClick={() => {
                       museumAudio.unlock()

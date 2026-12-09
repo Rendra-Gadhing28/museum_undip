@@ -24,8 +24,8 @@ export function VolumetricFogShader({ density = 1.0, isMobile = false }: Volumet
     () => ({
       uTime: { value: 0 },
       uDensity: { value: density * 0.42 },
-      uColorShadow: { value: new THREE.Color('#0b1524') },
-      uColorScatter: { value: new THREE.Color('#e2cfab') },
+      uColorShadow: { value: new THREE.Color('#9d9589') },
+      uColorScatter: { value: new THREE.Color('#f2e5cf') },
       uSunDir: { value: new THREE.Vector3(0.58, 0.75, 0.3).normalize() },
       uHallBounds: { value: new THREE.Vector4(-HALL.halfWidth, HALL.halfWidth, HALL.zBack, HALL.zFront) },
     }),

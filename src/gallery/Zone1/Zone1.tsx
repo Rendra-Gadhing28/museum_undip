@@ -22,7 +22,8 @@ import {
   START_POSITION,
 } from './layout'
 import { GalleryEnvironment } from './GalleryEnvironment'
-import { GalleryLighting } from './GalleryLighting'
+import { AtriumLighting } from './atrium/AtriumLighting'
+import { AtriumSky } from './atrium/AtriumSky'
 import { MuseumHDRIEnvironment } from './MuseumHDRIEnvironment'
 import { GodRaysShader } from './GodRaysShader'
 import { VolumetricFogShader } from './VolumetricFogShader'
@@ -88,7 +89,7 @@ function Zone1ExposureSync({
 }) {
   const { gl } = useThree()
   useEffect(() => {
-    gl.toneMappingExposure = isInSubRoom ? 1.14 : isLowQuality ? 0.98 : 0.95
+    gl.toneMappingExposure = isInSubRoom ? 1.14 : isLowQuality ? 0.98 : 0.92
   }, [gl, isInSubRoom, isLowQuality])
   return null
 }
@@ -176,7 +177,7 @@ export function Zone1({
   onPreloaderComplete: _onPreloaderComplete,
 }: Zone1Props = {}) {
   const isMobile = useIsMobile()
-  const { isLowQuality } = useGraphicsQuality()
+  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const isLightMode = isMobile || isLowQuality
   const [selectedExhibit, setSelectedExhibit] = useState<SelectedExhibit | null>(null)
   const [focusTarget, setFocusTarget] = useState<FrameCameraFocusTarget | null>(null)
@@ -553,7 +554,7 @@ export function Zone1({
       <Canvas
         frameloop={!hasEnteredMuseum && isCanvasReady ? 'demand' : 'always'}
         shadows={!isLightMode}
-        dpr={isLowQuality ? [1, 1] : [1, isMobile ? 1.25 : 1.5]}
+        dpr={isLowQuality ? [1, 1] : isMobile || isMediumQuality ? [1, 1.25] : [1, 1.5]}
         gl={{
           antialias: !isMobile,
           powerPreference: isMobile ? 'default' : 'high-performance',
@@ -563,10 +564,14 @@ export function Zone1({
       >
         <ZoneGraphicsController zone="zone1" />
         <Zone1ExposureSync isInSubRoom={Boolean(activePortal)} isLowQuality={isLowQuality} />
-        <color attach="background" args={['#0e1724']} />
+        {activePortal && <color attach="background" args={['#0e1724']} />}
         <fog
           attach="fog"
-          args={['#0e1724', isExpandedSubRoom ? 45 : 15, isExpandedSubRoom ? 110 : 60]}
+          args={
+            activePortal
+              ? ['#0e1724', isExpandedSubRoom ? 45 : 15, isExpandedSubRoom ? 110 : 60]
+              : ['#dfd7ca', 45, 135]
+          }
         />
 
         <PerspectiveCamera
@@ -574,7 +579,7 @@ export function Zone1({
           position={START_POSITION}
           fov={isMobile ? 66 : 56}
           near={0.1}
-          far={isExpandedSubRoom ? 95 : 55}
+          far={activePortal ? (isExpandedSubRoom ? 95 : 55) : 105}
         />
 
         {activePortal ? (
@@ -596,23 +601,27 @@ export function Zone1({
           <Suspense fallback={null}>
             <group>
               {/* HDRI Lingkungan Nyata (32-bit EXR) khusus Aula Utama Base Zone — halus & seimbang */}
-              {!isLightMode && <MuseumHDRIEnvironment intensity={0.30} rotationY={-Math.PI / 3} />}
+              {!isLightMode && <MuseumHDRIEnvironment intensity={0.38} rotationY={-Math.PI / 3} />}
+
+              {/* Physical Sky Dome visible through the vaulted skylight & fanlight */}
+              <AtriumSky />
 
               {/* Pipeline Post-Processing HDR / Selective Bloom Halus (khusus Base Zone Desktop High) */}
-              {!isLowQuality && !isMobile && <Zone1PostProcessing />}
+              {!isLowQuality && !isMediumQuality && !isMobile && <Zone1PostProcessing />}
 
               {/* Berkas Cahaya Matahari Volumetrik & Kilau Debu Emas Halus */}
-              {!isLowQuality && <GodRaysShader intensity={0.42} isMobile={isMobile} />}
+              {!isLowQuality && <GodRaysShader intensity={isMediumQuality ? 0.16 : 0.22} isMobile={isMobile} />}
 
-              {/* Atmosfer & Kabut Volumetrik Galeri Museum (Dinonaktifkan pada mode Low) */}
-              {!isLowQuality && <VolumetricFogShader density={0.85} isMobile={isMobile} />}
+              {/* Atmosfer & Kabut Volumetrik Galeri Museum (Dinonaktifkan pada mode Low & Medium) */}
+              {!isLowQuality && !isMediumQuality && <VolumetricFogShader density={0.45} isMobile={isMobile} />}
 
               {/* Penguat Bayangan Sudut & Pertemuan Dinding-Lantai (Screen-space GTAO dinonaktifkan saat Zone1PostProcessing aktif agar tidak bentrok double EffectComposer) */}
               {!isLowQuality && <SSAOShader enableScreenSpace={false} isMobile={isMobile} />}
 
-              <GalleryLighting
+              <AtriumLighting
                 castShadows={!isLightMode}
                 isMobile={isMobile}
+                isMediumQuality={isMediumQuality}
                 isLowQuality={isLowQuality}
               />
               <GalleryEnvironment
@@ -637,6 +646,8 @@ export function Zone1({
                 isHovered={hoveredId === 'podium'}
                 isMobile={isLightMode}
                 showBoardVideo={!isIntroActive && !isLowQuality}
+                hideBackdrop
+                hidePendant
                 onSelect={() => {}}
                 onSelectPrasasti={() => {}}
                 onHover={handleHover}

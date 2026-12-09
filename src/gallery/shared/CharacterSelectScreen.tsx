@@ -346,6 +346,18 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
           </button>
           <button
             type="button"
+            className={`char-select-gfx-btn ${quality === 'medium' ? 'is-active' : ''}`}
+            onClick={() => {
+              museumAudio.unlock()
+              museumAudio.playUiClick()
+              setQuality('medium')
+            }}
+            aria-pressed={quality === 'medium'}
+          >
+            Sedang (Seimbang)
+          </button>
+          <button
+            type="button"
             className={`char-select-gfx-btn ${quality === 'low' ? 'is-active' : ''}`}
             onClick={() => {
               museumAudio.unlock()

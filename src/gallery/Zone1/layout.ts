@@ -10,17 +10,17 @@ import { UNDIP_FOUNDERS } from './data/exhibits'
  */
 
 export const HALL = {
-  halfWidth: 18.0, // 36.0m ultra-wide grand palatial atrium
+  halfWidth: 22.5, // 45.0m ultra-wide grand palatial atrium
   height: 14.5,    // 14.5m grand towering 2-story ceiling height
-  zFront: 16.0,    // Entrance wall
+  zFront: 33.0,    // Entrance wall (55.0m total length)
   zBack: -22.0,    // Back monumental wall
 } as const
 
-export const HALL_LENGTH = HALL.zFront - HALL.zBack // 38.0m
-export const HALL_CENTER_Z = (HALL.zFront + HALL.zBack) / 2 // -3.0m
+export const HALL_LENGTH = HALL.zFront - HALL.zBack // 55.0m
+export const HALL_CENTER_Z = (HALL.zFront + HALL.zBack) / 2 // 5.5m
 
 export const EYE_HEIGHT = 1.65
-export const START_POSITION: [number, number, number] = [0, EYE_HEIGHT, 13.0]
+export const START_POSITION: [number, number, number] = [0, EYE_HEIGHT, 29.0]
 export const WALK_SPEED = 3.8
 export const RUN_SPEED = 7.6 // 2x speed sprint with Shift key
 

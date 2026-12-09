@@ -49,8 +49,8 @@ function SunDustMotes({ zPositions }: { zPositions: number[] }) {
       const t = (i * 0.6180339887) % 1
       const jitterX = (Math.sin(i * 12.9898) * 0.5) * 3.2
       const jitterZ = (Math.cos(i * 78.233) * 0.5) * 2.8
-      positions[i * 3] = 15.8 - t * 14.5 + jitterX
-      positions[i * 3 + 1] = 12.2 - t * 10.6
+      positions[i * 3] = 3.2 - t * 6.8 + jitterX
+      positions[i * 3 + 1] = 20.5 - t * 18.0
       positions[i * 3 + 2] = zAnchor + jitterZ
       phases[i] = (i * 0.37) % (Math.PI * 2)
       sizes[i] = 10.0 + (i % 5) * 3.5
@@ -131,13 +131,13 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
     }
   })
 
-  // Selaras dengan 4 jendela clerestory sisi kanan (+X = 17.96, Y = 13.1, Z = -16, -8, 0, 8)
+  // Selaras dengan skylight atrium (y = 21.2m) mengikuti sudut matahari 65° ESE
   const beamConfigs = useMemo(
     () => [
-      { startPos: [17.2, 13.0, -16.0] as [number, number, number], rotY: 0.04, length: 19.5, widthTop: 1.9, widthBottom: 4.8 },
-      { startPos: [17.2, 13.0, -8.0] as [number, number, number], rotY: 0.02, length: 19.5, widthTop: 2.1, widthBottom: 5.2 },
-      { startPos: [17.2, 13.0, 0.0] as [number, number, number], rotY: -0.02, length: 19.5, widthTop: 2.1, widthBottom: 5.2 },
-      { startPos: [17.2, 13.0, 8.0] as [number, number, number], rotY: -0.04, length: 19.5, widthTop: 1.9, widthBottom: 4.8 },
+      { startPos: [2.8, 21.2, -12.0] as [number, number, number], rotY: 0.04, length: 22.0, widthTop: 2.2, widthBottom: 4.6 },
+      { startPos: [2.8, 21.2, -4.0] as [number, number, number], rotY: 0.02, length: 22.0, widthTop: 2.4, widthBottom: 5.0 },
+      { startPos: [2.8, 21.2, 8.0] as [number, number, number], rotY: -0.02, length: 22.0, widthTop: 2.4, widthBottom: 5.0 },
+      { startPos: [2.8, 21.2, 20.0] as [number, number, number], rotY: -0.04, length: 22.0, widthTop: 2.2, widthBottom: 4.6 },
     ],
     [],
   )
@@ -217,11 +217,11 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         <group key={`godray-beam-${idx}`}>
           <mesh
             position={cfg.startPos}
-            rotation={[0.08, cfg.rotY, 0.78]}
+            rotation={[0.06, cfg.rotY, 0.36]}
             geometry={beamGeometries[idx]}
             material={customShaderMaterial}
           />
-          <mesh position={[3.6, 0.022, cfg.startPos[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[-1.4, 0.022, cfg.startPos[2]]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[7.2, 4.4]} />
             <meshBasicMaterial
               map={floorPatchTex}
@@ -233,7 +233,7 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         </group>
       ))}
 
-      {!isMobile && <SunDustMotes zPositions={[-16, -8, 0, 8]} />}
+      {!isMobile && <SunDustMotes zPositions={[-12, -4, 8, 20]} />}
     </group>
   )
 }

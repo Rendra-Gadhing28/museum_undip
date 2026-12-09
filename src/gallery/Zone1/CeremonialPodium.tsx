@@ -179,10 +179,12 @@ export function CeremonialPodium({
   isHovered: _isHovered,
   isMobile = false,
   showBoardVideo = false,
+  hideBackdrop = false,
+  hidePendant = false,
   onSelect: _onSelect,
   onHover: _onHover,
   onSelectPrasasti: _onSelectPrasasti,
-}: CeremonialPodiumProps) {
+}: CeremonialPodiumProps & { hideBackdrop?: boolean; hidePendant?: boolean }) {
   const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null)
 
   useEffect(() => {
@@ -379,7 +381,9 @@ export function CeremonialPodium({
           1. BACK FOCAL WALL ARCHITECTURE & WAINSCOTING (Royal Navy)
           ============================================================ */}
       <group position={[0, height / 2, backWallZ + 0.05]}>
-        {/* Navy Wall Wainscoting Panel Frame */}
+        {!hideBackdrop && (
+          <>
+            {/* Navy Wall Wainscoting Panel Frame */}
         <mesh position={[0, 0, 0.02]} receiveShadow>
           <boxGeometry args={[halfW * 2 - 0.2, height - 0.4, 0.04]} />
           <primitive object={materials.navyWallPanel} attach="material" />
@@ -462,6 +466,8 @@ export function CeremonialPodium({
             </mesh>
           </group>
         ))}
+          </>
+        )}
 
         {/* ============================================================
             LAYER 1 (BASE BACKGROUND): DEEP ROYAL NAVY BLUE WALL
@@ -682,7 +688,7 @@ export function CeremonialPodium({
           Suspended gracefully above the podium dais in front of the monument board
           (Dimundurkan ke belakang agar tidak bertubrukan dengan patung)
           ============================================================ */}
-      <LedRingPendantChandelier position={[0, 5.5, -3.8]} isMobile={isMobile} />
+      {!hidePendant && <LedRingPendantChandelier position={[0, 5.5, -3.8]} isMobile={isMobile} />}
 
       {/* ============================================================
           CEREMONIAL FLAGS (RIGHT FLANK)

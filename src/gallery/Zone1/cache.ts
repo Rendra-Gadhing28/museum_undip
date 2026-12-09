@@ -17,6 +17,15 @@ const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'zona2-fabric': '#673C38',
   'zona2-wicker': '#8B765D',
   'zona3-fabric-dark': '#2b2e36',
+  'atrium-travertine-primary': '#e4dcd0',
+  'atrium-travertine-secondary': '#dcd3c4',
+  'atrium-marble-floor': '#e6dfd4',
+  'atrium-marble-emperador': '#57483d',
+  'atrium-marble-accent': '#cfc5b6',
+  'atrium-plaster': '#ede7dd',
+  'atrium-bronze-dark': '#453e38',
+  'atrium-brass-aged': '#b0915a',
+  'atrium-walnut': '#4a3525',
 }
 
 /**
@@ -41,6 +50,15 @@ export type PBRTextureType =
   | 'zona2-fabric'
   | 'zona2-wicker'
   | 'zona3-fabric-dark'
+  | 'atrium-travertine-primary'
+  | 'atrium-travertine-secondary'
+  | 'atrium-marble-floor'
+  | 'atrium-marble-emperador'
+  | 'atrium-marble-accent'
+  | 'atrium-plaster'
+  | 'atrium-bronze-dark'
+  | 'atrium-brass-aged'
+  | 'atrium-walnut'
 
 export interface PBRMaterialOptions {
   color?: string | number
@@ -49,6 +67,9 @@ export interface PBRMaterialOptions {
   metalness?: number
   normalScale?: number
   envMapIntensity?: number
+  ao?: boolean
+  aoMapIntensity?: number
+  metalnessMap?: boolean
 }
 
 class AssetCache {
@@ -96,7 +117,7 @@ class AssetCache {
         item.url,
         (tex) => {
           tex.colorSpace = item.isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
-          tex.anisotropy = Math.min(8, this.loader.manager ? 8 : 4)
+          tex.anisotropy = QUALITY.current.pixelRatioMax >= 1.4 ? 8 : QUALITY.current.pixelRatioMax >= 1.15 ? 4 : 2
           if (item.repeat) {
             tex.wrapS = THREE.RepeatWrapping
             tex.wrapT = THREE.RepeatWrapping
@@ -218,6 +239,33 @@ class AssetCache {
         false,
         options.repeat,
       )
+
+      // 4. Optional Ambient Occlusion Map (NoColorSpace - Linear)
+      if (options.ao) {
+        mat.aoMapIntensity = options.aoMapIntensity ?? 0.38
+        this.loadExternalTexture(
+          `${basePath}/ao.webp`,
+          (tex) => {
+            mat.aoMap = tex
+            mat.needsUpdate = true
+          },
+          false,
+          options.repeat,
+        )
+      }
+
+      // 5. Optional Metalness Map (NoColorSpace - Linear)
+      if (options.metalnessMap) {
+        this.loadExternalTexture(
+          `${basePath}/metalness.webp`,
+          (tex) => {
+            mat.metalnessMap = tex
+            mat.needsUpdate = true
+          },
+          false,
+          options.repeat,
+        )
+      }
 
       return mat
     })

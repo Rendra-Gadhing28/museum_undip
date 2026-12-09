@@ -33,7 +33,7 @@ type MetricsListener = (metrics: GfxMetrics) => void
 class ZoneGraphicsManagerClass {
   private activeZoneId: ZoneId = 'zone1'
   private currentMode: GFXMode = 'ULTRA'
-  private qualityMode: 'high' | 'low' = 'high'
+  private qualityMode: 'high' | 'medium' | 'low' = 'high'
   private currentEnvTexture: THREE.WebGLRenderTarget | null = null
   private listeners: Set<MetricsListener> = new Set()
 
@@ -59,11 +59,11 @@ class ZoneGraphicsManagerClass {
     return this.currentMode
   }
 
-  public getQualityMode(): 'high' | 'low' {
+  public getQualityMode(): 'high' | 'medium' | 'low' {
     return this.qualityMode
   }
 
-  public setQualityMode(mode: 'high' | 'low') {
+  public setQualityMode(mode: 'high' | 'medium' | 'low') {
     this.qualityMode = mode
   }
 
@@ -114,13 +114,14 @@ class ZoneGraphicsManagerClass {
     const cfg = ZONE_GFX[zoneId]
 
     const isLow = this.qualityMode === 'low'
+    const isMed = this.qualityMode === 'medium'
 
     // 1. Konfigurasi Renderer Utama (Khusus Zona 1: high-fidelity HDR ACES Filmic + pixel ratio tajam)
     gl.outputColorSpace = THREE.SRGBColorSpace
     gl.toneMapping = zoneId === 'zone1' ? THREE.ACESFilmicToneMapping : cfg.toneMapping
-    gl.toneMappingExposure = zoneId === 'zone1' && !isLow ? 0.95 : 1.0
+    gl.toneMappingExposure = zoneId === 'zone1' && !isLow ? 0.92 : 1.0
     gl.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, isLow ? 1.0 : zoneId === 'zone1' ? 2.0 : 1.25),
+      Math.min(window.devicePixelRatio || 1, isLow ? 1.0 : isMed ? 1.25 : zoneId === 'zone1' ? 1.5 : 1.25),
     )
 
     // 2. Aktifkan PCFShadowMap saat High, matikan sepenuhnya saat Low

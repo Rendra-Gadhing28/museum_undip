@@ -29,6 +29,7 @@ import {
 } from '../shared/thirdPersonCamera'
 import { FrameFocusAnimator } from '../shared/frameCameraFocus'
 import { museumAudio } from '../audio'
+import { COLUMN_COLLIDERS } from './atrium/atriumLayout'
 
 interface AABBCollider {
   minX: number
@@ -47,14 +48,16 @@ const ZONE1_FURNITURE_OBSTACLES: AABBCollider[] = [
   { minX: 2.8, maxX: 5.2, minZ: -10.4, maxZ: -9.2, maxY: 3.0 },
   // 3. Papan Informasi Direktori Museum (Lantai 1)
   { minX: 3.6, maxX: 5.4, minZ: 8.6, maxZ: 10.4, maxY: 3.0 },
-  // 4. Rak Buku Sayap Kiri & Kanan (Lantai 1)
-  { minX: 16.2, maxX: 18.0, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
-  { minX: -18.0, maxX: -16.2, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
+  // 4. Rak Buku Sayap Kiri & Kanan (Lantai 1, mengikuti HALL.halfWidth)
+  { minX: 20.7, maxX: 22.5, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
+  { minX: -22.5, maxX: -20.7, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
   // 5. Empat Pilar Jembatan Mezzanine (Lantai 1)
   { minX: -11.7, maxX: -10.3, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
   { minX: -4.7, maxX: -3.3, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
   { minX: 3.3, maxX: 4.7, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
   { minX: 10.3, maxX: 11.7, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
+  // 6. Enam Kolom Raksasa Atrium (x = ±11.0, z = +8, 0, -8)
+  ...COLUMN_COLLIDERS,
 ]
 
 function resolveObstacleCollisions(

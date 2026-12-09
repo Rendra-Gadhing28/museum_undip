@@ -75,9 +75,9 @@ export function Zone1PostProcessing() {
     const renderPass = new RenderPass(scene, camera)
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
-      0.06,
-      0.28,
-      1.45,
+      0.05,
+      0.26,
+      1.58,
     )
     const contrastPass = new ShaderPass(FilmicContrastShader)
     const outputPass = new OutputPass()
