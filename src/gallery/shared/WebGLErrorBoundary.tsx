@@ -52,7 +52,7 @@ export class WebGLErrorBoundary extends Component<
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 9998,
+            zIndex: 10001,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

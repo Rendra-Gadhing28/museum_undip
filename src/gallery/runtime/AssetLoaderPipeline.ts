@@ -19,7 +19,10 @@ class AssetLoaderPipelineClass {
   private supportDetected = false
   private supportResolvers: Array<() => void> = []
 
-  public initWithRenderer(gl: THREE.WebGLRenderer) {
+  public initWithRenderer(
+    gl: THREE.WebGLRenderer,
+    options?: { skipHdriPreload?: boolean },
+  ) {
     if (!this.ktx2Loader) {
       this.ktx2Loader = new KTX2Loader()
       this.ktx2Loader.setTranscoderPath('/basis/')
@@ -35,7 +38,7 @@ class AssetLoaderPipelineClass {
       const resolvers = this.supportResolvers.splice(0)
       resolvers.forEach((r) => r())
     }
-    environmentCache.preloadInPreloader(gl)
+    environmentCache.preloadInPreloader(gl, { skipHdri: options?.skipHdriPreload })
   }
 
   public whenSupportDetected(): Promise<boolean> {

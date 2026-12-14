@@ -108,10 +108,13 @@ export function SceneLifecycleProvider({
     setIsCanvasReady(false)
   }, [])
 
-  const registerRendererInit = useCallback((gl: THREE.WebGLRenderer) => {
-    sceneResidencyManager.setRenderer(gl)
-    assetLoaderPipeline.initWithRenderer(gl)
-    if (rendererInstanceRef.current === gl) return
+  const registerRendererInit = useCallback(
+    (gl: THREE.WebGLRenderer) => {
+      sceneResidencyManager.setRenderer(gl)
+      assetLoaderPipeline.initWithRenderer(gl, {
+        skipHdriPreload: isMobile || quality === 'low',
+      })
+      if (rendererInstanceRef.current === gl) return
     rendererInstanceRef.current = gl
     setRendererStats((prev) => {
       const next = {
@@ -128,7 +131,7 @@ export function SceneLifecycleProvider({
       }
       return next
     })
-  }, [])
+  }, [isMobile, quality])
 
   const registerContextLoss = useCallback(() => {
     setRendererStats((prev) => ({
@@ -140,14 +143,16 @@ export function SceneLifecycleProvider({
 
   const registerContextRestore = useCallback(() => {
     if (rendererInstanceRef.current) {
-      assetLoaderPipeline.initWithRenderer(rendererInstanceRef.current)
+      assetLoaderPipeline.initWithRenderer(rendererInstanceRef.current, {
+        skipHdriPreload: isMobile || quality === 'low',
+      })
     }
     sceneResidencyManager.handleContextRestored()
     setRendererStats((prev) => ({
       ...prev,
       isContextLost: false,
     }))
-  }, [])
+  }, [isMobile, quality])
 
   const setHoveredId = useCallback(
     (id: string | null) => {

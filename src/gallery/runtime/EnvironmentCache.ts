@@ -122,13 +122,14 @@ class EnvironmentCacheClass {
    * Called once during renderer initialization / preloader phase to pre-bake
    * Sky PMREM and warm the primary Atrium HDRI PMREM before entering the scene.
    */
-  public preloadInPreloader(gl: THREE.WebGLRenderer) {
+  public preloadInPreloader(gl: THREE.WebGLRenderer, options?: { skipHdri?: boolean }) {
     this.ensureRenderer(gl)
     try {
       this.getOrBakeSkyPMREM(gl)
     } catch {
       // Ignore if context is not ready yet
     }
+    if (options?.skipHdri) return
     void this.loadHdrPMREM(gl, ATRIUM_HDRI_URL).catch(() => {
       // Fallback handled by scene lighting
     })

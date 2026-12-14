@@ -21,11 +21,12 @@ export function MuseumInteractivePreloader({
   onLoaded,
   minimumDisplayTime = 600,
 }: MuseumInteractivePreloaderProps) {
-  const { active, progress } = useProgress()
+  const { active, progress, item, loaded, total, errors } = useProgress()
   const isFullyLoaded = isReady && !active
 
   const [isDismissed, setIsDismissed] = useState(false)
   const [canEnter, setCanEnter] = useState(false)
+  const [stallReason, setStallReason] = useState<string | null>(null)
 
   // Refs untuk mutasi langsung DOM/GPU compositor tanpa React re-render 20-60x/detik
   const glowRef = useRef<HTMLDivElement>(null)
@@ -52,7 +53,46 @@ export function MuseumInteractivePreloader({
     stateRef.current.isFullyLoaded = isFullyLoaded
     stateRef.current.active = active
     stateRef.current.progress = progress
-  }, [isFullyLoaded, active, progress])
+
+    if (typeof window !== 'undefined') {
+      ;(window as unknown as Record<string, unknown>).__PRELOADER_DIAG__ = {
+        isReady,
+        active,
+        progress: Math.round(progress),
+        loaded,
+        total,
+        item,
+        errorsCount: errors.length,
+        isFullyLoaded,
+      }
+    }
+  }, [isFullyLoaded, isReady, active, progress, loaded, total, item, errors.length])
+
+  useEffect(() => {
+    if (isFullyLoaded) {
+      setStallReason(null)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      const shortItem = item ? item.split('/').pop() : ''
+      const reason = active
+        ? `Memuat aset (${loaded}/${total})${shortItem ? `: ${shortItem}` : '...'}`
+        : !isReady
+          ? 'Menunggu inisialisasi 3D Canvas / WebGL...'
+          : 'Menyelesaikan pemuatan...'
+      console.warn('[MuseumInteractivePreloader] Stall >10s:', {
+        isReady,
+        active,
+        progress,
+        loaded,
+        total,
+        item,
+        errors,
+      })
+      setStallReason(reason)
+    }, 10_000)
+    return () => window.clearTimeout(timer)
+  }, [isFullyLoaded, isReady, active, progress, loaded, total, item, errors])
 
   // Loop rAF tunggal berbasis delta-time: progress bar via GPU scaleX + gyro parallax mulus
   useEffect(() => {
@@ -173,7 +213,7 @@ export function MuseumInteractivePreloader({
       </div>
 
       <div className="heritage-enter-slot">
-        {canEnter && (
+        {canEnter ? (
           <button
             type="button"
             className="heritage-enter-btn"
@@ -181,6 +221,38 @@ export function MuseumInteractivePreloader({
           >
             Masuk Museum
           </button>
+        ) : (
+          stallReason && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.78rem',
+                color: '#cbd5e1',
+                textAlign: 'center',
+                padding: '0 16px',
+              }}
+            >
+              <span>{stallReason}</span>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(212, 175, 55, 0.55)',
+                  background: 'rgba(212, 175, 55, 0.14)',
+                  color: '#fae19c',
+                  fontSize: '0.76rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Muat Ulang
+              </button>
+            </div>
+          )
         )}
       </div>
     </div>
