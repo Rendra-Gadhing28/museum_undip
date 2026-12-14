@@ -1,6 +1,7 @@
 import { Suspense, useMemo } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
+import { assetLoaderPipeline, PILOT_ASSET_CATALOG } from '../runtime'
 
 interface MuseumClockProps {
   position?: [number, number, number]
@@ -8,8 +9,15 @@ interface MuseumClockProps {
   scale?: number
 }
 
+const CLOCK_GLB_URL = PILOT_ASSET_CATALOG['atrium-clock'].url
+
 function ClockModel({ scale = 2.4 }: { scale: number }) {
-  const { scene } = useGLTF('/assets/jam.glb', '/draco/')
+  const { scene } = useGLTF(
+    CLOCK_GLB_URL,
+    false,
+    undefined,
+    assetLoaderPipeline.configureGLTFLoader,
+  )
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone(true)
@@ -23,7 +31,14 @@ function ClockModel({ scale = 2.4 }: { scale: number }) {
   }, [scene])
 
   // bboxMin.y ~ -0.5002, so offset Y by 0.5002 * scale to sit flush on floor y=0
-  return <primitive object={clonedScene} position={[0, 0.5002 * scale, 0]} scale={scale} />
+  return (
+    <primitive
+      object={clonedScene}
+      dispose={null}
+      position={[0, 0.5002 * scale, 0]}
+      scale={scale}
+    />
+  )
 }
 
 /**
@@ -42,3 +57,5 @@ export function MuseumClock({
     </group>
   )
 }
+
+useGLTF.preload(CLOCK_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)

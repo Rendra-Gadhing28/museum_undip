@@ -6,6 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { gpuResourceRegistry } from '../runtime'
 
 const FilmicContrastShader = {
   uniforms: {
@@ -88,12 +89,31 @@ export function Zone1PostProcessing() {
     composer.addPass(outputPass)
 
     pipelineRef.current = { composer, rt, bloomPass }
+    // composer.dispose() disposes rt (renderTarget1), renderTarget2, and copyPass
+    gpuResourceRegistry.acquire(
+      'zone1-postprocessing-rt',
+      {
+        dispose: () => {
+          bloomPass.dispose()
+          contrastPass.dispose()
+          outputPass.dispose()
+          composer.dispose()
+        },
+      },
+      {
+        type: 'render-target',
+        category: 'main-atrium',
+        owner: 'main-atrium',
+      },
+    )
+
+    const prevAutoReset = gl.info.autoReset
+    gl.info.autoReset = false
 
     return () => {
+      gl.info.autoReset = prevAutoReset
       pipelineRef.current = null
-      bloomPass.dispose()
-      composer.dispose()
-      rt.dispose()
+      gpuResourceRegistry.releaseResource('zone1-postprocessing-rt', 'main-atrium')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, scene, camera])
@@ -106,7 +126,10 @@ export function Zone1PostProcessing() {
   }, [gl, size.width, size.height])
 
   useFrame((_, delta) => {
-    pipelineRef.current?.composer.render(delta)
+    const p = pipelineRef.current
+    if (!p) return
+    gl.info.reset()
+    p.composer.render(delta)
   }, 1)
 
   return null

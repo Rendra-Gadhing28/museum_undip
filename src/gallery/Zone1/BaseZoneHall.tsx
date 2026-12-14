@@ -49,8 +49,8 @@ export function BaseZoneHall({
       {/* 16. Fasilitas & Papan Direktori Museum (Jam & Lemari disembunyikan pada mode Low) */}
       {!isLowQuality && (
         <>
-          <Bookshelf position={[halfW - 0.35, 0, 11.5]} rotationY={-Math.PI / 2} />
-          <Bookshelf position={[-halfW + 0.35, 0, 11.5]} rotationY={Math.PI / 2} />
+          <Bookshelf position={[halfW - 0.35, 0, 27.5]} rotationY={-Math.PI / 2} />
+          <Bookshelf position={[-halfW + 0.35, 0, 27.5]} rotationY={Math.PI / 2} />
           <MuseumClock position={[-4.2, 0, HALL.zFront - 0.35]} rotationY={Math.PI} scale={2.4} />
         </>
       )}

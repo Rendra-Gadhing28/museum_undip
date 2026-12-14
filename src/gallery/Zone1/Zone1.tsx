@@ -1,26 +1,10 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { PerspectiveCamera } from '@react-three/drei'
-import {
-  getPersistedMuseumState,
-  savePersistedMuseumState,
-  touchPreloaderSession,
-} from '../shared/sessionTimeout'
-import {
-  computeFrameCameraFocus,
-  resolveFrameObject,
-  type FrameCameraFocusTarget,
-} from '../shared/frameCameraFocus'
-import type { SelectedExhibit, SectionType } from './types'
 import type { Founder, HistoryExhibit } from './data/exhibits'
 import { UNDIP_LEADERSHIP_13, HISTORY_EXHIBITS } from './data/exhibits'
-import {
-  BOUNDS,
-  PODIUM_POS,
-  SECTION_TARGETS,
-  START_POSITION,
-} from './layout'
+import { BOUNDS, PODIUM_POS, START_POSITION } from './layout'
 import { GalleryEnvironment } from './GalleryEnvironment'
 import { AtriumLighting } from './atrium/AtriumLighting'
 import { AtriumSky } from './atrium/AtriumSky'
@@ -35,7 +19,7 @@ import { ThirdPersonControls } from './ThirdPersonControls'
 import { DesktopHints } from './DesktopHints'
 import { MobileControls } from './MobileControls'
 import { ExhibitInformationPanel } from './ExhibitInformationPanel'
-import { ZoneGraphicsController, useGraphicsQuality } from '../graphics'
+import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
 import { AudioToggleButton, museumAudio } from '../audio'
 import { Zone1SubRoom } from './Zone1SubRoom'
 import { SpatialWayfinding3D } from './wayfinding/SpatialWayfinding3D'
@@ -45,39 +29,20 @@ import {
   ZONE1_PORTAL_DOORS,
   computeSubRoomDimensions,
   getRoomExhibits,
-  type Zone1RoomId,
 } from './subRooms'
+import { CaptionUI, CinematicIntro } from '../cinematic'
 import {
-  CaptionUI,
-  CHAPTERS,
-  CinematicIntro,
-  INTRO_STORAGE_KEY,
-  type CinematicStateUpdate,
-  type IntroPhase,
-} from '../cinematic'
+  PredictivePrefetcher,
+  progressiveLoader,
+  ResidencySceneGroup,
+  sceneResidencyManager,
+  useProgressiveLoading,
+  useSceneLifecycle,
+  useSceneResidency,
+} from '../runtime'
+import { useZone1Store, zone1SharedRefs } from './useZone1Store'
+import { useZone1Actions } from './useZone1Actions'
 import './gallery.css'
-
-const markIntroSeen = () => {
-  try {
-    window.localStorage.setItem(INTRO_STORAGE_KEY, 'true')
-  } catch {
-    // Ignore storage restriction errors
-  }
-}
-
-const checkIsMobile = () =>
-  typeof window !== 'undefined' &&
-  (window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches))
-
-function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = useState(checkIsMobile)
-  useEffect(() => {
-    const check = () => setIsMobile(checkIsMobile())
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
-}
 
 /** Menyelaraskan exposure antara Base Zone (HDRI + Sun Glare) dan sub-ruangan yang teduh */
 function Zone1ExposureSync({
@@ -112,6 +77,7 @@ function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
         if (cancelled) return
         raf2 = window.requestAnimationFrame(() => {
           if (cancelled) return
+          ZoneGraphicsManager.requestShadowUpdate(gl)
           timer = window.setTimeout(() => {
             if (!cancelled) onReady()
           }, 180)
@@ -143,110 +109,130 @@ function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
   return null
 }
 
-/**
- * Museum Virtual Undip - Master 3D Gallery Scene
- * Requirements implemented:
- * - Minimal-space large area divided into side sections
- * - 13 Photos of founders on the left, UNDIP history & archives on the right
- * - Red carpet, miniature map of Undip, and ceremonial podium on the center axis
- * - Rectangular ceiling roof with alternating large and small rectangular gaps
- * - Palette: Navy Blue, Gold, Ivory, Heritage Brown
- * - Sidebar preserved on right with expand/contract button (diagonal arrows)
- *   to expand into a large centered modal with clear text
- * - Proximity-based directory board: "Mau kemana??" appears when near the board
- * - Added 3D assets: Archival bookshelves, glass tables, visitor armchairs
- * - Aesthetic museum mood lighting & warm downlights
- */
-interface Zone1Props {
-  onSwitchZone?: (zoneId: any) => void
-  onIntroStateChange?: (isActive: boolean) => void
-  selectedAvatar?: 'male' | 'female'
-  skipPreloader?: boolean
-  hasEnteredMuseum?: boolean
-  onCanvasReady?: () => void
-  onPreloaderComplete?: () => void
+function Room01ShaderPreparer({
+  active,
+  essentialReady,
+  onReady,
+}: {
+  active: boolean
+  essentialReady: boolean
+  onReady: () => void
+}) {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    if (!active || !essentialReady) return
+    let cancelled = false
+    void progressiveLoader.prepareShaders('yayasan-pendiri', gl, scene, camera).then(() => {
+      if (!cancelled) onReady()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [active, essentialReady, gl, scene, camera, onReady])
+  return null
 }
 
-export function Zone1({
-  onSwitchZone: _onSwitchZone,
-  onIntroStateChange,
-  selectedAvatar = 'male',
-  skipPreloader = false,
-  hasEnteredMuseum = true,
-  onCanvasReady,
-  onPreloaderComplete: _onPreloaderComplete,
-}: Zone1Props = {}) {
-  const isMobile = useIsMobile()
+function Room01SuspenseFallback() {
+  return (
+    <group name="room01-suspense-fallback">
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+        <planeGeometry args={[20, 28]} />
+        <meshStandardMaterial color="#2a2d34" roughness={0.7} />
+      </mesh>
+      <ambientLight intensity={0.85} />
+    </group>
+  )
+}
+
+interface Zone1SceneProps {
+  onIntroStateChange?: (isActive: boolean) => void
+  skipPreloader?: boolean
+}
+
+/**
+ * Zone1Scene — 3D Scene Content for Zone 1 (rendered inside persistent <MuseumCanvas>).
+ */
+export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1SceneProps) {
+  const {
+    isMobile,
+    selectedAvatar,
+    hasEnteredMuseum,
+    markCanvasReady,
+    moveInputRef,
+    hoveredId,
+    hoveredRef,
+    setHoveredId,
+    panelOpenRef,
+    setPanelOpen,
+    draggedRef,
+    registerPointerMissedHandler,
+  } = useSceneLifecycle()
   const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const isLightMode = isMobile || isLowQuality
-  const [selectedExhibit, setSelectedExhibit] = useState<SelectedExhibit | null>(null)
-  const [focusTarget, setFocusTarget] = useState<FrameCameraFocusTarget | null>(null)
-  const pendingExhibitRef = useRef<SelectedExhibit | null>(null)
-  const [initialSaved] = useState(() => getPersistedMuseumState())
-  const isRestoringZone1 = initialSaved?.zone === 'zone1'
-  const restoredRoomId =
-    isRestoringZone1 &&
-    initialSaved?.zone1RoomId &&
-    ZONE1_PORTAL_DOORS.some((p) => p.id === initialSaved.zone1RoomId)
-      ? (initialSaved.zone1RoomId as Zone1RoomId)
-      : null
 
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [activeRoomId, setActiveRoomId] = useState<Zone1RoomId | null>(restoredRoomId)
-  const [spawnPosition, setSpawnPosition] = useState<[number, number, number]>(() =>
-    isRestoringZone1 && initialSaved?.position ? initialSaved.position : START_POSITION,
-  )
-  const [spawnYaw, setSpawnYaw] = useState<number>(() =>
-    isRestoringZone1 && initialSaved?.yaw !== undefined ? initialSaved.yaw : Math.PI,
-  )
-  const [resetSignal, setResetSignal] = useState(0)
-  const [targetPosition, setTargetPosition] = useState<[number, number, number] | null>(null)
-  const [isNearDirectory, setIsNearDirectory] = useState(false)
-  const shouldSkipIntro = skipPreloader || Boolean(initialSaved?.introDone)
-  const [hasVisitedInitial] = useState(() => shouldSkipIntro)
-  const [introPhase, setIntroPhase] = useState<IntroPhase>(() =>
-    shouldSkipIntro ? 'done' : 'title',
-  )
-  const [narrativeSlideIndex, setNarrativeSlideIndex] = useState(0)
-  const [isIntroFading, setIsIntroFading] = useState(false)
-  const [isCanvasReady, setIsCanvasReady] = useState(false)
-  const handleCanvasReady = useCallback(() => {
-    setIsCanvasReady(true)
-    onCanvasReady?.()
-  }, [onCanvasReady])
+  const {
+    selectedExhibit,
+    focusTarget,
+    activeRoomId,
+    spawnPosition,
+    spawnYaw,
+    resetSignal,
+    targetPosition,
+    isNearDirectory,
+    introPhase,
+    setIsNearDirectory,
+    initIntroState,
+    setCinematicState,
+  } = useZone1Store()
+
+  const {
+    handleFocusArrived,
+    handleSelectFounder,
+    handleSelectHistory,
+    handleSelectStatue,
+    handleClose,
+    finishIntro,
+    handleEnterRoom,
+    handleExitRoom,
+    handlePositionChange,
+  } = useZone1Actions()
+
   const isIntroActive = introPhase !== 'done'
   const isTourPlaying = introPhase === 'tour'
+
+  const residency = useSceneResidency()
+  const room01Load = useProgressiveLoading('yayasan-pendiri')
+  const isAtriumActive = activeRoomId === null
+  const room01Portal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'yayasan-pendiri') ?? null,
+    [],
+  )
+  const isAtriumMounted =
+    isAtriumActive || residency.scenes['main-atrium']?.state === 'RESIDENT'
+  const isRoom01Mounted =
+    activeRoomId === 'yayasan-pendiri' ||
+    residency.scenes['yayasan-pendiri']?.state === 'RESIDENT'
+
+  useEffect(() => {
+    sceneResidencyManager.activateScene(activeRoomId ?? 'main-atrium')
+  }, [activeRoomId])
+
+  useEffect(() => {
+    initIntroState(skipPreloader)
+  }, [initIntroState, skipPreloader])
 
   useEffect(() => {
     onIntroStateChange?.(isIntroActive)
   }, [isIntroActive, onIntroStateChange])
-  const [cinematicState, setCinematicState] = useState<CinematicStateUpdate>({
-    chapter: CHAPTERS[0],
-    telemetry: {
-      chapterId: CHAPTERS[0].id,
-      primaryValue: 'Initializing...',
-      secondaryValue: 'Checking runtime assets',
-    },
-    progressPercent: 0,
-  })
-
-  const moveInputRef = useRef<{ forward: number; strafe: number }>({ forward: 0, strafe: 0 })
-  const avatarPosRef = useRef<[number, number, number]>([...spawnPosition])
-  const hoveredRef = useRef<string | null>(null)
-  const panelOpenRef = useRef(false)
-  const draggedRef = useRef(false)
 
   useEffect(() => {
-    hoveredRef.current = hoveredId
-    document.body.style.cursor = hoveredId ? 'pointer' : ''
-    return () => {
-      document.body.style.cursor = ''
-    }
-  }, [hoveredId])
+    setPanelOpen(selectedExhibit !== null || focusTarget !== null)
+  }, [selectedExhibit, focusTarget, setPanelOpen])
 
   useEffect(() => {
-    panelOpenRef.current = selectedExhibit !== null || focusTarget !== null
-  }, [selectedExhibit, focusTarget])
+    registerPointerMissedHandler(handleClose)
+    return () => registerPointerMissedHandler(null)
+  }, [handleClose, registerPointerMissedHandler])
 
   useEffect(() => {
     if (!isIntroActive && hasEnteredMuseum) {
@@ -255,170 +241,15 @@ export function Zone1({
   }, [isIntroActive, hasEnteredMuseum])
 
   useEffect(() => {
-    if (restoredRoomId) {
-      useWayfindingStore.getState().enterRoom(restoredRoomId)
+    if (activeRoomId) {
+      useWayfindingStore.getState().enterRoom(activeRoomId)
     }
-  }, [restoredRoomId])
+  }, [activeRoomId])
 
   useEffect(() => {
     return () => {
       museumAudio.stopBgm()
     }
-  }, [])
-
-  const currentBoundsRef = useRef(BOUNDS)
-
-  const openExhibitWithCameraFocus = useCallback(
-    (exhibit: SelectedExhibit, source?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => {
-      if (draggedRef.current) return
-      museumAudio.unlock()
-
-      const targetObj = resolveFrameObject(source)
-      if (targetObj) {
-        const focus = computeFrameCameraFocus(targetObj, currentBoundsRef.current)
-        museumAudio.playZoom()
-        pendingExhibitRef.current = exhibit
-        setSelectedExhibit(null)
-        setFocusTarget(focus)
-      } else {
-        museumAudio.playModalOpen()
-        pendingExhibitRef.current = null
-        setFocusTarget(null)
-        setSelectedExhibit(exhibit)
-      }
-    },
-    [],
-  )
-
-  const handleFocusArrived = useCallback(() => {
-    if (pendingExhibitRef.current) {
-      museumAudio.playModalOpen()
-      setSelectedExhibit(pendingExhibitRef.current)
-      pendingExhibitRef.current = null
-    }
-  }, [])
-
-  const handleSelectFounder = useCallback(
-    (founder: Founder, event?: ThreeEvent<MouseEvent>) => {
-      openExhibitWithCameraFocus({ type: 'founder', data: founder }, event)
-    },
-    [openExhibitWithCameraFocus],
-  )
-
-  const handleSelectHistory = useCallback(
-    (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => {
-      openExhibitWithCameraFocus({ type: 'history', data: exhibit }, event)
-    },
-    [openExhibitWithCameraFocus],
-  )
-
-  const handleSelectPodium = useCallback(() => {
-    if (draggedRef.current) return
-    museumAudio.unlock()
-    museumAudio.playModalOpen()
-    setSelectedExhibit({
-      type: 'podium',
-      data: {
-        id: 'ceremonial-podium',
-        title: 'Podium Kehormatan Universitas Diponegoro',
-        subtitle: 'Simbol Wibawa & Tradisi Dies Natalis',
-        description: 'Podium resmi upacara akademik dan orasi ilmiah universitas.',
-      },
-    })
-  }, [])
-
-  const handleSelectPrasasti = useCallback(() => {
-    if (draggedRef.current) return
-    museumAudio.unlock()
-    museumAudio.playModalOpen()
-    setSelectedExhibit({
-      type: 'prasasti',
-      data: {
-        id: 'prasasti-undip',
-        title: 'Prasasti Pendirian & Peresmian Universitas Diponegoro',
-        subtitle: 'Batu Marmer Hitam Obsidian • 9 Januari 1957',
-        description: 'Prasasti bersejarah peresmian Universitas Diponegoro oleh Presiden Sukarno.',
-      },
-    })
-  }, [])
-
-  const handleSelectStatue = useCallback((_statueId = 'diponegoro-statue') => {
-    if (draggedRef.current) return
-    museumAudio.unlock()
-    museumAudio.playModalOpen()
-    const diponegoroData = HISTORY_EXHIBITS.find((e) => e.id === 'artwork-diponegoro-center')
-    setSelectedExhibit({
-      type: 'monument',
-      data: {
-        id: 'monumen-pangeran-diponegoro',
-        title: 'Monumen Agung Pangeran Diponegoro & Kuda Putih',
-        category: 'Monumen Bersejarah',
-        period: 'Simbol Kejuangan Undip',
-        description:
-          diponegoroData?.description ||
-          'Patung ikonik Pangeran Diponegoro menunggangi kuda putih perkasa sebagai perlambang kejujuran, keberanian, dan keadilan.',
-        fullContent:
-          diponegoroData?.fullContent ||
-          'Pangeran Diponegoro adalah pahlawan nasional yang memimpin Perang Jawa (1825–1830) melawan penindasan kolonialisme. Kepribadian beliau yang jujur, berani, adil, dan membela rakyat kecil menjadi teladan luhur bagi seluruh sivitas akademika Universitas Diponegoro.\n\nMonumen ini menggambarkan sang Pangeran menunggangi kuda putih perkasa di tengah kancah perjuangan, melambangkan kepemimpinan yang pantang menyerah dan berakar kuat pada nilai spiritual bangsa.',
-        highlights: diponegoroData?.highlights || [
-          'Simbol kepahlawanan patriotik bagi sivitas akademika',
-          'Pemberian nama langsung oleh Presiden Sukarno pada 9 Januari 1960',
-          'Nilai luhur: Kejujuran, Keberanian, dan Kepedulian Sosial',
-        ],
-        imagePath: '/textures/undip-emblem.webp',
-      },
-    })
-  }, [])
-
-  const handleHover = useCallback((id: string | null) => {
-    if (id && id !== hoveredRef.current) {
-      museumAudio.playHover()
-    }
-    setHoveredId(id)
-  }, [])
-  const handleReset = useCallback(() => {
-    setResetSignal((signal) => signal + 1)
-    setTargetPosition(null)
-    pendingExhibitRef.current = null
-    setFocusTarget(null)
-    setSelectedExhibit(null)
-  }, [])
-  const handleClose = useCallback(() => {
-    if (draggedRef.current) return
-    if (selectedExhibit !== null || focusTarget !== null || pendingExhibitRef.current !== null) {
-      museumAudio.playModalClose()
-    }
-    pendingExhibitRef.current = null
-    setSelectedExhibit(null)
-    setFocusTarget(null)
-  }, [selectedExhibit, focusTarget])
-
-  const finishIntro = useCallback(() => {
-    markIntroSeen()
-    touchPreloaderSession()
-    savePersistedMuseumState({ zone: 'zone1', introDone: true })
-    setIsIntroFading(true)
-    setTimeout(() => {
-      setIntroPhase('done')
-      setIsIntroFading(false)
-    }, 550)
-  }, [])
-
-  const handleAdvancePhase = useCallback(() => {
-    touchPreloaderSession()
-    if (introPhase === 'title') {
-      setNarrativeSlideIndex(0)
-      setIntroPhase('statement')
-      return
-    }
-    if (introPhase === 'statement') {
-      setIsIntroFading(false)
-      setIntroPhase('tour')
-    }
-  }, [introPhase])
-
-  const handleTeleport = useCallback((section: SectionType) => {
-    setTargetPosition(SECTION_TARGETS[section])
   }, [])
 
   const activePortal = useMemo(
@@ -433,105 +264,295 @@ export function Zone1({
   }, [activePortal])
 
   useEffect(() => {
-    currentBoundsRef.current = activeRoomDims?.bounds ?? BOUNDS
+    zone1SharedRefs.currentBounds = activeRoomDims?.bounds ?? BOUNDS
   }, [activeRoomDims])
-
-  const handleEnterRoom = useCallback((roomId: Zone1RoomId) => {
-    if (draggedRef.current) return
-    const portal = ZONE1_PORTAL_DOORS.find((p) => p.id === roomId)
-    if (!portal) return
-    museumAudio.unlock()
-    museumAudio.playDoorTransition()
-    const { founders, histories } = getRoomExhibits(portal)
-    const dims = computeSubRoomDimensions(founders.length + histories.length, portal.id)
-    pendingExhibitRef.current = null
-    setFocusTarget(null)
-    setSelectedExhibit(null)
-    setHoveredId(null)
-    setActiveRoomId(roomId)
-    useWayfindingStore.getState().enterRoom(roomId)
-    setSpawnPosition(dims.spawnPosition)
-    setSpawnYaw(Math.PI)
-    setTargetPosition(null)
-    savePersistedMuseumState({
-      zone: 'zone1',
-      zone1RoomId: roomId,
-      position: dims.spawnPosition,
-      yaw: Math.PI,
-      introDone: true,
-    })
-  }, [])
-
-  const handleExitRoom = useCallback(() => {
-    if (draggedRef.current) return
-    museumAudio.playDoorTransition()
-    const lastPortal = ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId)
-    pendingExhibitRef.current = null
-    setFocusTarget(null)
-    setSelectedExhibit(null)
-    setHoveredId(null)
-    setActiveRoomId(null)
-    useWayfindingStore.getState().exitRoom()
-    const nextPos = lastPortal?.returnPosition ?? START_POSITION
-    const nextYaw = lastPortal?.rotationY ?? Math.PI
-    setSpawnPosition(nextPos)
-    setSpawnYaw(nextYaw)
-    setTargetPosition(null)
-    savePersistedMuseumState({
-      zone: 'zone1',
-      zone1RoomId: null,
-      position: nextPos,
-      yaw: nextYaw,
-      introDone: true,
-    })
-  }, [activeRoomId])
-
-  const handlePositionChange = useCallback(
-    (position: [number, number, number], yaw: number) => {
-      savePersistedMuseumState({
-        zone: 'zone1',
-        zone1RoomId: activeRoomId,
-        position,
-        yaw,
-        introDone: true,
-      })
-    },
-    [activeRoomId],
-  )
 
   const selectedFounderId =
     selectedExhibit?.type === 'founder' ? (selectedExhibit.data as Founder).id : null
   const selectedHistoryId =
     selectedExhibit?.type === 'history' ? (selectedExhibit.data as HistoryExhibit).id : null
-
   const isExpandedSubRoom = Boolean(activePortal && activePortal.id !== 'rektorat-pimpinan')
 
+  const avatarPosRef = useMemo(
+    () => ({
+      get current() {
+        return zone1SharedRefs.avatarPos
+      },
+      set current(val: [number, number, number]) {
+        zone1SharedRefs.avatarPos = val
+      },
+    }),
+    [],
+  )
+
   return (
-    <div className={`gr-root${isMobile ? ' is-mobile' : ''}`}>
+    <>
+      <Zone1ExposureSync isInSubRoom={Boolean(activePortal)} isLowQuality={isLowQuality} />
+      {activePortal && <color attach="background" args={['#0e1724']} />}
+      <fog
+        attach="fog"
+        args={
+          activePortal
+            ? ['#0e1724', isExpandedSubRoom ? 45 : 15, isExpandedSubRoom ? 110 : 60]
+            : ['#dfd7ca', 45, 135]
+        }
+      />
+
+      <PerspectiveCamera
+        makeDefault
+        position={START_POSITION}
+        fov={isMobile ? 66 : 56}
+        near={0.1}
+        far={activePortal ? (isExpandedSubRoom ? 95 : 55) : 105}
+      />
+
+      {/* Persistent Main Atrium Scene (stays RESIDENT when entering Room 01-05 if budget allows) */}
+      <ResidencySceneGroup
+        sceneId="main-atrium"
+        active={isAtriumActive}
+        mounted={isAtriumMounted}
+      >
+        <Suspense fallback={null}>
+          <group>
+            {/* HDRI Lingkungan Nyata (32-bit EXR) khusus Aula Utama Base Zone — halus & seimbang */}
+            {!isLightMode && (
+              <MuseumHDRIEnvironment
+                intensity={0.38}
+                rotationY={-Math.PI / 3}
+                active={isAtriumActive}
+              />
+            )}
+
+            {/* Baked Sky PMREM visible through the vaulted skylight & fanlight */}
+            <AtriumSky active={isAtriumActive && !activePortal} />
+
+            {/* Pipeline Post-Processing HDR / Selective Bloom Halus (khusus Base Zone Desktop High saat Atrium aktif) */}
+            {isAtriumActive && !isLowQuality && !isMediumQuality && !isMobile && (
+              <Zone1PostProcessing />
+            )}
+
+            {/* Berkas Cahaya Matahari Volumetrik & Kilau Debu Emas Halus */}
+            {!isLowQuality && (
+              <GodRaysShader
+                intensity={isMediumQuality ? 0.16 : 0.22}
+                isMobile={isMobile}
+                active={isAtriumActive}
+              />
+            )}
+
+            {/* Atmosfer & Kabut Volumetrik Galeri Museum (Dinonaktifkan pada mode Low & Medium) */}
+            {!isLowQuality && !isMediumQuality && (
+              <VolumetricFogShader density={0.45} isMobile={isMobile} active={isAtriumActive} />
+            )}
+
+            {/* Penguat Bayangan Sudut & Pertemuan Dinding-Lantai (Screen-space GTAO dinonaktifkan saat Zone1PostProcessing aktif agar tidak bentrok double EffectComposer) */}
+            {!isLowQuality && <SSAOShader enableScreenSpace={false} isMobile={isMobile} />}
+
+            <AtriumLighting
+              castShadows={!isLightMode}
+              isMobile={isMobile}
+              isMediumQuality={isMediumQuality}
+              isLowQuality={isLowQuality}
+            />
+            <GalleryEnvironment
+              isNearDirectory={isNearDirectory}
+              hoveredId={hoveredId}
+              isMobile={isMobile}
+              isLowQuality={isLowQuality}
+              portals={ZONE1_PORTAL_DOORS}
+              onSelectPortal={handleEnterRoom}
+              onHover={setHoveredId}
+            />
+
+            {/* Panduan Spatial Wayfinding Tutorial (Responsif mengikuti avatar, Emas-Champagne Cerah, Zero Camera Lock) */}
+            {!isIntroActive && hasEnteredMuseum && (
+              <SpatialWayfinding3D
+                portals={ZONE1_PORTAL_DOORS}
+                avatarPosRef={avatarPosRef}
+                active={isAtriumActive}
+              />
+            )}
+
+            {/* Predictive Prefetcher: Prepares Room 01 only when visitor approaches or hovers its portal */}
+            {!isIntroActive && hasEnteredMuseum && (
+              <PredictivePrefetcher
+                avatarPosRef={avatarPosRef}
+                active={isAtriumActive}
+                hoveredId={hoveredId}
+              />
+            )}
+
+            {/* Dinding Monumen Logo UNDIP dengan Lapisan Kayu Futuristik, Garis LED & Bendera */}
+            <CeremonialPodium
+              position={PODIUM_POS}
+              isSelected={selectedExhibit?.type === 'podium'}
+              isHovered={hoveredId === 'podium'}
+              isMobile={isLightMode}
+              showBoardVideo={!isIntroActive}
+              isVideoPaused={!isAtriumActive || isLowQuality}
+              hideBackdrop
+              hidePendant
+              onSelect={() => {}}
+              onSelectPrasasti={() => {}}
+              onHover={setHoveredId}
+            />
+
+            {/* Patung Monumental Pangeran Diponegoro di Tengah Antara Kedua Tangga Kembar */}
+            <DiponegoroStatue
+              position={[0, 0, -8.0]}
+              rotationY={0}
+              scale={1.15}
+              isSelected={selectedExhibit?.type === 'monument'}
+              isHovered={hoveredId === 'statue'}
+              onSelect={handleSelectStatue}
+              onHover={setHoveredId}
+            />
+
+            <CinematicIntro
+              active={isTourPlaying}
+              isIntroOpen={isIntroActive}
+              baseFov={isMobile ? 66 : 56}
+              onStateUpdate={setCinematicState}
+              onComplete={finishIntro}
+            />
+            <CanvasReadyNotifier onReady={markCanvasReady} />
+          </group>
+        </Suspense>
+      </ResidencySceneGroup>
+
+      {/* Room 01 Residency Group (retained temporarily on exit when budget permits) */}
+      {room01Portal && (
+        <ResidencySceneGroup
+          sceneId="yayasan-pendiri"
+          active={activeRoomId === 'yayasan-pendiri'}
+          mounted={isRoom01Mounted}
+        >
+          <Suspense fallback={<Room01SuspenseFallback />}>
+            <Zone1SubRoom
+              portal={room01Portal}
+              selectedFounderId={selectedFounderId}
+              selectedHistoryId={selectedHistoryId}
+              hoveredId={hoveredId}
+              isMobile={isLightMode}
+              active={activeRoomId === 'yayasan-pendiri'}
+              onSelectFounder={handleSelectFounder}
+              onSelectHistory={handleSelectHistory}
+              onHover={setHoveredId}
+              onExitRoom={handleExitRoom}
+            />
+            <Room01ShaderPreparer
+              active={activeRoomId === 'yayasan-pendiri'}
+              essentialReady={room01Load.essentialReady}
+              onReady={markCanvasReady}
+            />
+          </Suspense>
+        </ResidencySceneGroup>
+      )}
+
+      {/* Room 02-05 (loaded on-demand when active, compatible with SceneResidencyManager) */}
+      {activePortal && activePortal.id !== 'yayasan-pendiri' && (
+        <ResidencySceneGroup
+          sceneId={activePortal.id}
+          active={true}
+          mounted={true}
+        >
+          <Suspense fallback={null}>
+            <Zone1SubRoom
+              portal={activePortal}
+              selectedFounderId={selectedFounderId}
+              selectedHistoryId={selectedHistoryId}
+              hoveredId={hoveredId}
+              isMobile={isLightMode}
+              onSelectFounder={handleSelectFounder}
+              onSelectHistory={handleSelectHistory}
+              onHover={setHoveredId}
+              onExitRoom={handleExitRoom}
+            />
+            <CanvasReadyNotifier onReady={markCanvasReady} />
+          </Suspense>
+        </ResidencySceneGroup>
+      )}
+
+      <Suspense fallback={null}>
+        <ThirdPersonControls
+          resetSignal={resetSignal}
+          targetPosition={targetPosition}
+          spawnPosition={spawnPosition}
+          spawnYaw={spawnYaw}
+          bounds={activeRoomDims ? { ...activeRoomDims.bounds, maxY: activeRoomDims.height - 0.5 } : BOUNDS}
+          moveInputRef={moveInputRef}
+          hoveredRef={hoveredRef}
+          panelOpenRef={panelOpenRef}
+          draggedRef={draggedRef}
+          onProximityChange={setIsNearDirectory}
+          disabled={isIntroActive}
+          isSubRoom={Boolean(activeRoomId)}
+          subRoomObstacles={activeRoomDims?.obstacles}
+          focusTarget={focusTarget}
+          avatarId={selectedAvatar ?? 'male'}
+          onFocusArrived={handleFocusArrived}
+          onPositionChange={handlePositionChange}
+          externalPosRef={avatarPosRef}
+        />
+      </Suspense>
+    </>
+  )
+}
+
+/**
+ * Zone1HUD — HTML Overlay & Accessibility Layer for Zone 1 (rendered outside <Canvas>).
+ */
+export function Zone1HUD() {
+  const { isMobile, isCanvasReady, hasEnteredMuseum, moveInputRef } = useSceneLifecycle()
+  const {
+    selectedExhibit,
+    activeRoomId,
+    hasVisitedInitial,
+    introPhase,
+    narrativeSlideIndex,
+    isIntroFading,
+    cinematicState,
+  } = useZone1Store()
+  const {
+    handleSelectFounder,
+    handleSelectHistory,
+    handleSelectPodium,
+    handleSelectPrasasti,
+    handleClose,
+    handleReset,
+    handleTeleport,
+    handleExitRoom,
+    handleAdvancePhase,
+    finishIntro,
+  } = useZone1Actions()
+
+  const isIntroActive = introPhase !== 'done'
+  const room01Load = useProgressiveLoading('yayasan-pendiri')
+  const activePortal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId) ?? null,
+    [activeRoomId],
+  )
+
+  return (
+    <>
       {/* Accessible Screen-Reader & Keyboard Traversal for 3D Exhibits */}
       <nav aria-label="Navigasi Aksesibilitas Koleksi Pameran Zona 1" className="gr-sr-only-nav">
         <a href="#zone1-exhibits" className="gr-skip-nav">
           Loncat ke Daftar Aksesibel Koleksi Pameran Zona 1
         </a>
         <div id="zone1-exhibits" className="sr-only">
-          <h3>Daftar Pameran Tokoh Pendiri & Dokumen Sejarah Undip</h3>
+          <h3>Daftar Pameran Tokoh Pendiri &amp; Dokumen Sejarah Undip</h3>
           <ul>
             {UNDIP_LEADERSHIP_13.map((founder) => (
               <li key={founder.id}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectFounder(founder)}
-                >
+                <button type="button" onClick={() => handleSelectFounder(founder)}>
                   Buka Informasi Tokoh: {founder.name} ({founder.title})
                 </button>
               </li>
             ))}
             {HISTORY_EXHIBITS.map((hist) => (
               <li key={hist.id}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectHistory(hist)}
-                >
+                <button type="button" onClick={() => handleSelectHistory(hist)}>
                   Buka Arsip Sejarah: {hist.title} ({hist.period})
                 </button>
               </li>
@@ -549,156 +570,6 @@ export function Zone1({
           </ul>
         </div>
       </nav>
-
-
-      <Canvas
-        frameloop={!hasEnteredMuseum && isCanvasReady ? 'demand' : 'always'}
-        shadows={!isLightMode}
-        dpr={isLowQuality ? [1, 1] : isMobile || isMediumQuality ? [1, 1.25] : [1, 1.5]}
-        gl={{
-          antialias: !isMobile,
-          powerPreference: isMobile ? 'default' : 'high-performance',
-          stencil: false,
-        }}
-        onPointerMissed={handleClose}
-      >
-        <ZoneGraphicsController zone="zone1" />
-        <Zone1ExposureSync isInSubRoom={Boolean(activePortal)} isLowQuality={isLowQuality} />
-        {activePortal && <color attach="background" args={['#0e1724']} />}
-        <fog
-          attach="fog"
-          args={
-            activePortal
-              ? ['#0e1724', isExpandedSubRoom ? 45 : 15, isExpandedSubRoom ? 110 : 60]
-              : ['#dfd7ca', 45, 135]
-          }
-        />
-
-        <PerspectiveCamera
-          makeDefault
-          position={START_POSITION}
-          fov={isMobile ? 66 : 56}
-          near={0.1}
-          far={activePortal ? (isExpandedSubRoom ? 95 : 55) : 105}
-        />
-
-        {activePortal ? (
-          <Suspense fallback={null}>
-            <Zone1SubRoom
-              portal={activePortal}
-              selectedFounderId={selectedFounderId}
-              selectedHistoryId={selectedHistoryId}
-              hoveredId={hoveredId}
-              isMobile={isLightMode}
-              onSelectFounder={handleSelectFounder}
-              onSelectHistory={handleSelectHistory}
-              onHover={handleHover}
-              onExitRoom={handleExitRoom}
-            />
-            <CanvasReadyNotifier onReady={handleCanvasReady} />
-          </Suspense>
-        ) : (
-          <Suspense fallback={null}>
-            <group>
-              {/* HDRI Lingkungan Nyata (32-bit EXR) khusus Aula Utama Base Zone — halus & seimbang */}
-              {!isLightMode && <MuseumHDRIEnvironment intensity={0.38} rotationY={-Math.PI / 3} />}
-
-              {/* Physical Sky Dome visible through the vaulted skylight & fanlight */}
-              <AtriumSky />
-
-              {/* Pipeline Post-Processing HDR / Selective Bloom Halus (khusus Base Zone Desktop High) */}
-              {!isLowQuality && !isMediumQuality && !isMobile && <Zone1PostProcessing />}
-
-              {/* Berkas Cahaya Matahari Volumetrik & Kilau Debu Emas Halus */}
-              {!isLowQuality && <GodRaysShader intensity={isMediumQuality ? 0.16 : 0.22} isMobile={isMobile} />}
-
-              {/* Atmosfer & Kabut Volumetrik Galeri Museum (Dinonaktifkan pada mode Low & Medium) */}
-              {!isLowQuality && !isMediumQuality && <VolumetricFogShader density={0.45} isMobile={isMobile} />}
-
-              {/* Penguat Bayangan Sudut & Pertemuan Dinding-Lantai (Screen-space GTAO dinonaktifkan saat Zone1PostProcessing aktif agar tidak bentrok double EffectComposer) */}
-              {!isLowQuality && <SSAOShader enableScreenSpace={false} isMobile={isMobile} />}
-
-              <AtriumLighting
-                castShadows={!isLightMode}
-                isMobile={isMobile}
-                isMediumQuality={isMediumQuality}
-                isLowQuality={isLowQuality}
-              />
-              <GalleryEnvironment
-                isNearDirectory={isNearDirectory}
-                hoveredId={hoveredId}
-                isMobile={isMobile}
-                isLowQuality={isLowQuality}
-                portals={ZONE1_PORTAL_DOORS}
-                onSelectPortal={handleEnterRoom}
-                onHover={handleHover}
-              />
-
-              {/* Panduan Spatial Wayfinding Tutorial (Responsif mengikuti avatar, Emas-Champagne Cerah, Zero Camera Lock) */}
-              {!isIntroActive && hasEnteredMuseum && (
-                <SpatialWayfinding3D portals={ZONE1_PORTAL_DOORS} avatarPosRef={avatarPosRef} />
-              )}
-
-              {/* Dinding Monumen Logo UNDIP dengan Lapisan Kayu Futuristik, Garis LED & Bendera */}
-              <CeremonialPodium
-                position={PODIUM_POS}
-                isSelected={selectedExhibit?.type === 'podium'}
-                isHovered={hoveredId === 'podium'}
-                isMobile={isLightMode}
-                showBoardVideo={!isIntroActive && !isLowQuality}
-                hideBackdrop
-                hidePendant
-                onSelect={() => {}}
-                onSelectPrasasti={() => {}}
-                onHover={handleHover}
-              />
-
-              {/* Patung Monumental Pangeran Diponegoro di Tengah Antara Kedua Tangga Kembar */}
-              <DiponegoroStatue
-                position={[0, 0, -8.0]}
-                rotationY={0}
-                scale={1.15}
-                isSelected={selectedExhibit?.type === 'monument'}
-                isHovered={hoveredId === 'statue'}
-                onSelect={handleSelectStatue}
-                onHover={handleHover}
-              />
-
-              <CinematicIntro
-                active={isTourPlaying}
-                isIntroOpen={isIntroActive}
-                baseFov={isMobile ? 66 : 56}
-                onStateUpdate={setCinematicState}
-                onComplete={finishIntro}
-              />
-              <CanvasReadyNotifier onReady={handleCanvasReady} />
-            </group>
-          </Suspense>
-        )}
-
-        <Suspense fallback={null}>
-          <ThirdPersonControls
-            resetSignal={resetSignal}
-            targetPosition={targetPosition}
-            spawnPosition={spawnPosition}
-            spawnYaw={spawnYaw}
-            bounds={activeRoomDims?.bounds ?? BOUNDS}
-            moveInputRef={moveInputRef}
-            hoveredRef={hoveredRef}
-            panelOpenRef={panelOpenRef}
-            draggedRef={draggedRef}
-            onProximityChange={setIsNearDirectory}
-            disabled={isIntroActive}
-            isSubRoom={Boolean(activeRoomId)}
-            focusTarget={focusTarget}
-            avatarId={selectedAvatar}
-            onFocusArrived={handleFocusArrived}
-            onPositionChange={handlePositionChange}
-            externalPosRef={avatarPosRef}
-          />
-        </Suspense>
-      </Canvas>
-
 
       {/* Cinematic Intro Title, Editorial Statement, Letterbox & Captions (Canvas Judul & Tur Kamera) */}
       {introPhase !== 'done' && (hasVisitedInitial || hasEnteredMuseum || introPhase !== 'title') && (
@@ -755,6 +626,29 @@ export function Zone1({
           <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#e2e8f0' }}>
             {activePortal.title}
           </span>
+          {activePortal.id === 'yayasan-pendiri' && !room01Load.activeReady && !room01Load.error && (
+            <span style={{ fontSize: '0.78rem', color: '#facc15', fontWeight: 500 }}>
+              • Memuat {room01Load.networkProgress}%
+            </span>
+          )}
+          {activePortal.id === 'yayasan-pendiri' && room01Load.error && (
+            <button
+              type="button"
+              onClick={() => void progressiveLoader.retryScene('yayasan-pendiri')}
+              style={{
+                background: 'rgba(239, 68, 68, 0.2)',
+                border: '1px solid #ef4444',
+                color: '#fca5a5',
+                borderRadius: '999px',
+                padding: '3px 10px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Coba Lagi
+            </button>
+          )}
         </div>
       )}
 
@@ -781,12 +675,7 @@ export function Zone1({
       )}
 
       {/* Information Panel: Default right sidebar, expandable to large center modal */}
-      <ExhibitInformationPanel
-        selected={selectedExhibit}
-        onClose={handleClose}
-      />
-    </div>
+      <ExhibitInformationPanel selected={selectedExhibit} onClose={handleClose} />
+    </>
   )
 }
-
-export { Zone1 as Zone1Scene, Zone1 as GalleryScene }

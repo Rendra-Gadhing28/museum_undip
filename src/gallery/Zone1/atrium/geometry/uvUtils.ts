@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { assetCache } from '../../cache'
 
 /**
  * Generates clean, uniform triplanar/box-projected UVs in world meters
@@ -49,4 +50,19 @@ export function applyWorldBoxUVs(geom: THREE.BufferGeometry, metersPerTile = 2.0
 
   geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
   return geom
+}
+
+/**
+ * Builds a BoxGeometry with world-meter triplanar UVs (cached in assetCache by dimensions & tile scale).
+ */
+export function boxWithWorldUV(
+  w: number,
+  h: number,
+  d: number,
+  metersPerTile = 2.0,
+): THREE.BufferGeometry {
+  const key = `wuv-box-${w.toFixed(3)}-${h.toFixed(3)}-${d.toFixed(3)}-${metersPerTile.toFixed(2)}`
+  return assetCache.getGeometry(key, () =>
+    applyWorldBoxUVs(new THREE.BoxGeometry(w, h, d), metersPerTile),
+  )
 }

@@ -26,6 +26,7 @@ interface Zone1SubRoomProps {
   selectedHistoryId: string | null
   hoveredId: string | null
   isMobile?: boolean
+  active?: boolean
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
   onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => void
   onHover: (id: string | null) => void
@@ -235,6 +236,7 @@ export function Zone1SubRoom({
   selectedHistoryId,
   hoveredId,
   isMobile = false,
+  active = true,
   onSelectFounder,
   onSelectHistory,
   onHover,
@@ -266,6 +268,7 @@ export function Zone1SubRoom({
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onSelectHistory={onSelectHistory}
         onHover={onHover}
         onExitRoom={onExitRoom}
@@ -296,6 +299,7 @@ export function Zone1SubRoom({
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onSelectHistory={onSelectHistory}
         onHover={onHover}
         onExitRoom={onExitRoom}
@@ -310,6 +314,7 @@ export function Zone1SubRoom({
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onSelectHistory={onSelectHistory}
         onHover={onHover}
         onExitRoom={onExitRoom}

@@ -7,7 +7,8 @@ import { WebGLErrorBoundary } from './shared/WebGLErrorBoundary'
 import { MuseumInteractivePreloader } from './cinematic/MuseumInteractivePreloader'
 import type { AvatarGender } from './shared/RobloxAvatar'
 import { museumAudio } from './audio'
-import { GraphicsQualityProvider, useGraphicsQuality } from './graphics'
+import { GraphicsDebugHUD, GraphicsQualityProvider, useGraphicsQuality } from './graphics'
+import { MuseumCanvas, SceneLifecycleProvider } from './runtime'
 import {
   SESSION_IDLE_TIMEOUT_MS,
   clearPreloaderSession,
@@ -19,9 +20,12 @@ import {
 import './Zone1/gallery.css'
 
 // Dynamic code-splitting for each 3D zone (Zona 1, Zona 2, Zona 3)
-const Zone1 = lazy(() => import('./Zone1/Zone1').then((m) => ({ default: m.Zone1 })))
-const Zone2 = lazy(() => import('./Zone2/Zone2').then((m) => ({ default: m.Zone2 })))
-const Zone3 = lazy(() => import('./Zone3/Zone3').then((m) => ({ default: m.Zone3 })))
+const Zone1Scene = lazy(() => import('./Zone1/Zone1').then((m) => ({ default: m.Zone1Scene })))
+const Zone1HUD = lazy(() => import('./Zone1/Zone1').then((m) => ({ default: m.Zone1HUD })))
+const Zone2Scene = lazy(() => import('./Zone2/Zone2').then((m) => ({ default: m.Zone2Scene })))
+const Zone2HUD = lazy(() => import('./Zone2/Zone2').then((m) => ({ default: m.Zone2HUD })))
+const Zone3Scene = lazy(() => import('./Zone3/Zone3').then((m) => ({ default: m.Zone3Scene })))
+const Zone3HUD = lazy(() => import('./Zone3/Zone3').then((m) => ({ default: m.Zone3HUD })))
 
 export const ZONES_DATA: ZoneDisplayInfo[] = [
   { id: 'zone1', title: 'Zona 1', subtitle: 'Sejarah & Rektorat', icon: '' },
@@ -43,8 +47,12 @@ export function MasterMuseum() {
 
 function MasterMuseumContent() {
   const { quality, setQuality } = useGraphicsQuality()
-  const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender | null>(null)
-  const [hasEnteredMuseum, setHasEnteredMuseum] = useState(false)
+  const isSkipPreloader =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('skipPreloader')
+  const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender | null>(
+    isSkipPreloader ? 'male' : null,
+  )
+  const [hasEnteredMuseum, setHasEnteredMuseum] = useState(isSkipPreloader)
   const [canMountViewport, setCanMountViewport] = useState(false)
   const [isZone1CanvasReady, setIsZone1CanvasReady] = useState(false)
   const [isIntroActive, setIsIntroActive] = useState(false)
@@ -227,6 +235,8 @@ function MasterMuseumContent() {
       )}
       {/* Kontrol Aksesibilitas Suara (TTS) Global untuk Disabilitas */}
       <AccessibilityTTSBar />
+      {/* HUD Diagnostik Grafis (Tekan 'G' atau ?hud=1 untuk menampilkan) */}
+      {hasEnteredMuseum && <GraphicsDebugHUD />}
       {/* Loading Overlay Transisi Antar-Zona Elegan */}
       <ZoneTransitionLoader phase={phase} targetZone={targetZone} />
 
@@ -369,44 +379,40 @@ function MasterMuseumContent() {
         </aside>
       )}
 
-      {/* Render Viewport: Memuat bundel zona yang aktif secara bertahap agar preloader tidak patah-patah */}
+      {/* Render Viewport: Persistent Canvas & WebGLRenderer across all zones and sub-rooms */}
       <main className="gr-zone-viewport">
         {canMountViewport && (
-          <WebGLErrorBoundary>
-            <Suspense
-              fallback={
-                hasEnteredMuseum ? (
-                  <ZoneTransitionLoader phase="active" targetZone={targetZone} />
-                ) : null
-              }
-            >
-              {currentZone === 'zone1' && (
-                <Zone1
-                  onSwitchZone={handleSwitchZone}
-                  onIntroStateChange={setIsIntroActive}
-                  selectedAvatar={selectedAvatar}
-                  skipPreloader={hasEnteredMuseum}
-                  hasEnteredMuseum={hasEnteredMuseum}
-                  onCanvasReady={handleZone1CanvasReady}
-                  onPreloaderComplete={handlePreloaderLoaded}
-                />
-              )}
-              {currentZone === 'zone2' && (
-                <Zone2
-                  onSwitchZone={handleSwitchZone}
-                  selectedAvatar={selectedAvatar}
-                  onCanvasReady={handleZone1CanvasReady}
-                />
-              )}
-              {currentZone === 'zone3' && (
-                <Zone3
-                  onSwitchZone={handleSwitchZone}
-                  selectedAvatar={selectedAvatar}
-                  onCanvasReady={handleZone1CanvasReady}
-                />
-              )}
-            </Suspense>
-          </WebGLErrorBoundary>
+          <SceneLifecycleProvider
+            currentZone={currentZone}
+            selectedAvatar={selectedAvatar}
+            hasEnteredMuseum={hasEnteredMuseum}
+            isIntroActive={isIntroActive}
+            onCanvasReady={handleZone1CanvasReady}
+          >
+            <WebGLErrorBoundary>
+              <MuseumCanvas
+                sceneContent={
+                  <>
+                    {currentZone === 'zone1' && (
+                      <Zone1Scene
+                        onIntroStateChange={setIsIntroActive}
+                        skipPreloader={hasEnteredMuseum}
+                      />
+                    )}
+                    {currentZone === 'zone2' && <Zone2Scene />}
+                    {currentZone === 'zone3' && <Zone3Scene onSwitchZone={handleSwitchZone} />}
+                  </>
+                }
+                overlayContent={
+                  <Suspense fallback={null}>
+                    {currentZone === 'zone1' && <Zone1HUD />}
+                    {currentZone === 'zone2' && <Zone2HUD />}
+                    {currentZone === 'zone3' && <Zone3HUD />}
+                  </Suspense>
+                }
+              />
+            </WebGLErrorBoundary>
+          </SceneLifecycleProvider>
         )}
       </main>
     </div>

@@ -5,7 +5,9 @@ import './debugHud.css'
 
 export function GraphicsDebugHUD() {
   const [metrics, setMetrics] = useState<GfxMetrics>(ZoneGraphicsManager.getMetrics())
-  const [isOpen, setIsOpen] = useState(true)
+  const [isOpen, setIsOpen] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).has('hud') : false,
+  )
   const [isMinimized, setIsMinimized] = useState(false)
 
   useEffect(() => {
@@ -112,7 +114,15 @@ export function GraphicsDebugHUD() {
             </div>
             <div className="gfx-cell">
               <span className="gfx-label">Framerate:</span>
-              <span className="gfx-val fps">{metrics.fps} FPS</span>
+              <span className="gfx-val fps">{metrics.fps} FPS ({metrics.frameTimeMs.toFixed(1)} ms)</span>
+            </div>
+            <div className="gfx-cell">
+              <span className="gfx-label">Preset Kualitas:</span>
+              <span className="gfx-val highlight">{metrics.qualityMode.toUpperCase()}</span>
+            </div>
+            <div className="gfx-cell">
+              <span className="gfx-label">Geometries:</span>
+              <span className="gfx-val">{metrics.geometryCount} Geo</span>
             </div>
             <div className="gfx-cell">
               <span className="gfx-label">Jumlah Lampu:</span>
@@ -139,6 +149,12 @@ export function GraphicsDebugHUD() {
               <span className="gfx-val">{metrics.textureCount} Tex</span>
             </div>
             <div className="gfx-cell">
+              <span className="gfx-label">Est. VRAM / Budget:</span>
+              <span className={`gfx-val ${metrics.vramEstimatedMB > metrics.vramBudgetMB ? 'fps' : ''}`}>
+                {metrics.vramEstimatedMB.toFixed(1)} / {metrics.vramBudgetMB} MB
+              </span>
+            </div>
+            <div className="gfx-cell">
               <span className="gfx-label">Draw Calls:</span>
               <span className="gfx-val">{metrics.drawCalls}</span>
             </div>
@@ -157,6 +173,17 @@ export function GraphicsDebugHUD() {
           </div>
 
           <div className="gfx-hud-footer">
+            <button
+              type="button"
+              className="gfx-icon-btn"
+              style={{ marginBottom: 6, width: '100%', fontSize: 11 }}
+              onClick={() => {
+                const fn = (window as unknown as Record<string, (() => unknown) | undefined>).__VRAM_REPORT__
+                fn?.()
+              }}
+            >
+              Log Top 15 VRAM Textures (Console)
+            </button>
             <small>
               <em>Klik <strong>EXAGGERATE 3X</strong> untuk pembuktian visual seketika. Tekan <strong>'G'</strong> untuk sembunyikan.</em>
             </small>

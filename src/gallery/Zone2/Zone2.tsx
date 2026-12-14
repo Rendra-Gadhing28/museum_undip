@@ -1,13 +1,11 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useCallback, useEffect, useMemo } from 'react'
 import { PerspectiveCamera } from '@react-three/drei'
-import type { SelectedExhibit, SectionType } from '../Zone1/types'
+import type { SectionType } from '../Zone1/types'
 import { ThirdPersonControls } from '../Zone1/ThirdPersonControls'
 import { DesktopHints } from '../Zone1/DesktopHints'
 import { MobileControls } from '../Zone1/MobileControls'
 import { ExhibitInformationPanel } from '../Zone1/ExhibitInformationPanel'
 import { WayfindingPrompt } from '../Zone1/WayfindingPrompt'
-import type { AvatarGender } from '../shared/RobloxAvatar'
 import { Zone2Lighting } from './Zone2Lighting'
 import { Zone2Environment } from './Zone2Environment'
 import { Zone2SubRoom } from './Zone2SubRoom'
@@ -21,85 +19,60 @@ import {
   computeZone2SubRoomDimensions,
   getZone2RoomExhibits,
   type Zone2PortalDoor,
-  type Zone2RoomId,
 } from './subRooms'
-import type { Zone2Exhibit, ZoneId } from './types'
-import { ZoneGraphicsController, useGraphicsQuality } from '../graphics'
+import type { Zone2Exhibit } from './types'
 import { museumAudio } from '../audio'
-import { getPersistedMuseumState, savePersistedMuseumState } from '../shared/sessionTimeout'
+import { savePersistedMuseumState } from '../shared/sessionTimeout'
+import { ResidencySceneGroup, sceneResidencyManager, useSceneLifecycle } from '../runtime'
+import { useZone2Store } from './useZone2Store'
 import '../Zone1/gallery.css'
 
-function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    const check = () =>
-      setIsMobile(window.innerWidth <= 820 || window.matchMedia('(pointer: coarse)').matches)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
-}
-
-interface Zone2Props {
-  onSwitchZone?: (zoneId: ZoneId) => void
-  selectedAvatar?: AvatarGender
-  onCanvasReady?: () => void
-}
-
 /**
- * Museum Virtual Undip — Zone 2: Historical Knowledge & Research Heritage Hall
- * - Base Zone: Open central Javanese floor medallion (no central pedestal),
- *   3-layer historical walls, 5 rounded-arch portals, orientation area.
- * - 5 Enterable Sub-Rooms (Ruang 01 – Ruang 05) with CampusTransformationDiorama in Ruang 03.
+ * Zone2Scene — 3D Scene Content for Zone 2 (rendered inside persistent <MuseumCanvas>).
  */
-export function Zone2({ onSwitchZone: _onSwitchZone, selectedAvatar = 'male', onCanvasReady }: Zone2Props) {
-  const isMobile = useIsMobile()
-  const { isLowQuality } = useGraphicsQuality()
-  const [initialSaved] = useState(() => getPersistedMuseumState())
-  const isRestoringZone2 = initialSaved?.zone === 'zone2'
-  const restoredRoomId =
-    isRestoringZone2 &&
-    initialSaved?.zone2RoomId &&
-    ZONE2_PORTAL_DOORS.some((p) => p.id === initialSaved.zone2RoomId)
-      ? (initialSaved.zone2RoomId as Zone2RoomId)
-      : null
+export function Zone2Scene() {
+  const {
+    isMobile,
+    selectedAvatar,
+    markCanvasReady,
+    moveInputRef,
+    hoveredId,
+    hoveredRef,
+    setHoveredId,
+    panelOpenRef,
+    setPanelOpen,
+    draggedRef,
+    registerPointerMissedHandler,
+  } = useSceneLifecycle()
 
-  const [selectedExhibit, setSelectedExhibit] = useState<SelectedExhibit | null>(null)
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [activeRoomId, setActiveRoomId] = useState<Zone2RoomId | null>(restoredRoomId)
-  const [spawnPosition, setSpawnPosition] = useState<[number, number, number]>(() =>
-    isRestoringZone2 && initialSaved?.position ? initialSaved.position : ZONE2_START_POSITION,
-  )
-  const [spawnYaw, setSpawnYaw] = useState<number>(() =>
-    isRestoringZone2 && initialSaved?.yaw !== undefined ? initialSaved.yaw : Math.PI,
-  )
-  const [resetSignal, setResetSignal] = useState(0)
-  const [targetPosition, setTargetPosition] = useState<[number, number, number] | null>(null)
-  const [isNearDirectory, setIsNearDirectory] = useState(false)
+  const {
+    selectedExhibit,
+    activeRoomId,
+    spawnPosition,
+    spawnYaw,
+    resetSignal,
+    targetPosition,
+    setSelectedExhibit,
+    setActiveRoomId,
+    setSpawnPosition,
+    setSpawnYaw,
+    setTargetPosition,
+    setIsNearDirectory,
+  } = useZone2Store()
 
   useEffect(() => {
-    if (!onCanvasReady) return
-    const timer = window.setTimeout(() => onCanvasReady(), 350)
+    const timer = window.setTimeout(() => markCanvasReady(), 350)
     return () => window.clearTimeout(timer)
-  }, [onCanvasReady])
-
-  const moveInputRef = useRef<{ forward: number; strafe: number }>({ forward: 0, strafe: 0 })
-  const hoveredRef = useRef<string | null>(null)
-  const panelOpenRef = useRef(false)
-  const draggedRef = useRef(false)
+  }, [markCanvasReady])
 
   useEffect(() => {
-    hoveredRef.current = hoveredId
-    document.body.style.cursor = hoveredId ? 'pointer' : ''
-    return () => {
-      document.body.style.cursor = ''
-    }
-  }, [hoveredId])
+    setPanelOpen(selectedExhibit !== null)
+  }, [selectedExhibit, setPanelOpen])
 
   useEffect(() => {
-    panelOpenRef.current = selectedExhibit !== null
-  }, [selectedExhibit])
+    registerPointerMissedHandler(() => setSelectedExhibit(null))
+    return () => registerPointerMissedHandler(null)
+  }, [registerPointerMissedHandler, setSelectedExhibit])
 
   const activePortal = useMemo(
     () => ZONE2_PORTAL_DOORS.find((p) => p.id === activeRoomId) ?? null,
@@ -112,35 +85,49 @@ export function Zone2({ onSwitchZone: _onSwitchZone, selectedAvatar = 'male', on
     return computeZone2SubRoomDimensions(exhibits.length, activePortal.id)
   }, [activePortal])
 
-  const handleSelectExhibit = useCallback((exhibit: Zone2Exhibit) => {
-    if (draggedRef.current) return
-    museumAudio.unlock()
-    museumAudio.playModalOpen()
-    setSelectedExhibit({
-      type: exhibit.category as any,
-      data: exhibit,
-    })
-  }, [])
+  const handleSelectExhibit = useCallback(
+    (exhibit: Zone2Exhibit) => {
+      if (draggedRef.current) return
+      museumAudio.unlock()
+      museumAudio.playModalOpen()
+      setSelectedExhibit({
+        type: exhibit.category as any,
+        data: exhibit,
+      })
+    },
+    [draggedRef, setSelectedExhibit],
+  )
 
-  const handleEnterRoom = useCallback((portal: Zone2PortalDoor) => {
-    if (draggedRef.current) return
-    museumAudio.unlock()
-    museumAudio.playDoorTransition()
-    const exhibits = getZone2RoomExhibits(portal)
-    const dims = computeZone2SubRoomDimensions(exhibits.length, portal.id)
-    setSelectedExhibit(null)
-    setHoveredId(null)
-    setActiveRoomId(portal.id)
-    setSpawnPosition(dims.spawnPosition)
-    setSpawnYaw(Math.PI)
-    setTargetPosition(null)
-    savePersistedMuseumState({
-      zone: 'zone2',
-      zone2RoomId: portal.id,
-      position: dims.spawnPosition,
-      yaw: Math.PI,
-    })
-  }, [])
+  const handleEnterRoom = useCallback(
+    (portal: Zone2PortalDoor) => {
+      if (draggedRef.current) return
+      museumAudio.unlock()
+      museumAudio.playDoorTransition()
+      const exhibits = getZone2RoomExhibits(portal)
+      const dims = computeZone2SubRoomDimensions(exhibits.length, portal.id)
+      setSelectedExhibit(null)
+      setHoveredId(null)
+      setActiveRoomId(portal.id)
+      setSpawnPosition(dims.spawnPosition)
+      setSpawnYaw(Math.PI)
+      setTargetPosition(null)
+      savePersistedMuseumState({
+        zone: 'zone2',
+        zone2RoomId: portal.id,
+        position: dims.spawnPosition,
+        yaw: Math.PI,
+      })
+    },
+    [
+      draggedRef,
+      setActiveRoomId,
+      setHoveredId,
+      setSelectedExhibit,
+      setSpawnPosition,
+      setSpawnYaw,
+      setTargetPosition,
+    ],
+  )
 
   const handleExitRoom = useCallback(() => {
     if (draggedRef.current) return
@@ -160,7 +147,16 @@ export function Zone2({ onSwitchZone: _onSwitchZone, selectedAvatar = 'male', on
       position: nextPos,
       yaw: nextYaw,
     })
-  }, [activeRoomId])
+  }, [
+    activeRoomId,
+    draggedRef,
+    setActiveRoomId,
+    setHoveredId,
+    setSelectedExhibit,
+    setSpawnPosition,
+    setSpawnYaw,
+    setTargetPosition,
+  ])
 
   const handlePositionChange = useCallback(
     (position: [number, number, number], yaw: number) => {
@@ -174,99 +170,110 @@ export function Zone2({ onSwitchZone: _onSwitchZone, selectedAvatar = 'male', on
     [activeRoomId],
   )
 
-  const handleHover = useCallback((id: string | null) => {
-    if (id && id !== hoveredRef.current) {
-      museumAudio.playHover()
-    }
-    setHoveredId(id)
+  const selectedExhibitId = selectedExhibit?.data?.id ?? null
+
+  useEffect(() => {
+    sceneResidencyManager.activateScene('zone2-hub')
   }, [])
 
+  return (
+    <ResidencySceneGroup sceneId="zone2-hub" active={true} mounted={true}>
+      {/* Warm Historical Gallery Horizon */}
+      <color attach="background" args={['#241d17']} />
+      <fog attach="fog" args={['#241d17', 28, 62]} />
+
+      <PerspectiveCamera
+        makeDefault
+        position={spawnPosition}
+        fov={isMobile ? 64 : 55}
+        near={0.1}
+        far={80}
+      />
+
+      <Suspense fallback={null}>
+        {/* Warm Historical Lighting (3200K–3500K) + 1K Indoor HDRI */}
+        <Zone2Lighting isMobile={isMobile} />
+
+        {activePortal ? (
+          <Zone2SubRoom
+            portal={activePortal}
+            selectedId={selectedExhibitId}
+            hoveredId={hoveredId}
+            isMobile={isMobile}
+            onSelectExhibit={handleSelectExhibit}
+            onHover={setHoveredId}
+            onExitRoom={handleExitRoom}
+          />
+        ) : (
+          <Zone2Environment
+            hoveredId={hoveredId}
+            isNearDirectory={useZone2Store.getState().isNearDirectory}
+            isMobile={isMobile}
+            onSelectMonument={handleSelectExhibit}
+            onSelectPortal={handleEnterRoom}
+            onHover={setHoveredId}
+          />
+        )}
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <ThirdPersonControls
+          resetSignal={resetSignal}
+          targetPosition={targetPosition}
+          spawnPosition={spawnPosition}
+          spawnYaw={spawnYaw}
+          bounds={activeRoomDims?.bounds ?? ZONE2_BOUNDS}
+          isSubRoom={true}
+          avatarId={selectedAvatar ?? 'male'}
+          moveInputRef={moveInputRef}
+          hoveredRef={hoveredRef}
+          panelOpenRef={panelOpenRef}
+          draggedRef={draggedRef}
+          onProximityChange={setIsNearDirectory}
+          onPositionChange={handlePositionChange}
+        />
+      </Suspense>
+    </ResidencySceneGroup>
+  )
+}
+
+/**
+ * Zone2HUD — HTML Overlay Layer for Zone 2 (rendered outside <Canvas>).
+ */
+export function Zone2HUD() {
+  const { isMobile, moveInputRef } = useSceneLifecycle()
+  const {
+    selectedExhibit,
+    activeRoomId,
+    isNearDirectory,
+    setSelectedExhibit,
+    incrementResetSignal,
+    setTargetPosition,
+  } = useZone2Store()
+
   const handleReset = useCallback(() => {
-    setResetSignal((s) => s + 1)
+    incrementResetSignal()
     setTargetPosition(null)
-  }, [])
+  }, [incrementResetSignal, setTargetPosition])
 
   const handleClose = useCallback(() => {
     museumAudio.playModalClose()
     setSelectedExhibit(null)
-  }, [])
+  }, [setSelectedExhibit])
 
-  const handleTeleport = useCallback((section: SectionType) => {
-    if (activeRoomId !== null) return
-    if (section === 'entrance') setTargetPosition(ZONE2_TARGETS.entrance)
-    else if (section === 'founders' || section === 'history') setTargetPosition(ZONE2_TARGETS.faculties)
-    else if (section === 'map') setTargetPosition(ZONE2_TARGETS.transformation)
-    else if (section === 'podium' || section === 'prasasti') setTargetPosition(ZONE2_TARGETS.monument)
-  }, [activeRoomId])
-
-  const selectedExhibitId = selectedExhibit?.data?.id ?? null
+  const handleTeleport = useCallback(
+    (section: SectionType) => {
+      if (activeRoomId !== null) return
+      if (section === 'entrance') setTargetPosition(ZONE2_TARGETS.entrance)
+      else if (section === 'founders' || section === 'history') setTargetPosition(ZONE2_TARGETS.faculties)
+      else if (section === 'map') setTargetPosition(ZONE2_TARGETS.transformation)
+      else if (section === 'podium' || section === 'prasasti') setTargetPosition(ZONE2_TARGETS.monument)
+    },
+    [activeRoomId, setTargetPosition],
+  )
 
   return (
-    <div className={`gr-root${isMobile ? ' is-mobile' : ''}`}>
-      <Canvas
-        shadows={!isMobile && !isLowQuality}
-        dpr={isLowQuality ? [1, 1] : [1, isMobile ? 1.0 : 1.5]}
-        gl={{ antialias: !isMobile && !isLowQuality, powerPreference: 'high-performance' }}
-        onPointerMissed={() => setSelectedExhibit(null)}
-      >
-        <ZoneGraphicsController zone="zone2" />
-        {/* Warm Historical Gallery Horizon */}
-        <color attach="background" args={['#241d17']} />
-        <fog attach="fog" args={['#241d17', 28, 62]} />
-
-        <PerspectiveCamera
-          makeDefault
-          position={spawnPosition}
-          fov={isMobile ? 64 : 55}
-          near={0.1}
-          far={80}
-        />
-
-        <Suspense fallback={null}>
-          {/* Warm Historical Lighting (3200K–3500K) + 1K Indoor HDRI */}
-          <Zone2Lighting isMobile={isMobile} />
-
-          {activePortal ? (
-            <Zone2SubRoom
-              portal={activePortal}
-              selectedId={selectedExhibitId}
-              hoveredId={hoveredId}
-              isMobile={isMobile}
-              onSelectExhibit={handleSelectExhibit}
-              onHover={handleHover}
-              onExitRoom={handleExitRoom}
-            />
-          ) : (
-            <Zone2Environment
-              hoveredId={hoveredId}
-              isNearDirectory={isNearDirectory}
-              isMobile={isMobile}
-              onSelectMonument={handleSelectExhibit}
-              onSelectPortal={handleEnterRoom}
-              onHover={handleHover}
-            />
-          )}
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <ThirdPersonControls
-            resetSignal={resetSignal}
-            targetPosition={targetPosition}
-            spawnPosition={spawnPosition}
-            spawnYaw={spawnYaw}
-            bounds={activeRoomDims?.bounds ?? ZONE2_BOUNDS}
-            isSubRoom={true}
-            avatarId={selectedAvatar}
-            moveInputRef={moveInputRef}
-            hoveredRef={hoveredRef}
-            panelOpenRef={panelOpenRef}
-            draggedRef={draggedRef}
-            onProximityChange={setIsNearDirectory}
-            onPositionChange={handlePositionChange}
-          />
-        </Suspense>
-      </Canvas>
-
+    <>
       {/* Subtle Desktop Navigation Hints */}
       {!isMobile && <DesktopHints />}
 
@@ -287,10 +294,7 @@ export function Zone2({ onSwitchZone: _onSwitchZone, selectedAvatar = 'male', on
       />
 
       {/* Information Panel Modal */}
-      <ExhibitInformationPanel
-        selected={selectedExhibit}
-        onClose={handleClose}
-      />
-    </div>
+      <ExhibitInformationPanel selected={selectedExhibit} onClose={handleClose} />
+    </>
   )
 }

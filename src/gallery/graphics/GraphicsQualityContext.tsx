@@ -50,7 +50,10 @@ interface GraphicsQualityContextValue {
   quality: GraphicsQualityMode
   isLowQuality: boolean
   isMediumQuality: boolean
+  isManualOverride: boolean
+  deviceCeiling: GraphicsQualityMode
   setQuality: (mode: GraphicsQualityMode) => void
+  setAutoQuality: (mode: GraphicsQualityMode) => void
   toggleQuality: () => void
 }
 
@@ -58,11 +61,26 @@ const GraphicsQualityContext = createContext<GraphicsQualityContextValue>({
   quality: 'high',
   isLowQuality: false,
   isMediumQuality: false,
+  isManualOverride: false,
+  deviceCeiling: 'high',
   setQuality: () => {},
+  setAutoQuality: () => {},
   toggleQuality: () => {},
 })
 
+function hasSavedQualityPreference(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY)
+    return saved === 'low' || saved === 'medium' || saved === 'high'
+  } catch {
+    return false
+  }
+}
+
 export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
+  const [deviceCeiling] = useState<GraphicsQualityMode>(() => detectDeviceDefaultQuality())
+  const [isManualOverride, setIsManualOverride] = useState<boolean>(() => hasSavedQualityPreference())
   const [quality, setQualityState] = useState<GraphicsQualityMode>(() => {
     const initial = readInitialQuality()
     syncQualityGlobals(initial)
@@ -71,18 +89,25 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     syncQualityGlobals(quality)
+    if (!isManualOverride) return
     try {
       window.localStorage.setItem(STORAGE_KEY, quality)
     } catch {
       // Ignore storage access errors
     }
-  }, [quality])
+  }, [quality, isManualOverride])
 
   const setQuality = useCallback((mode: GraphicsQualityMode) => {
+    setIsManualOverride(true)
     setQualityState(mode)
   }, [])
 
+  const setAutoQuality = useCallback((mode: GraphicsQualityMode) => {
+    setQualityState((prev) => (prev === mode ? prev : mode))
+  }, [])
+
   const toggleQuality = useCallback(() => {
+    setIsManualOverride(true)
     setQualityState((prev) => (prev === 'high' ? 'medium' : prev === 'medium' ? 'low' : 'high'))
   }, [])
 
@@ -91,10 +116,13 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
       quality,
       isLowQuality: quality === 'low',
       isMediumQuality: quality === 'medium',
+      isManualOverride,
+      deviceCeiling,
       setQuality,
+      setAutoQuality,
       toggleQuality,
     }),
-    [quality, setQuality, toggleQuality],
+    [quality, isManualOverride, deviceCeiling, setQuality, setAutoQuality, toggleQuality],
   )
 
   return (

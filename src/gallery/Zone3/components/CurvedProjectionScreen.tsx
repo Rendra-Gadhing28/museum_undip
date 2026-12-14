@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
-import undipProfileVideo from '../../../assets/video/Video-Profile-UNDIP-(2025-2029)-UNDIP-Noble-(Bermartabat)-UNDIP-Valuable-(Bermanfaat).mp4'
+const UNDIP_PROFILE_VIDEO_URL = '/video/undip-profile.mp4'
+const UNDIP_PROFILE_POSTER_URL = '/video/undip-profile-poster.webp'
 import { assetCache } from '../../Zone1/cache'
 import { ZONE3_PALETTE, ZONE3_THEATER } from '../layout'
 import { getZone3Materials } from '../zone3Materials'
@@ -162,10 +163,11 @@ export function CurvedProjectionScreen({
     if (videoRef.current) return videoRef.current
 
     const video = document.createElement('video')
-    video.src = undipProfileVideo
+    video.src = UNDIP_PROFILE_VIDEO_URL
+    video.poster = UNDIP_PROFILE_POSTER_URL
     video.crossOrigin = 'anonymous'
     video.playsInline = true
-    video.preload = 'metadata'
+    video.preload = 'none'
     video.muted = isMuted
 
     const vTex = new THREE.VideoTexture(video)

@@ -31,10 +31,12 @@ export interface Zone1PortalDoor {
 }
 
 /**
- * Penataan 5 pintu di Base Zone 1 secara Simetris sesuai Bab 3.3 Dokumen Acuan:
- * - Dinding Kiri (x = -HALL.halfWidth): Pintu 01 & Pintu 02
- * - Dinding Kanan (x = +HALL.halfWidth): Pintu 03 & Pintu 04
- * - Dinding Belakang (z = HALL.zBack, Sumbu Tengah x = 0): Pintu 05 membingkai Feature Wall UNDIP
+ * Penataan 5 pintu di Base Zone 1 secara Zig-Zag (dimulai dari Kiri Ruang 01):
+ * - RUANG 01 (Kiri, z = +20.0)
+ * - RUANG 02 (Kanan, z = +12.0)
+ * - RUANG 03 (Kiri, z = +4.0)
+ * - RUANG 04 (Kanan, z = -4.0)
+ * - RUANG 05 (Kiri Mezzanine, y = 4.8, z = -18.0)
  */
 export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
@@ -43,9 +45,9 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     title: 'Ruang Prakarsa Undip For All',
     subtitle: 'Berdirinya Undip, Akta 1956, SK 1960 & PP 1961',
     wall: 'left',
-    position: [-(HALL.halfWidth - 0.04), 0, 4.0],
+    position: [-(HALL.halfWidth - 0.04), 0, 20.0],
     rotationY: Math.PI / 2,
-    returnPosition: [-(HALL.halfWidth - 2.6), EYE_HEIGHT, 4.0],
+    returnPosition: [-(HALL.halfWidth - 2.6), EYE_HEIGHT, 20.0],
     roofStyle: 'coffered-skylight',
     founderIds: UNDIP_FOUNDERS_5.map((f) => f.id),
     historyIds: [
@@ -60,10 +62,10 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     doorNumber: 'RUANG 02',
     title: 'Ruang Patriotisme Diponegoro',
     subtitle: 'Jujur, Berani, Adil & Amanat Presiden Soekarno',
-    wall: 'left',
-    position: [-(HALL.halfWidth - 0.04), 0, -4.0],
-    rotationY: Math.PI / 2,
-    returnPosition: [-(HALL.halfWidth - 2.6), EYE_HEIGHT, -4.0],
+    wall: 'right',
+    position: [HALL.halfWidth - 0.04, 0, 12.0],
+    rotationY: -Math.PI / 2,
+    returnPosition: [HALL.halfWidth - 2.6, EYE_HEIGHT, 12.0],
     roofStyle: 'labyrinth-pvc',
     founderIds: [],
     historyIds: [
@@ -76,10 +78,10 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     doorNumber: 'RUANG 03',
     title: 'Ruang Dharma Kepemimpinan',
     subtitle: 'Jejak Kepemimpinan Rektor Undip',
-    wall: 'right',
-    position: [HALL.halfWidth - 0.04, 0, 4.0],
-    rotationY: -Math.PI / 2,
-    returnPosition: [HALL.halfWidth - 2.6, EYE_HEIGHT, 4.0],
+    wall: 'left',
+    position: [-(HALL.halfWidth - 0.04), 0, 4.0],
+    rotationY: Math.PI / 2,
+    returnPosition: [-(HALL.halfWidth - 2.6), EYE_HEIGHT, 4.0],
     roofStyle: 'octagon-dome',
     founderIds: UNDIP_LEADERSHIP_13.map((f) => f.id),
     historyIds: ['archives-kronologi-rektor-1961-2019'],
@@ -109,10 +111,10 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     doorNumber: 'RUANG 05',
     title: 'Ruang Puncak Jaya Wijaya',
     subtitle: 'Pencapaian & Prestasi Nasional serta Internasional Undip',
-    wall: 'right',
-    position: [HALL.halfWidth - 0.04, 4.8, -18.0],
-    rotationY: -Math.PI / 2,
-    returnPosition: [HALL.halfWidth - 2.6, 4.8 + EYE_HEIGHT, -18.0],
+    wall: 'left',
+    position: [-(HALL.halfWidth - 0.04), 4.8, -18.0],
+    rotationY: Math.PI / 2,
+    returnPosition: [-(HALL.halfWidth - 2.6), 4.8 + EYE_HEIGHT, -18.0],
     roofStyle: 'radial-dome',
     founderIds: [],
     historyIds: [
@@ -122,6 +124,15 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
     ],
   },
 ]
+
+export interface SubRoomObstacle {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+  minY?: number
+  maxY?: number
+}
 
 export interface SubRoomDimensions {
   halfWidth: number
@@ -136,20 +147,21 @@ export interface SubRoomDimensions {
     minZ: number
     maxZ: number
   }
+  obstacles?: SubRoomObstacle[]
 }
 
 /**
  * Menghitung dimensi ruangan sub-bab secara dinamis menyesuaikan ID ruang atau jumlah konten/arsip.
- * Khusus Ruang 01 (yayasan-pendiri) memakai proporsi galeri arsip klasik terkurasi (14m x 18m x 5.4m).
+ * Khusus Ruang 01 (yayasan-pendiri) memakai proporsi Immersive Historical Exhibition Gallery (20m x 28m x 8.2m).
  */
 export function computeSubRoomDimensions(
   totalItems: number,
   roomId?: Zone1RoomId,
 ): SubRoomDimensions {
   if (roomId === 'yayasan-pendiri') {
-    const halfWidth = 12.0
+    const halfWidth = 10.0
     const length = 28.0
-    const height = 8.0
+    const height = 8.2
     const zFront = length / 2
     const zBack = -length / 2
     return {
@@ -158,12 +170,12 @@ export function computeSubRoomDimensions(
       height,
       zFront,
       zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
+      spawnPosition: [0, EYE_HEIGHT, zFront - 2.6],
       bounds: {
-        minX: -(halfWidth - 0.9),
-        maxX: halfWidth - 0.9,
-        minZ: zBack + 0.9,
-        maxZ: zFront - 0.9,
+        minX: -(halfWidth - 1.0),
+        maxX: halfWidth - 1.0,
+        minZ: zBack + 1.0,
+        maxZ: zFront - 1.0,
       },
     }
   }

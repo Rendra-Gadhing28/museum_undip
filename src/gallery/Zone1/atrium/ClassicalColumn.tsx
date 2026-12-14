@@ -44,7 +44,7 @@ export function ClassicalColumns({ isLowQuality = false }: ClassicalColumnsProps
         g.computeVertexNormals()
         return g
       }),
-      flutedShaft: assetCache.getGeometry('p2-fluted-shaft', () =>
+      flutedShaft: assetCache.getGeometry(`p2-fluted-shaft-${isLowQuality ? 'low' : 'hi'}`, () =>
         createFlutedShaftGeometry(rBot, rTop, shaftHeight, isLowQuality ? 16 : 24, 4, 14),
       ),
       corinthianCapital: assetCache.getGeometry('p2-corinthian-capital', () =>

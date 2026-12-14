@@ -72,10 +72,10 @@ export const MEZZANINE = {
 
 /** Protected TV / Display Board world exclusion volume */
 export const PROTECTED_BOARD_BOX = {
-  minX: -4.75,
-  maxX: 4.75,
-  minY: 7.1,
-  maxY: 13.15,
+  minX: -8.0,
+  maxX: 8.0,
+  minY: 6.8,
+  maxY: 13.0,
   minZ: -22.0,
   maxZ: -20.8,
 } as const

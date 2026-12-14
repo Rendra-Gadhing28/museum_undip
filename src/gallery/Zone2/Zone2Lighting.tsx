@@ -1,10 +1,7 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import * as THREE from 'three'
-import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
 import { useGraphicsQuality } from '../graphics'
-
-let cachedZ2Hdr: THREE.DataTexture | null = null
+import { ZONE2_HDRI_URL, environmentCache } from '../runtime'
 
 interface Zone2LightingProps {
   isMobile?: boolean
@@ -12,10 +9,10 @@ interface Zone2LightingProps {
 
 /**
  * Zone 2 Lighting — Warm Historical Museum Illumination (3200K–3500K)
- * + Lightweight 1K Indoor HDRI (desktop HIGH quality only) for realistic brass & walnut reflections.
+ * + Lightweight 512px Indoor HDRI PMREM (desktop HIGH quality only) for brass & walnut reflections.
  */
 export function Zone2Lighting({ isMobile = false }: Zone2LightingProps) {
-  const { scene } = useThree()
+  const { gl, scene } = useThree()
   const { isLowQuality } = useGraphicsQuality()
   const isHigh = !isMobile && !isLowQuality
 
@@ -26,35 +23,20 @@ export function Zone2Lighting({ isMobile = false }: Zone2LightingProps) {
     }
 
     let mounted = true
-    if (cachedZ2Hdr) {
-      cachedZ2Hdr.mapping = THREE.EquirectangularReflectionMapping
-      scene.environment = cachedZ2Hdr
-      scene.environmentIntensity = 0.28
-      return
-    }
-
-    const loader = new EXRLoader()
-    loader.load(
-      '/textures/hdri/indoor_heritage_1k.exr',
-      (tex) => {
-        if (!mounted) {
-          tex.dispose()
-          return
-        }
-        tex.mapping = THREE.EquirectangularReflectionMapping
-        cachedZ2Hdr = tex
-        scene.environment = tex
+    void environmentCache
+      .loadHdrPMREM(gl, ZONE2_HDRI_URL)
+      .then((pmremTex) => {
+        if (!mounted) return
+        scene.environment = pmremTex
         scene.environmentIntensity = 0.28
-      },
-      undefined,
-      () => {},
-    )
+      })
+      .catch(() => {})
 
     return () => {
       mounted = false
       scene.environment = null
     }
-  }, [isHigh, scene])
+  }, [isHigh, gl, scene])
 
   return (
     <group>

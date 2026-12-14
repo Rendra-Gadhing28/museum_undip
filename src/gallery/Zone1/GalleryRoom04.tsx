@@ -15,6 +15,7 @@ interface GalleryRoom04Props {
   selectedHistoryId: string | null
   hoveredId: string | null
   isMobile?: boolean
+  active?: boolean
   onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
   onExitRoom: () => void
@@ -236,6 +237,7 @@ export function GalleryRoom04({
   selectedHistoryId,
   hoveredId,
   isMobile = false,
+  active = true,
   onSelectHistory,
   onHover,
   onExitRoom,
@@ -495,6 +497,7 @@ export function GalleryRoom04({
         roomLength={roomL}
         ceilingY={roomH}
         isMobile={isMobile}
+        active={active}
       />
 
       {/* 9. Pintu Keluar ke Base Zone (Dinding Depan) */}

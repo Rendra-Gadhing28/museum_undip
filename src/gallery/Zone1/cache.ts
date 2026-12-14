@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { QUALITY } from '../graphics/MaterialLibrary'
+import { assetLoaderPipeline } from '../runtime/AssetLoaderPipeline'
+import ktx2Manifest from '../runtime/ktx2Manifest.json'
 
 const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'marble-light': '#efe8dc',
@@ -26,6 +28,10 @@ const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'atrium-bronze-dark': '#453e38',
   'atrium-brass-aged': '#b0915a',
   'atrium-walnut': '#4a3525',
+  'subroom-concrete-charcoal': '#4a4c50',
+  'subroom-slate-floor': '#3a3d42',
+  'subroom-marble-black': '#2c2f34',
+  'subroom-brass-antique': '#a89262',
 }
 
 /**
@@ -59,6 +65,10 @@ export type PBRTextureType =
   | 'atrium-bronze-dark'
   | 'atrium-brass-aged'
   | 'atrium-walnut'
+  | 'subroom-concrete-charcoal'
+  | 'subroom-slate-floor'
+  | 'subroom-marble-black'
+  | 'subroom-brass-antique'
 
 export interface PBRMaterialOptions {
   color?: string | number
@@ -69,6 +79,7 @@ export interface PBRMaterialOptions {
   envMapIntensity?: number
   ao?: boolean
   aoMapIntensity?: number
+  roughnessMap?: boolean
   metalnessMap?: boolean
 }
 
@@ -77,17 +88,46 @@ class AssetCache {
   private externalTextures = new Map<string, THREE.Texture>()
   private geometries = new Map<string, THREE.BufferGeometry>()
   private materials = new Map<string, THREE.Material>()
+  private geometryInstances = new Set<THREE.BufferGeometry>()
+  private materialInstances = new Set<THREE.Material>()
 
-  // Antrean loader bertahap (maks 3 unduhan paralel) agar tidak terjadi N+1 load sekaligus
+  // Antrean loader bertahap dengan prioritas, deduplikasi in-flight, dan pembatalan aman
   private loadQueue: Array<{
+    cacheKey: string
     url: string
     isColor: boolean
     repeat?: [number, number]
-    onLoaded?: (tex: THREE.Texture) => void
+    priority: 1 | 2 | 3 | 4
+    tag?: string
   }> = []
+  private inFlightCallbacks = new Map<
+    string,
+    {
+      callbacks: Array<(tex: THREE.Texture) => void>
+      errorCallbacks: Array<(err: unknown) => void>
+    }
+  >()
   private activeLoads = 0
-  private readonly maxConcurrentLoads = 3
+  private maxConcurrentLoads = 3
   private loader = new THREE.TextureLoader()
+
+  setMaxConcurrentLoads(limit: number) {
+    this.maxConcurrentLoads = Math.max(1, Math.min(6, limit))
+    this.pumpQueue()
+  }
+
+  cancelQueuedByTag(tag: string): number {
+    let removed = 0
+    this.loadQueue = this.loadQueue.filter((item) => {
+      if (item.tag === tag) {
+        removed++
+        this.inFlightCallbacks.delete(item.cacheKey)
+        return false
+      }
+      return true
+    })
+    return removed
+  }
 
   /**
    * Get or create a cached CanvasTexture.
@@ -103,53 +143,95 @@ class AssetCache {
   }
 
   private pumpQueue() {
+    if (this.loadQueue.length > 1) {
+      this.loadQueue.sort((a, b) => a.priority - b.priority)
+    }
     while (this.activeLoads < this.maxConcurrentLoads && this.loadQueue.length > 0) {
       const item = this.loadQueue.shift()!
-      const cacheKey = item.repeat ? `${item.url}_rep_${item.repeat[0]}_${item.repeat[1]}` : item.url
-      const cached = this.externalTextures.get(cacheKey)
+      const cached = this.externalTextures.get(item.cacheKey)
       if (cached) {
-        item.onLoaded?.(cached)
+        const entry = this.inFlightCallbacks.get(item.cacheKey)
+        if (entry) {
+          this.inFlightCallbacks.delete(item.cacheKey)
+          entry.callbacks.forEach((cb) => cb(cached))
+        }
         continue
       }
 
       this.activeLoads++
-      this.loader.load(
-        item.url,
-        (tex) => {
-          tex.colorSpace = item.isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
-          tex.anisotropy = QUALITY.current.pixelRatioMax >= 1.4 ? 8 : QUALITY.current.pixelRatioMax >= 1.15 ? 4 : 2
-          if (item.repeat) {
-            tex.wrapS = THREE.RepeatWrapping
-            tex.wrapT = THREE.RepeatWrapping
-            tex.repeat.set(item.repeat[0], item.repeat[1])
-          }
-          tex.generateMipmaps = true
-          tex.minFilter = THREE.LinearMipmapLinearFilter
-          tex.needsUpdate = true
+      const ktx2Url = (ktx2Manifest as Record<string, string>)[item.url]
 
-          this.externalTextures.set(cacheKey, tex)
-          item.onLoaded?.(tex)
-          this.activeLoads--
-          this.pumpQueue()
-        },
-        undefined,
-        () => {
-          this.activeLoads--
-          this.pumpQueue()
-        },
-      )
+      const finalizeTexture = (tex: THREE.Texture) => {
+        tex.colorSpace = item.isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
+        tex.anisotropy = QUALITY.current.pixelRatioMax >= 1.4 ? 8 : QUALITY.current.pixelRatioMax >= 1.15 ? 4 : 2
+        if (item.repeat) {
+          tex.wrapS = THREE.RepeatWrapping
+          tex.wrapT = THREE.RepeatWrapping
+          tex.repeat.set(item.repeat[0], item.repeat[1])
+        }
+        if (!(tex as THREE.CompressedTexture).isCompressedTexture) {
+          tex.generateMipmaps = true
+        }
+        tex.minFilter = THREE.LinearMipmapLinearFilter
+        tex.needsUpdate = true
+
+        this.externalTextures.set(item.cacheKey, tex)
+        const entry = this.inFlightCallbacks.get(item.cacheKey)
+        if (entry) {
+          this.inFlightCallbacks.delete(item.cacheKey)
+          entry.callbacks.forEach((cb) => cb(tex))
+        }
+        this.activeLoads--
+        this.pumpQueue()
+      }
+
+      const loadFallbackWebP = () => {
+        this.loader.load(
+          item.url,
+          finalizeTexture,
+          undefined,
+          (err) => {
+            const entry = this.inFlightCallbacks.get(item.cacheKey)
+            if (entry) {
+              this.inFlightCallbacks.delete(item.cacheKey)
+              entry.errorCallbacks.forEach((cb) => cb(err))
+            }
+            this.activeLoads--
+            this.pumpQueue()
+          },
+        )
+      }
+
+      if (ktx2Url) {
+        void assetLoaderPipeline.whenSupportDetected().then((supported) => {
+          if (!supported) {
+            loadFallbackWebP()
+            return
+          }
+          void assetLoaderPipeline.loadKTX2WithColorSpace(ktx2Url, item.isColor).then((ktxTex) => {
+            if (ktxTex) {
+              finalizeTexture(ktxTex)
+            } else {
+              loadFallbackWebP()
+            }
+          })
+        })
+      } else {
+        loadFallbackWebP()
+      }
     }
   }
 
   /**
-   * Asynchronously load and cache external image textures with bounded concurrency.
-   * Prevents loading dozens of high-res textures simultaneously on mount.
+   * Asynchronously load and cache external image textures with bounded concurrency,
+   * in-flight deduplication, and priority queueing.
    */
   loadExternalTexture(
     url: string,
     onLoaded?: (tex: THREE.Texture) => void,
     isColor = true,
     repeat?: [number, number],
+    options?: { priority?: 1 | 2 | 3 | 4; tag?: string; onError?: (err: unknown) => void },
   ): THREE.Texture | null {
     const cacheKey = repeat ? `${url}_rep_${repeat[0]}_${repeat[1]}` : url
     const cached = this.externalTextures.get(cacheKey)
@@ -158,9 +240,52 @@ class AssetCache {
       return cached
     }
 
-    this.loadQueue.push({ url, isColor, repeat, onLoaded })
+    const priority = options?.priority ?? 2
+    let inFlight = this.inFlightCallbacks.get(cacheKey)
+    if (inFlight) {
+      if (onLoaded) inFlight.callbacks.push(onLoaded)
+      if (options?.onError) inFlight.errorCallbacks.push(options.onError)
+      const existingItem = this.loadQueue.find((q) => q.cacheKey === cacheKey)
+      if (existingItem && priority < existingItem.priority) {
+        existingItem.priority = priority
+      }
+      return null
+    }
+
+    inFlight = {
+      callbacks: onLoaded ? [onLoaded] : [],
+      errorCallbacks: options?.onError ? [options.onError] : [],
+    }
+    this.inFlightCallbacks.set(cacheKey, inFlight)
+    this.loadQueue.push({
+      cacheKey,
+      url,
+      isColor,
+      repeat,
+      priority,
+      tag: options?.tag,
+    })
     this.pumpQueue()
     return null
+  }
+
+  prefetchTexture(
+    url: string,
+    isColor = true,
+    repeat?: [number, number],
+    priority: 1 | 2 | 3 | 4 = 2,
+    tag?: string,
+  ): Promise<THREE.Texture> {
+    return new Promise((resolve, reject) => {
+      const cached = this.loadExternalTexture(
+        url,
+        (tex) => resolve(tex),
+        isColor,
+        repeat,
+        { priority, tag, onError: reject },
+      )
+      if (cached) resolve(cached)
+    })
   }
 
   /**
@@ -229,42 +354,73 @@ class AssetCache {
         options.repeat,
       )
 
-      // 3. Roughness Map (NoColorSpace - Linear Grayscale)
-      this.loadExternalTexture(
-        `${basePath}/roughness.webp`,
-        (tex) => {
-          mat.roughnessMap = tex
-          mat.needsUpdate = true
-        },
-        false,
-        options.repeat,
-      )
+      const ormUrl = `${basePath}/orm.webp`
+      const hasOrmKtx2 = Boolean((ktx2Manifest as Record<string, string>)[ormUrl])
 
-      // 4. Optional Ambient Occlusion Map (NoColorSpace - Linear)
-      if (options.ao) {
-        mat.aoMapIntensity = options.aoMapIntensity ?? 0.38
+      if (hasOrmKtx2) {
+        if (options.ao) {
+          mat.aoMapIntensity = options.aoMapIntensity ?? 0.38
+        }
         this.loadExternalTexture(
-          `${basePath}/ao.webp`,
+          ormUrl,
           (tex) => {
-            mat.aoMap = tex
+            // Three.js aoMap defaults to UV1 in glTF; procedural atrium meshes use UV0
+            tex.channel = 0
+            if (options.ao) {
+              mat.aoMap = tex
+            }
+            if (options.roughnessMap !== false) {
+              mat.roughnessMap = tex
+            }
+            if (options.metalnessMap) {
+              mat.metalnessMap = tex
+            }
             mat.needsUpdate = true
           },
           false,
           options.repeat,
         )
-      }
+      } else {
+        // 3. Roughness Map (NoColorSpace - Linear Grayscale, skip when scalar roughness suffices)
+        if (options.roughnessMap !== false) {
+          this.loadExternalTexture(
+            `${basePath}/roughness.webp`,
+            (tex) => {
+              mat.roughnessMap = tex
+              mat.needsUpdate = true
+            },
+            false,
+            options.repeat,
+          )
+        }
 
-      // 5. Optional Metalness Map (NoColorSpace - Linear)
-      if (options.metalnessMap) {
-        this.loadExternalTexture(
-          `${basePath}/metalness.webp`,
-          (tex) => {
-            mat.metalnessMap = tex
-            mat.needsUpdate = true
-          },
-          false,
-          options.repeat,
-        )
+        // 4. Optional Ambient Occlusion Map (NoColorSpace - Linear)
+        if (options.ao) {
+          mat.aoMapIntensity = options.aoMapIntensity ?? 0.38
+          this.loadExternalTexture(
+            `${basePath}/ao.webp`,
+            (tex) => {
+              tex.channel = 0
+              mat.aoMap = tex
+              mat.needsUpdate = true
+            },
+            false,
+            options.repeat,
+          )
+        }
+
+        // 5. Optional Metalness Map (NoColorSpace - Linear)
+        if (options.metalnessMap) {
+          this.loadExternalTexture(
+            `${basePath}/metalness.webp`,
+            (tex) => {
+              mat.metalnessMap = tex
+              mat.needsUpdate = true
+            },
+            false,
+            options.repeat,
+          )
+        }
       }
 
       return mat
@@ -279,8 +435,13 @@ class AssetCache {
     if (!geom) {
       geom = factory()
       this.geometries.set(key, geom)
+      this.geometryInstances.add(geom)
     }
     return geom
+  }
+
+  hasGeometryInstance(geom: THREE.BufferGeometry): boolean {
+    return this.geometryInstances.has(geom)
   }
 
   /**
@@ -291,8 +452,13 @@ class AssetCache {
     if (!mat) {
       mat = factory()
       this.materials.set(key, mat)
+      this.materialInstances.add(mat)
     }
     return mat
+  }
+
+  hasMaterialInstance(mat: THREE.Material): boolean {
+    return this.materialInstances.has(mat)
   }
 
   /**
@@ -307,6 +473,8 @@ class AssetCache {
     this.externalTextures.clear()
     this.geometries.clear()
     this.materials.clear()
+    this.geometryInstances.clear()
+    this.materialInstances.clear()
   }
 }
 

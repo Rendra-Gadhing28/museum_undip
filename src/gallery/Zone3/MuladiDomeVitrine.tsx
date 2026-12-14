@@ -1,7 +1,12 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { useGLTF } from '@react-three/drei'
+import { Detailed, useGLTF } from '@react-three/drei'
 import { MaterialLibrary, createProceduralNormalMap } from '../graphics'
+import { assetLoaderPipeline } from '../runtime'
+
+const MULADI_DOME_LOD0_URL = '/assets/models/muladi_dome.glb'
+const MULADI_DOME_LOD1_URL = '/assets/models/muladi_dome_lod1.glb'
+const MULADI_DOME_LOD2_URL = '/assets/models/muladi_dome_lod2.glb'
 
 export interface MuladiDomeVitrineProps {
   position?: [number, number, number]
@@ -34,8 +39,10 @@ export function MuladiDomeVitrine({
   onHover,
   onOpenShowcase,
 }: MuladiDomeVitrineProps) {
-  // Muat model GLB terkompresi (Draco offline di /draco/)
-  const { scene } = useGLTF('/assets/models/muladi_dome_draco.glb', '/draco/')
+  // Muat model GLB terkompresi Meshopt (+ LOD1/LOD2)
+  const lod0 = useGLTF(MULADI_DOME_LOD0_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const lod1 = useGLTF(MULADI_DOME_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const lod2 = useGLTF(MULADI_DOME_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
 
   // 1. Tekstur PBR Asli Muladi Dome
   const roofTextures = useMemo(() => {
@@ -151,41 +158,45 @@ export function MuladiDomeVitrine({
   }, [roofTextures, landscapeTextures])
 
   // 3. Clone Scene & Terapkan Material PBR Realistis ke Tiap Mesh Berdasarkan Nama
-  const domeModel = useMemo(() => {
-    const clone = scene.clone(true)
+  const [domeLod0, domeLod1, domeLod2] = useMemo(() => {
+    const applyMaterials = (src: THREE.Group) => {
+      const clone = src.clone(true)
 
-    clone.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return
-      child.castShadow = true
-      child.receiveShadow = true
+      clone.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return
+        child.castShadow = true
+        child.receiveShadow = true
 
-      const name = child.name.toLowerCase()
+        const name = child.name.toLowerCase()
 
-      if (name.includes('besek_3d_weave') || name.includes('roof_besek_white')) {
-        child.material = customMaterials.roofBesekPbr
-      } else if (name.includes('besek_dome') || name.includes('roof_crown')) {
-        child.material = customMaterials.roofCrownPbr
-      } else if (name.includes('louver')) {
-        child.material = customMaterials.louverSilver
-      } else if (name.includes('glass') || name.includes('skylight')) {
-        child.material = customMaterials.architecturalGlass
-      } else if (name.includes('column') || name.includes('rim') || name.includes('overhanging') || name.includes('plinth') || name.includes('ramp')) {
-        child.material = customMaterials.whiteComposite
-      } else if (name.includes('spandrel') || name.includes('vent') || name.includes('channel') || name.includes('mechanical')) {
-        child.material = customMaterials.spandrelDark
-      } else if (name.includes('sign_muladi') || name.includes('text.029')) {
-        child.material = customMaterials.signGold
-      } else if (name.includes('universitas') || name.includes('text.030')) {
-        child.material = customMaterials.signWhite
-      } else if (name.includes('plaza') || name.includes('apron') || name.includes('forecourt')) {
-        child.material = customMaterials.plazaPaving
-      } else if (name.includes('logo')) {
-        child.material = customMaterials.signGold
-      }
-    })
+        if (name.includes('besek_3d_weave') || name.includes('roof_besek_white')) {
+          child.material = customMaterials.roofBesekPbr
+        } else if (name.includes('besek_dome') || name.includes('roof_crown')) {
+          child.material = customMaterials.roofCrownPbr
+        } else if (name.includes('louver')) {
+          child.material = customMaterials.louverSilver
+        } else if (name.includes('glass') || name.includes('skylight')) {
+          child.material = customMaterials.architecturalGlass
+        } else if (name.includes('column') || name.includes('rim') || name.includes('overhanging') || name.includes('plinth') || name.includes('ramp')) {
+          child.material = customMaterials.whiteComposite
+        } else if (name.includes('spandrel') || name.includes('vent') || name.includes('channel') || name.includes('mechanical')) {
+          child.material = customMaterials.spandrelDark
+        } else if (name.includes('sign_muladi') || name.includes('text.029')) {
+          child.material = customMaterials.signGold
+        } else if (name.includes('universitas') || name.includes('text.030')) {
+          child.material = customMaterials.signWhite
+        } else if (name.includes('plaza') || name.includes('apron') || name.includes('forecourt')) {
+          child.material = customMaterials.plazaPaving
+        } else if (name.includes('logo')) {
+          child.material = customMaterials.signGold
+        }
+      })
 
-    return clone
-  }, [scene, customMaterials])
+      return clone
+    }
+
+    return [applyMaterials(lod0.scene), applyMaterials(lod1.scene), applyMaterials(lod2.scene)]
+  }, [lod0.scene, lod1.scene, lod2.scene, customMaterials])
 
   // 4. Material Vitrine & Meja Museum
   const materials = useMemo(() => {
@@ -248,7 +259,11 @@ export function MuladiDomeVitrine({
             2. MODEL 3D GLB MULADI DOME (DI DALAM VITRINE)
             ============================================================== */}
         <group position={[0, ph + 0.16, 0]} scale={scale}>
-          <primitive object={domeModel} />
+          <Detailed distances={[0, 8, 18]}>
+            <primitive object={domeLod0} />
+            <primitive object={domeLod1} />
+            <primitive object={domeLod2} />
+          </Detailed>
         </group>
 
         {/* ==============================================================

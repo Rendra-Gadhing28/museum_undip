@@ -1,26 +1,23 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import * as THREE from 'three'
-import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
 import { useGraphicsQuality } from '../graphics'
+import { ZONE3_HDRI_URL, environmentCache } from '../runtime'
 
 interface Zone3LightingProps {
   castShadows?: boolean
   isMobile?: boolean
 }
 
-let cachedZ3Hdr: THREE.DataTexture | null = null
-
 /**
  * Zone 3 Lighting & Atmosphere — Curved Immersive Heritage Theater
  * - Ambient / Environment: low intensity warm neutral (keeps screen dominant)
- * - HDRI (desktop HIGH quality only): subtle reflections on Marble 014, Travertine, and Brass
+ * - HDRI PMREM (desktop HIGH quality only): subtle reflections on Marble 014, Travertine, and Brass
  *   (Curved Screen explicitly sets envMapIntensity = 0 so HDRI never reflects on it)
  * - Warm Ceiling Lights: 3000K soft downward illumination
  * - Wall-mounted Spotlights: accent fill on side Timeline & Artifact wings
  */
 export function Zone3Lighting({ isMobile = false }: Zone3LightingProps) {
-  const { scene } = useThree()
+  const { gl, scene } = useThree()
   const { isLowQuality } = useGraphicsQuality()
   const isHigh = !isMobile && !isLowQuality
 
@@ -31,37 +28,22 @@ export function Zone3Lighting({ isMobile = false }: Zone3LightingProps) {
     }
 
     let mounted = true
-    if (cachedZ3Hdr) {
-      cachedZ3Hdr.mapping = THREE.EquirectangularReflectionMapping
-      scene.environment = cachedZ3Hdr
-      scene.environmentIntensity = 0.28
-      return
-    }
-
-    const loader = new EXRLoader()
-    loader.load(
-      '/textures/hdri/zona3_indoor_1k.exr',
-      (tex) => {
-        if (!mounted) {
-          tex.dispose()
-          return
-        }
-        tex.mapping = THREE.EquirectangularReflectionMapping
-        cachedZ3Hdr = tex
-        scene.environment = tex
+    void environmentCache
+      .loadHdrPMREM(gl, ZONE3_HDRI_URL)
+      .then((pmremTex) => {
+        if (!mounted) return
+        scene.environment = pmremTex
         scene.environmentIntensity = 0.28
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         // Ignore if HDRI fails; scene lights remain sufficient
-      },
-    )
+      })
 
     return () => {
       mounted = false
       scene.environment = null
     }
-  }, [isHigh, scene])
+  }, [isHigh, gl, scene])
 
   return (
     <group>

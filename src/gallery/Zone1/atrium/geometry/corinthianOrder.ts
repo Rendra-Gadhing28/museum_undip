@@ -108,6 +108,7 @@ export function createCorinthianCapitalGeometry(
   shaftTopRadius = 0.56,
   totalHeight = 1.65,
 ): THREE.BufferGeometry {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0
   const parts: THREE.BufferGeometry[] = []
   const mat = new THREE.Matrix4()
   const q = new THREE.Quaternion()
@@ -115,6 +116,10 @@ export function createCorinthianCapitalGeometry(
   const scl = new THREE.Vector3(1, 1, 1)
 
   const addPart = (g: THREE.BufferGeometry, px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0) => {
+    // Compute smooth vertex normals while indexed, before toNonIndexed() splits shared vertices
+    if (!g.getAttribute('normal')) {
+      g.computeVertexNormals()
+    }
     q.setFromEuler(new THREE.Euler(rx, ry, rz))
     pos.set(px, py, pz)
     mat.compose(pos, q, scl)
@@ -219,6 +224,12 @@ export function createCorinthianCapitalGeometry(
 
   const merged = mergeGeometries(parts, false)
   parts.forEach((p) => p.dispose())
-  merged.computeVertexNormals()
-  return applyWorldBoxUVs(merged, 1.5)
+  // Smooth normals were preserved from indexed parts prior to toNonIndexed()
+  const result = applyWorldBoxUVs(merged, 1.5)
+  if (typeof performance !== 'undefined' && typeof window !== 'undefined') {
+    const ms = Number((performance.now() - t0).toFixed(2))
+    const w = window as unknown as { __PROC_GEO_TIMINGS__?: Array<{ name: string; ms: number }> }
+    ;(w.__PROC_GEO_TIMINGS__ ??= []).push({ name: `corinthianCapital(${shaftTopRadius})`, ms })
+  }
+  return result
 }

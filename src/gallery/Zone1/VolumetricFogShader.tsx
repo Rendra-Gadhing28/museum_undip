@@ -6,6 +6,7 @@ import { HALL, HALL_LENGTH } from './layout'
 interface VolumetricFogShaderProps {
   density?: number
   isMobile?: boolean
+  active?: boolean
 }
 
 /**
@@ -17,7 +18,11 @@ interface VolumetricFogShaderProps {
  * - Gradien warna atmosferik (kombinasi navy gelap #0a1322 di bayangan dan amber lembut #dfc99e di area terpapar cahaya)
  * - Zero CPU footprint: seluruh kalkulasi kabut dilakukan murni di GPU fragment shader
  */
-export function VolumetricFogShader({ density = 1.0, isMobile = false }: VolumetricFogShaderProps) {
+export function VolumetricFogShader({
+  density = 1.0,
+  isMobile = false,
+  active = true,
+}: VolumetricFogShaderProps) {
   const materialRef = useRef<THREE.ShaderMaterial>(null)
 
   const uniforms = useMemo(
@@ -33,6 +38,7 @@ export function VolumetricFogShader({ density = 1.0, isMobile = false }: Volumet
   )
 
   useFrame((_, delta) => {
+    if (!active) return
     if (materialRef.current) {
       materialRef.current.uniforms.uTime.value += delta * 0.2
     }

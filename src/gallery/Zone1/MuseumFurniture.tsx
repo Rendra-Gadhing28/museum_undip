@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { Detailed } from '@react-three/drei'
 import { assetCache } from './cache'
 import { MaterialLibrary } from '../graphics'
 
@@ -8,8 +9,12 @@ interface FurnitureProps {
   rotationY?: number
 }
 
+const BOOK_SPINE_HEXES = ['#59161a', '#0d2744', '#1a3d24', '#4a3319', '#2a1e36'] as const
+
 /**
- * 3D Museum Bookshelf filled with leather-bound legal & academic volumes
+ * 3D Museum Bookshelf filled with leather-bound legal & academic volumes.
+ * Phase 06: Instanced book spines & gold trims (112 -> 2 draw calls per unit)
+ * + Drei <Detailed> LOD switching to simplified shelf blocks beyond 20m.
  */
 export function Bookshelf({ position, rotationY = 0 }: FurnitureProps) {
   const materials = useMemo(() => {
@@ -28,13 +33,14 @@ export function Bookshelf({ position, rotationY = 0 }: FurnitureProps) {
         roughness: 0.25,
         metalness: 0.9,
       }),
-      bookSpines: [
-        assetCache.getMaterial('furn-book-0', () => new THREE.MeshStandardMaterial({ color: '#59161a', roughness: 0.6 })),
-        assetCache.getMaterial('furn-book-1', () => new THREE.MeshStandardMaterial({ color: '#0d2744', roughness: 0.6 })),
-        assetCache.getMaterial('furn-book-2', () => new THREE.MeshStandardMaterial({ color: '#1a3d24', roughness: 0.6 })),
-        assetCache.getMaterial('furn-book-3', () => new THREE.MeshStandardMaterial({ color: '#4a3319', roughness: 0.6 })),
-        assetCache.getMaterial('furn-book-4', () => new THREE.MeshStandardMaterial({ color: '#2a1e36', roughness: 0.6 })),
-      ],
+      bookInstanced: assetCache.getMaterial(
+        'furn-book-instanced',
+        () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }),
+      ),
+      bookLodBlock: assetCache.getMaterial(
+        'furn-book-lod-block',
+        () => new THREE.MeshStandardMaterial({ color: '#3b241c', roughness: 0.72 }),
+      ),
       goldGilt: assetCache.getPBRMaterial('furn-gold-gilt-metal', 'metal-gold', {
         color: '#ffffff',
         roughness: 0.22,
@@ -43,89 +49,144 @@ export function Bookshelf({ position, rotationY = 0 }: FurnitureProps) {
     }
   }, [])
 
+  const unitBoxGeom = useMemo(
+    () => assetCache.getGeometry('furn-unit-box', () => new THREE.BoxGeometry(1, 1, 1)),
+    [],
+  )
+
   const bw = 1.9 // width
   const bh = 3.6 // height
   const bd = 0.5 // depth
   const shelves = 5
 
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* 1. Main Outer Timber Frame */}
-      {/* Left side panel */}
+  const bookData = useMemo(() => {
+    const dummy = new THREE.Object3D()
+    const bookMatrices: THREE.Matrix4[] = []
+    const bookColors: THREE.Color[] = []
+    const giltMatrices: THREE.Matrix4[] = []
+    const palette = BOOK_SPINE_HEXES.map((hex) => new THREE.Color(hex))
+
+    for (let i = 0; i < shelves - 1; i++) {
+      const shelfY = 0.35 + i * ((bh - 0.6) / (shelves - 1))
+      for (let bIdx = 0; bIdx < 14; bIdx++) {
+        const bWidth = 0.045 + (bIdx % 3) * 0.015
+        const bHeight = 0.32 + ((bIdx * 7) % 5) * 0.025
+        const bDepth = 0.34
+        const bx = -bw / 2 + 0.22 + bIdx * 0.09
+        const by = shelfY + 0.025 + bHeight / 2
+
+        dummy.position.set(bx, by, 0)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(bWidth, bHeight, bDepth)
+        dummy.updateMatrix()
+        bookMatrices.push(dummy.matrix.clone())
+        bookColors.push(palette[(bIdx + i * 2) % palette.length])
+
+        dummy.position.set(bx, by, bDepth / 2 + 0.002)
+        dummy.scale.set(bWidth * 0.7, 0.01, 0.002)
+        dummy.updateMatrix()
+        giltMatrices.push(dummy.matrix.clone())
+      }
+    }
+
+    return { bookMatrices, bookColors, giltMatrices }
+  }, [])
+
+  const booksRef = useRef<THREE.InstancedMesh>(null)
+  const giltRef = useRef<THREE.InstancedMesh>(null)
+
+  useEffect(() => {
+    if (booksRef.current) {
+      bookData.bookMatrices.forEach((m, i) => {
+        booksRef.current!.setMatrixAt(i, m)
+        booksRef.current!.setColorAt(i, bookData.bookColors[i])
+      })
+      booksRef.current.instanceMatrix.needsUpdate = true
+      if (booksRef.current.instanceColor) booksRef.current.instanceColor.needsUpdate = true
+      booksRef.current.computeBoundingSphere()
+    }
+    if (giltRef.current) {
+      bookData.giltMatrices.forEach((m, i) => giltRef.current!.setMatrixAt(i, m))
+      giltRef.current.instanceMatrix.needsUpdate = true
+      giltRef.current.computeBoundingSphere()
+    }
+  }, [bookData])
+
+  const cabinetShell = (
+    <>
       <mesh position={[-bw / 2 + 0.04, bh / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.08, bh, bd]} />
         <primitive object={materials.woodFrame} attach="material" />
       </mesh>
-      {/* Right side panel */}
       <mesh position={[bw / 2 - 0.04, bh / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.08, bh, bd]} />
         <primitive object={materials.woodFrame} attach="material" />
       </mesh>
-      {/* Top crown cornice */}
       <mesh position={[0, bh + 0.05, 0]} castShadow>
         <boxGeometry args={[bw + 0.12, 0.12, bd + 0.1]} />
         <primitive object={materials.woodFrame} attach="material" />
       </mesh>
-      {/* Gold crown strip */}
-      <mesh position={[0, bh + 0.11, bd / 2 + 0.05]}>
-        <boxGeometry args={[bw + 0.14, 0.02, 0.02]} />
-        <primitive object={materials.goldTrim} attach="material" />
-      </mesh>
-      {/* Bottom base plinth */}
       <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
         <boxGeometry args={[bw + 0.08, 0.2, bd + 0.06]} />
         <primitive object={materials.woodFrame} attach="material" />
       </mesh>
-      {/* Backboard */}
       <mesh position={[0, bh / 2, -bd / 2 + 0.02]}>
         <boxGeometry args={[bw - 0.08, bh, 0.04]} />
         <primitive object={materials.woodBack} attach="material" />
       </mesh>
-
-      {/* 2. Horizontal Shelves & Books */}
       {Array.from({ length: shelves }).map((_, i) => {
         const shelfY = 0.35 + i * ((bh - 0.6) / (shelves - 1))
         return (
-          <group key={i}>
-            {/* Shelf board */}
-            <mesh position={[0, shelfY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[bw - 0.08, 0.05, bd - 0.04]} />
-              <primitive object={materials.woodFrame} attach="material" />
-            </mesh>
-            {/* Front gold edge on each shelf */}
-            <mesh position={[0, shelfY, bd / 2 - 0.02]}>
-              <boxGeometry args={[bw - 0.08, 0.012, 0.01]} />
-              <primitive object={materials.goldTrim} attach="material" />
-            </mesh>
-
-            {/* Books clustered on this shelf */}
-            {i < shelves - 1 && (
-              <group position={[-bw / 2 + 0.22, shelfY + 0.025, 0]}>
-                {Array.from({ length: 14 }).map((_, bIdx) => {
-                  const bWidth = 0.045 + (bIdx % 3) * 0.015
-                  const bHeight = 0.32 + ((bIdx * 7) % 5) * 0.025
-                  const bDepth = 0.34
-                  const mat = materials.bookSpines[(bIdx + i * 2) % materials.bookSpines.length]
-                  return (
-                    <group key={bIdx} position={[bIdx * 0.09, bHeight / 2, 0]}>
-                      {/* Book spine/body */}
-                      <mesh castShadow>
-                        <boxGeometry args={[bWidth, bHeight, bDepth]} />
-                        <primitive object={mat} attach="material" />
-                      </mesh>
-                      {/* Gold embossed title line on spine */}
-                      <mesh position={[0, 0, bDepth / 2 + 0.002]}>
-                        <boxGeometry args={[bWidth * 0.7, 0.01, 0.002]} />
-                        <primitive object={materials.goldGilt} attach="material" />
-                      </mesh>
-                    </group>
-                  )
-                })}
-              </group>
-            )}
-          </group>
+          <mesh key={i} position={[0, shelfY, 0]} receiveShadow>
+            <boxGeometry args={[bw - 0.08, 0.05, bd - 0.04]} />
+            <primitive object={materials.woodFrame} attach="material" />
+          </mesh>
         )
       })}
+    </>
+  )
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {cabinetShell}
+      <Detailed distances={[0, 20]}>
+        {/* LOD 0 (0-20m): Full instanced books, gilt spine lines, and gold shelf edges */}
+        <group>
+          <mesh position={[0, bh + 0.11, bd / 2 + 0.05]}>
+            <boxGeometry args={[bw + 0.14, 0.02, 0.02]} />
+            <primitive object={materials.goldTrim} attach="material" />
+          </mesh>
+          {Array.from({ length: shelves }).map((_, i) => {
+            const shelfY = 0.35 + i * ((bh - 0.6) / (shelves - 1))
+            return (
+              <mesh key={`edge-${i}`} position={[0, shelfY, bd / 2 - 0.02]}>
+                <boxGeometry args={[bw - 0.08, 0.012, 0.01]} />
+                <primitive object={materials.goldTrim} attach="material" />
+              </mesh>
+            )
+          })}
+          <instancedMesh
+            ref={booksRef}
+            args={[unitBoxGeom, materials.bookInstanced, bookData.bookMatrices.length]}
+          />
+          <instancedMesh
+            ref={giltRef}
+            args={[unitBoxGeom, materials.goldGilt, bookData.giltMatrices.length]}
+          />
+        </group>
+
+        {/* LOD 1 (>20m): Simplified book-block rows */}
+        <group>
+          {Array.from({ length: shelves - 1 }).map((_, i) => {
+            const shelfY = 0.35 + i * ((bh - 0.6) / (shelves - 1))
+            return (
+              <mesh key={`lod-row-${i}`} position={[0, shelfY + 0.21, 0]} material={materials.bookLodBlock}>
+                <boxGeometry args={[bw - 0.32, 0.36, 0.32]} />
+              </mesh>
+            )
+          })}
+        </group>
+      </Detailed>
     </group>
   )
 }

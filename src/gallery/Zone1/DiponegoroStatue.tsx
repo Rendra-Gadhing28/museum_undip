@@ -1,10 +1,11 @@
 import { Suspense, useMemo } from 'react'
 import * as THREE from 'three'
-import { useGLTF, Text } from '@react-three/drei'
+import { Detailed, useGLTF, Text } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import type { StatueProps } from './types'
 import { assetCache } from './cache'
 import { createOfficialUndipLogoTexture } from './textures'
+import { assetLoaderPipeline, PILOT_ASSET_CATALOG } from '../runtime'
 
 interface ExtendedStatueProps extends StatueProps {
   scale?: number
@@ -12,14 +13,35 @@ interface ExtendedStatueProps extends StatueProps {
 
 /**
  * 3D Model GLB Loader for Patung Kuda Pangeran Diponegoro
- * Loads /assets/patung_kuda.glb using offline Draco decoder.
+ * Loads /assets/patung_kuda.glb (+ LOD1/LOD2) using MeshoptDecoder.
  */
+const STATUE_GLB_URL = PILOT_ASSET_CATALOG['atrium-statue-diponegoro'].url
+const STATUE_LOD1_URL = '/assets/patung_kuda_lod1.glb'
+const STATUE_LOD2_URL = '/assets/patung_kuda_lod2.glb'
+
+function cloneHorseWithPlaster(scene: THREE.Group, plasterMat: THREE.Material, attachGlobal = false) {
+  const clone = scene.clone(true)
+  clone.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) {
+      child.castShadow = true
+      child.receiveShadow = true
+      if (attachGlobal) {
+        ;(window as any).__HORSE_MESH__ = child
+      }
+      ;(child as THREE.Mesh).material = plasterMat
+    }
+  })
+  return clone
+}
+
 function HorseStatueGLB({ scale = 2.4 }: { scale?: number }) {
-  const { scene } = useGLTF('/assets/patung_kuda.glb', '/draco/')
+  const lod0 = useGLTF(STATUE_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const lod1 = useGLTF(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const lod2 = useGLTF(STATUE_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
   const { camera } = useThree()
   ;(window as any).__THREE_CAMERA__ = camera
-  const clonedScene = useMemo(() => {
-    const clone = scene.clone(true)
+
+  const [clonedLod0, clonedLod1, clonedLod2] = useMemo(() => {
     const plasterMat = assetCache.getPBRMaterial('statue-plaster-white', 'plaster-white', {
       color: '#faf8f5',
       repeat: [4, 4],
@@ -27,25 +49,22 @@ function HorseStatueGLB({ scale = 2.4 }: { scale?: number }) {
       metalness: 0.02,
       normalScale: 0.45,
     })
-    clone.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        child.castShadow = true
-        child.receiveShadow = true
-        ;(window as any).__HORSE_MESH__ = child
-        ;(child as THREE.Mesh).material = plasterMat
-      }
-    })
-    return clone
-  }, [scene])
+    return [
+      cloneHorseWithPlaster(lod0.scene, plasterMat, true),
+      cloneHorseWithPlaster(lod1.scene, plasterMat, false),
+      cloneHorseWithPlaster(lod2.scene, plasterMat, false),
+    ]
+  }, [lod0.scene, lod1.scene, lod2.scene])
 
   // Center bottom of patung_kuda sits right on the marble plinth surface
   return (
-    <primitive
-      object={clonedScene}
-      position={[0, 0.55 * scale, 0]}
-      scale={scale}
-      rotation={[0, 0, 0]}
-    />
+    <group position={[0, 0.55 * scale, 0]} scale={scale} rotation={[0, 0, 0]}>
+      <Detailed distances={[0, 12, 26]}>
+        <primitive object={clonedLod0} dispose={null} />
+        <primitive object={clonedLod1} dispose={null} />
+        <primitive object={clonedLod2} dispose={null} />
+      </Detailed>
+    </group>
   )
 }
 
@@ -506,7 +525,9 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 }
 
 try {
-  useGLTF.preload('/assets/patung_kuda.glb', '/draco/')
+  useGLTF.preload(STATUE_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  useGLTF.preload(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  useGLTF.preload(STATUE_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
 } catch {
   // Ignore in SSR
 }

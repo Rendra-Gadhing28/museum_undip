@@ -84,6 +84,7 @@ class MuseumTTSEngine {
   private preferredVoice: SpeechSynthesisVoice | null = null
   private queueId = 0
   private currentAudio: HTMLAudioElement | null = null
+  private prefetchedUrls = new Set<string>()
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -238,6 +239,24 @@ class MuseumTTSEngine {
     }, 40)
   }
 
+  /**
+   * Prefetch daftar audioId untuk zona aktif secara on-demand (hanya saat zona dimasuki).
+   * Menggunakan <link rel="prefetch"> agar tidak memblokir thread atau AudioContext.
+   */
+  public prefetchZoneAudio(audioIds: string[]) {
+    if (typeof document === 'undefined') return
+    for (const id of audioIds) {
+      const url = `/audio/tts/${encodeURIComponent(id)}.mp3`
+      if (this.prefetchedUrls.has(url)) continue
+      this.prefetchedUrls.add(url)
+      const link = document.createElement('link')
+      link.rel = 'prefetch'
+      link.as = 'audio'
+      link.href = url
+      document.head.appendChild(link)
+    }
+  }
+
   speak(text: string, options?: SpeakOptions) {
     if (!this.isSupported()) return
     if (!options?.force && !this.isEnabled) return
@@ -250,6 +269,7 @@ class MuseumTTSEngine {
 
     if (options?.audioId && typeof Audio !== 'undefined') {
       const audio = new Audio(`/audio/tts/${encodeURIComponent(options.audioId)}.mp3`)
+      audio.preload = 'none'
       audio.playbackRate = this.rate
       this.currentAudio = audio
 

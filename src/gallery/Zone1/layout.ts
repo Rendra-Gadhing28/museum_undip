@@ -36,6 +36,7 @@ export const BOUNDS = {
   maxX: HALL.halfWidth - 1.2,
   minZ: HALL.zBack + 1.8,
   maxZ: HALL.zFront - 1.8,
+  maxY: HALL.height - 0.5,
 } as const
 
 /** Red Carpet */

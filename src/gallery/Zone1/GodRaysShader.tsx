@@ -6,6 +6,7 @@ interface GodRaysShaderProps {
   /** Intensitas berkas cahaya matahari */
   intensity?: number
   isMobile?: boolean
+  active?: boolean
 }
 
 function createFloorSunPatchTexture(): THREE.CanvasTexture {
@@ -27,7 +28,7 @@ function createFloorSunPatchTexture(): THREE.CanvasTexture {
 /**
  * SunDustMotes — Partikel debu emas berkilau yang melayang di dalam berkas sinar matahari (1 Draw Call GPU).
  */
-function SunDustMotes({ zPositions }: { zPositions: number[] }) {
+function SunDustMotes({ zPositions, active = true }: { zPositions: number[]; active?: boolean }) {
   const materialRef = useRef<THREE.ShaderMaterial>(null)
 
   const uniforms = useMemo(
@@ -64,6 +65,7 @@ function SunDustMotes({ zPositions }: { zPositions: number[] }) {
   }, [zPositions])
 
   useFrame((_, delta) => {
+    if (!active) return
     if (materialRef.current) {
       materialRef.current.uniforms.uTime.value += delta
     }
@@ -112,7 +114,11 @@ function SunDustMotes({ zPositions }: { zPositions: number[] }) {
 /**
  * GodRaysShader — Berkas Cahaya Matahari Volumetrik Menembus Jendela Clerestory + Partikel Kilau & Patch Lantai
  */
-export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShaderProps) {
+export function GodRaysShader({
+  intensity = 1.0,
+  isMobile = false,
+  active = true,
+}: GodRaysShaderProps) {
   const materialRef = useRef<THREE.ShaderMaterial>(null)
 
   const uniforms = useMemo(
@@ -126,6 +132,7 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
   )
 
   useFrame((_, delta) => {
+    if (!active) return
     if (materialRef.current) {
       materialRef.current.uniforms.uTime.value += delta * 0.45
     }
@@ -233,7 +240,7 @@ export function GodRaysShader({ intensity = 1.0, isMobile = false }: GodRaysShad
         </group>
       ))}
 
-      {!isMobile && <SunDustMotes zPositions={[-12, -4, 8, 20]} />}
+      {!isMobile && <SunDustMotes zPositions={[-12, -4, 8, 20]} active={active} />}
     </group>
   )
 }

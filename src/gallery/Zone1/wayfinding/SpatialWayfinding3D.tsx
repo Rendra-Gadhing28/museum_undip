@@ -237,10 +237,11 @@ function stairPoint(
 }
 
 function getDoorThresholdTarget(portal: Zone1PortalDoor): [number, number, number] {
-  if (portal.id === 'muladi-dome') {
-    return [16.35, 4.982, -18.0]
-  }
   const offsetX = portal.wall === 'left' ? 1.55 : -1.55
+  if (portal.id === 'muladi-dome') {
+    const doorSide = portal.wall === 'left' ? -1 : 1
+    return [doorSide * 16.35, 4.982, portal.position[2]]
+  }
   return [portal.position[0] + offsetX, 0.042, portal.position[2]]
 }
 
@@ -272,13 +273,16 @@ function buildDynamicControlPoints(
   }
 
   if (targetOnFloor2) {
+    const doorSide: 1 | -1 = portal.wall === 'left' ? -1 : 1
     if (avatarOnFloor2) {
       // Sudah di Lantai 2: langsung menyusuri balkon menuju Pintu 05
       pushUnique([ax, 4.982, az])
-      if (ax < 10.5 && az > -15.6) {
+      if (doorSide === 1 && ax < 10.5 && az > -15.6) {
         pushUnique([Math.min(12.8, ax + 4.0), 4.982, -16.4])
+      } else if (doorSide === -1 && ax > -10.5 && az > -15.6) {
+        pushUnique([Math.max(-12.8, ax - 4.0), 4.982, -16.4])
       }
-      pushUnique([14.8, 4.982, -17.4])
+      pushUnique([doorSide * 14.8, 4.982, -17.4])
       pushUnique(target)
     } else if (avatarOnStairs) {
       // Sedang di anak tangga: lanjutkan naik sisa tangga -> mezzanine -> Pintu 05
@@ -290,15 +294,15 @@ function buildDynamicControlPoints(
           pushUnique(stairPoint(stepT, side))
         }
       }
-      if (side === -1) {
-        pushUnique([-13.0, 4.982, -16.4])
+      if (side !== doorSide) {
+        pushUnique([side * 13.0, 4.982, -16.4])
         pushUnique([0.0, 4.982, -16.8])
       }
-      pushUnique([14.2, 4.982, -16.4])
+      pushUnique([doorSide * 14.2, 4.982, -16.4])
       pushUnique(target)
     } else {
       // Di Lantai 1: rute bebas rintangan ke mulut tangga -> naik tangga -> Pintu 05
-      const side: 1 | -1 = ax < -2.8 ? -1 : 1
+      const side: 1 | -1 = ax < -2.8 ? -1 : ax > 2.8 ? 1 : doorSide
       const stairEntryX = side * 6.5
       const stairEntryZ = -5.6
       const f1 = findFloor1PathXZ(ax, az, stairEntryX, stairEntryZ)
@@ -308,11 +312,11 @@ function buildDynamicControlPoints(
       for (const stepT of [0.05, 0.28, 0.52, 0.76, 0.98]) {
         pushUnique(stairPoint(stepT, side))
       }
-      if (side === -1) {
-        pushUnique([-13.0, 4.982, -16.4])
+      if (side !== doorSide) {
+        pushUnique([side * 13.0, 4.982, -16.4])
         pushUnique([0.0, 4.982, -16.8])
       }
-      pushUnique([14.2, 4.982, -16.4])
+      pushUnique([doorSide * 14.2, 4.982, -16.4])
       pushUnique(target)
     }
   } else {
@@ -590,9 +594,11 @@ void main() {
 export function SpatialWayfinding3D({
   portals,
   avatarPosRef,
+  active = true,
 }: {
   portals: Zone1PortalDoor[]
   avatarPosRef: React.MutableRefObject<[number, number, number]>
+  active?: boolean
 }) {
   const tutorialStarted = useWayfindingStore((s) => s.tutorialStarted)
   const visitedRooms = useWayfindingStore((s) => s.visitedRooms)
@@ -726,7 +732,7 @@ export function SpatialWayfinding3D({
   }, [targetPortal, avatarPosRef])
 
   useFrame(({ clock }, delta) => {
-    if (!targetPortal) return
+    if (!active || !targetPortal) return
     const dt = Math.min(delta, 0.05)
     const { fade, pulse } = animState.current
     const elapsed = clock.elapsedTime

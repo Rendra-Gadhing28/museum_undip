@@ -4,6 +4,7 @@ import { assetCache } from '../cache'
 import { AISLE, HALL, HALL_CENTER_Z, HALL_LENGTH, VAULT } from './atriumLayout'
 import { createCeilingRosetteGeometry, createLaurelMedallionGeometry } from './geometry/ornaments'
 import { applyWorldBoxUVs } from './geometry/uvUtils'
+import { WorldUVBox } from './geometry/WorldUVBox'
 import { getAtriumPBRMaterials } from './materials'
 
 function createVaultHaunchGeometry(side: -1 | 1): THREE.BufferGeometry {
@@ -265,21 +266,21 @@ export function VaultedCeiling({ isLowQuality = false }: { isLowQuality?: boolea
       {/* 3. Longitudinal Skylight Curb Ribs & Bronze Framing */}
       {[-1, 1].map((side) => (
         <mesh key={`curb-rib-${side}`} position={[side * VAULT.skylightHalfWidth, curbY, HALL_CENTER_Z]} castShadow receiveShadow material={mats.bronzeFrame}>
-          <boxGeometry args={[0.30, 0.38, HALL_LENGTH - 0.8]} />
+          <WorldUVBox args={[0.30, 0.38, HALL_LENGTH - 0.8]} metersPerTile={1.5} />
         </mesh>
       ))}
       {skylightLongitudinalXs.map((mx) => {
         const my = VAULT.springY + VAULT.b * Math.sin(Math.acos(Math.min(0.999, Math.abs(mx) / VAULT.a)))
         return (
           <mesh key={`muntin-l-${mx}`} position={[mx, my + 0.04, HALL_CENTER_Z]} castShadow material={mats.bronzeFrame}>
-            <boxGeometry args={[0.09, 0.20, HALL_LENGTH - 0.8]} />
+            <WorldUVBox args={[0.09, 0.20, HALL_LENGTH - 0.8]} metersPerTile={1.5} />
           </mesh>
         )
       })}
       {!isLowQuality &&
         skylightTransverseZs.map((mz) => (
           <mesh key={`muntin-t-${mz}`} position={[0, VAULT.crownY - 0.12, mz]} castShadow material={mats.bronzeFrame}>
-            <boxGeometry args={[VAULT.skylightHalfWidth * 2, 0.18, 0.09]} />
+            <WorldUVBox args={[VAULT.skylightHalfWidth * 2, 0.18, 0.09]} metersPerTile={1.5} />
           </mesh>
         ))}
 
@@ -292,14 +293,14 @@ export function VaultedCeiling({ isLowQuality = false }: { isLowQuality?: boolea
         return (
           <group key={`aisle-ceil-${side}`}>
             <mesh position={[aisleCenterX, AISLE.lowerCeilingY, 12.5]} castShadow receiveShadow material={mats.plasterVault}>
-              <boxGeometry args={[AISLE.width, 0.32, 41.0]} />
+              <WorldUVBox args={[AISLE.width, 0.32, 41.0]} metersPerTile={3.0} />
             </mesh>
             {/* Molded Transverse Soffit Beam capping Bay D termination at z = -8.0 */}
             <mesh position={[aisleCenterX, AISLE.lowerCeilingY - 0.08, -8.0]} castShadow receiveShadow material={mats.cofferFrame}>
-              <boxGeometry args={[AISLE.width, 0.46, 0.44]} />
+              <WorldUVBox args={[AISLE.width, 0.46, 0.44]} metersPerTile={2.5} />
             </mesh>
             <mesh position={[aisleCenterX, AISLE.upperCeilingY - 0.15, HALL_CENTER_Z]} receiveShadow material={mats.plasterVault}>
-              <boxGeometry args={[AISLE.width, 0.3, HALL_LENGTH]} />
+              <WorldUVBox args={[AISLE.width, 0.3, HALL_LENGTH]} metersPerTile={3.0} />
             </mesh>
           </group>
         )

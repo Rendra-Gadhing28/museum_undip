@@ -1,18 +1,18 @@
 import imamImg from '../../../assets/imam.webp'
 import sudartoImg from '../../../assets/sudarto.webp'
-import rektor1Img from '../../../assets/rektorat/1.jpg'
-import rektor2Img from '../../../assets/rektorat/2.jpg'
-import rektor3Img from '../../../assets/rektorat/3.jpg'
-import rektor4Img from '../../../assets/rektorat/4.jpg'
-import rektor5Img from '../../../assets/rektorat/5.jpg'
-import rektor6Img from '../../../assets/rektorat/6.jpg'
-import rektor7Img from '../../../assets/rektorat/7.jpg'
-import rektor8Img from '../../../assets/rektorat/8.jpg'
-import rektor9Img from '../../../assets/rektorat/9.jpg'
-import rektor10Img from '../../../assets/rektorat/10.jpg'
-import rektor11Img from '../../../assets/rektorat/11.jpg'
-import rektor12Img from '../../../assets/rektorat/12.jpg'
-import rektor13Img from '../../../assets/rektorat/13.jpg'
+import rektor1Img from '../../../assets/rektorat/1.webp'
+import rektor2Img from '../../../assets/rektorat/2.webp'
+import rektor3Img from '../../../assets/rektorat/3.webp'
+import rektor4Img from '../../../assets/rektorat/4.webp'
+import rektor5Img from '../../../assets/rektorat/5.webp'
+import rektor6Img from '../../../assets/rektorat/6.webp'
+import rektor7Img from '../../../assets/rektorat/7.webp'
+import rektor8Img from '../../../assets/rektorat/8.webp'
+import rektor9Img from '../../../assets/rektorat/9.webp'
+import rektor10Img from '../../../assets/rektorat/10.webp'
+import rektor11Img from '../../../assets/rektorat/11.webp'
+import rektor12Img from '../../../assets/rektorat/12.webp'
+import rektor13Img from '../../../assets/rektorat/13.webp'
 
 export interface Founder {
   id: string
@@ -370,10 +370,10 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     shortLabel: 'Akta Nomor 59 Yayasan Universitas Semarang',
     description: 'Dokumen pendirian badan hukum Yayasan Universitas Semarang yang menjadi pijakan awal kelahiran perguruan tinggi di Kota Semarang.',
     galleryImages: [
-      '/assets/archives/akta_notaris_page_1.jpg',
-      '/assets/archives/akta_notaris_page_5.jpg',
+      '/assets/archives/akta_notaris_page_1.webp',
+      '/assets/archives/akta_notaris_page_5.webp',
     ],
-    imagePath: '/assets/archives/akta_notaris_page_1.jpg',
+    imagePath: '/assets/archives/akta_notaris_page_1.webp',
     fullContent: 'Akta Nomor 59 merupakan dokumen legalitas pendirian Yayasan Universitas Semarang yang disahkan di hadapan Wakil Notaris Raden Mas Soeprapto pada tanggal 21 Desember 1956, dan mulai berlaku sejak 4 Desember 1956.\n\nDokumen ini memuat ketentuan dasar pembentukan yayasan sampai dengan pasal mengenai susunan pengurus pertama atau para pendiri (The Founders) yang terdiri atas Ketua, Wakil Ketua, Panitera, Bendahara, serta para pembantu pengurus.\n\nKeberadaan Akta Nomor 59 menjadi tonggak administratif yang memungkinkan dibukanya Fakultas Hukum dan penyelenggaraan perkuliahan perdana Universitas Semarang pada awal tahun 1957.',
     highlights: [
       'Akta Nomor 59 Yayasan Universitas Semarang bertanggal 21 Desember 1956',
@@ -449,11 +449,11 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     shortLabel: 'SK Menteri Pendidikan, Pengajaran, dan Kebudayaan No. 101247/UU',
     description: 'Surat keputusan penegerian Universitas Diponegoro yang diresmikan oleh Jenderal Supardo atas nama Menteri Pendidikan, Pengajaran, dan Kebudayaan pada 3 Desember 1960.',
     galleryImages: [
-      '/assets/archives/sk_mendikbud_page_1.jpg',
-      '/assets/archives/sk_mendikbud_page_2.jpg',
-      '/assets/archives/sk_mendikbud_page_3.jpg',
+      '/assets/archives/sk_mendikbud_page_1.webp',
+      '/assets/archives/sk_mendikbud_page_2.webp',
+      '/assets/archives/sk_mendikbud_page_3.webp',
     ],
-    imagePath: '/assets/archives/sk_mendikbud_page_1.jpg',
+    imagePath: '/assets/archives/sk_mendikbud_page_1.webp',
     fullContent: 'Surat Keputusan Nomor 101247/UU merupakan ketetapan resmi pemerintah mengenai penegerian Universitas Diponegoro di Semarang sebagai perguruan tinggi negeri.\n\nDokumen ini ditetapkan di Jakarta pada 3 Desember 1960 dan diresmikan oleh Jenderal Supardo selaku Sekretaris Jenderal atas nama Menteri Pendidikan, Pengajaran, dan Kebudayaan Republik Indonesia.\n\nMelalui ketetapan tersebut, Universitas Diponegoro resmi beralih status dari yayasan swasta menjadi universitas negeri dengan empat fakultas awal, serta menetapkan tanggal 15 Oktober 1960 sebagai Hari Lahir (Dies Natalis) universitas.',
     highlights: [
       'Pejabat yang meresmikan: Jenderal Supardo (atas nama Menteri Pendidikan, Pengajaran, dan Kebudayaan Republik Indonesia)',
@@ -473,10 +473,10 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     shortLabel: 'Peraturan Pemerintah Nomor 7 Tahun 1961',
     description: 'Peraturan Pemerintah yang menjadi payung hukum tertinggi pendirian Universitas Diponegoro sebagai universitas negeri di Semarang.',
     galleryImages: [
-      '/assets/archives/pp7_1961_page_1.jpg',
-      '/assets/archives/pp7_1961_page_2.jpg',
+      '/assets/archives/pp7_1961_page_1.webp',
+      '/assets/archives/pp7_1961_page_2.webp',
     ],
-    imagePath: '/assets/archives/pp7_1961_page_1.jpg',
+    imagePath: '/assets/archives/pp7_1961_page_1.webp',
     fullContent: 'Peraturan Pemerintah Nomor 7 Tahun 1961 merupakan landasan hukum tingkat negara yang mengukuhkan berdirinya Universitas Diponegoro secara permanen di Kota Semarang.\n\nPeraturan ini ditetapkan di Jakarta pada tanggal 23 Maret 1961 oleh Presiden Republik Indonesia Soekarno dan diundangkan dalam Lembaran Negara Tahun 1961 Nomor 25 oleh Sekretaris Negara Mohd. Ichsan.\n\nDengan berlakunya peraturan tersebut secara surut sejak 15 Oktober 1960, penyelenggaraan dan tata kelola universitas bersama empat fakultas pertamanya berada di bawah koordinasi Menteri Pendidikan, Pengajaran, dan Kebudayaan.',
     highlights: [
       'Payung hukum tertinggi pendirian Universitas Diponegoro di tingkat Peraturan Pemerintah',

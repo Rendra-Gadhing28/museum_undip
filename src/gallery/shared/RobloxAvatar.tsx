@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Billboard, Text, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
+import { assetLoaderPipeline } from '../runtime'
 
 export type AvatarAnimState = 'idle' | 'walk' | 'run' | 'jump'
 export type AvatarGender = 'male' | 'female'
@@ -27,9 +28,36 @@ interface RobloxAvatarProps {
 
 const FADE_DURATION = 0.16
 
+let sharedBlobShadowMat: THREE.MeshBasicMaterial | null = null
+function getBlobShadowMaterial(): THREE.MeshBasicMaterial {
+  if (sharedBlobShadowMat) return sharedBlobShadowMat
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30)
+    grad.addColorStop(0, 'rgba(8, 12, 20, 0.55)')
+    grad.addColorStop(0.55, 'rgba(8, 12, 20, 0.24)')
+    grad.addColorStop(1, 'rgba(8, 12, 20, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 64, 64)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  sharedBlobShadowMat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  })
+  return sharedBlobShadowMat
+}
+
 /**
  * Karakter Avatar 3D bergaya Roblox (Batik Laki-laki / Perempuan)
- * Memuat model .glb terkompresi Draco dengan animasi Idle, Walk, dan Run.
+ * Memuat model .glb terkompresi Meshopt dengan animasi Idle, Walk, dan Run.
  */
 export function RobloxAvatar({
   positionRef,
@@ -39,14 +67,19 @@ export function RobloxAvatar({
   visible = true,
 }: RobloxAvatarProps) {
   const groupRef = useRef<THREE.Group>(null)
-  const gltf = useGLTF(AVATAR_MODEL_PATHS[avatarId], '/draco/')
+  const gltf = useGLTF(
+    AVATAR_MODEL_PATHS[avatarId],
+    false,
+    undefined,
+    assetLoaderPipeline.configureGLTFLoader,
+  )
 
   const { clonedScene, nameTagY } = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene)
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh
-        mesh.castShadow = true
+        mesh.castShadow = false
         mesh.receiveShadow = true
         mesh.frustumCulled = false
       }
@@ -131,9 +164,14 @@ export function RobloxAvatar({
     mixerRef.current?.update(dt)
   })
 
+  const blobMat = useMemo(() => getBlobShadowMaterial(), [])
+
   return (
     <group ref={groupRef} name="roblox-avatar" visible={visible}>
-      <primitive object={clonedScene} />
+      <primitive object={clonedScene} dispose={null} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} material={blobMat} renderOrder={1}>
+        <circleGeometry args={[0.42, 20]} />
+      </mesh>
       <Billboard position={[0, nameTagY, 0]}>
         <Text
           fontSize={0.16}
@@ -151,5 +189,15 @@ export function RobloxAvatar({
   )
 }
 
-useGLTF.preload(AVATAR_MODEL_PATHS.male, '/draco/')
-useGLTF.preload(AVATAR_MODEL_PATHS.female, '/draco/')
+useGLTF.preload(
+  AVATAR_MODEL_PATHS.male,
+  false,
+  undefined,
+  assetLoaderPipeline.configureGLTFLoader,
+)
+useGLTF.preload(
+  AVATAR_MODEL_PATHS.female,
+  false,
+  undefined,
+  assetLoaderPipeline.configureGLTFLoader,
+)

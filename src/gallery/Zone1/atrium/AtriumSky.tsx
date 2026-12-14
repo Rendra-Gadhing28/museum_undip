@@ -1,36 +1,34 @@
-import { useEffect, useMemo } from 'react'
-import * as THREE from 'three'
-import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { useEffect } from 'react'
+import { useThree } from '@react-three/fiber'
+import { environmentCache } from '../../runtime'
+
+interface AtriumSkyProps {
+  active?: boolean
+}
 
 /**
- * Physical daylight sky dome visible through the vaulted skylight and front fanlight.
- * Sun direction matches AtriumLighting's primary 65° ESE directional light.
- * Disposes geometry and shader material cleanly on unmount.
+ * Physical daylight sky dome baked once via PMREMGenerator.fromScene,
+ * applied as scene.background (and fallback scene.environment), with the
+ * temporary Sky mesh disposed immediately after baking.
  */
-export function AtriumSky() {
-  const skyObj = useMemo(() => {
-    const sky = new Sky()
-    sky.scale.setScalar(450)
-    const uniforms = sky.material.uniforms
-    uniforms.turbidity.value = 3.6
-    uniforms.rayleigh.value = 1.1
-    uniforms.mieCoefficient.value = 0.004
-    uniforms.mieDirectionalG.value = 0.82
-    const sunPos = new THREE.Vector3(18, 42, 8).normalize()
-    uniforms.sunPosition.value.copy(sunPos)
-    return sky
-  }, [])
+export function AtriumSky({ active = true }: AtriumSkyProps) {
+  const { gl, scene } = useThree()
 
   useEffect(() => {
+    if (!active) return
+    const skyEnv = environmentCache.getOrBakeSkyPMREM(gl)
+    const prevBackground = scene.background
+    scene.background = skyEnv
+    if (!scene.environment) {
+      scene.environment = skyEnv
+    }
     return () => {
-      skyObj.geometry.dispose()
-      if (Array.isArray(skyObj.material)) {
-        skyObj.material.forEach((m) => m.dispose())
-      } else {
-        skyObj.material.dispose()
+      scene.background = prevBackground === skyEnv ? null : prevBackground
+      if (scene.environment === skyEnv) {
+        scene.environment = null
       }
     }
-  }, [skyObj])
+  }, [active, gl, scene])
 
-  return <primitive object={skyObj} />
+  return null
 }

@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: TypeScript & Lint
+        run: |
+          npx tsc -b
+          npm run lint
+
+      - name: Build Production Bundle
+        run: npm run build
+
+      - name: Validate glTF, Asset Size & Bundle Limits
+        run: npm run ci:check

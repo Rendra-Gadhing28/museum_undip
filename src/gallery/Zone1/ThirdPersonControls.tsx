@@ -64,12 +64,13 @@ function resolveObstacleCollisions(
   x: number,
   z: number,
   y: number,
+  obstacles: readonly AABBCollider[] = ZONE1_FURNITURE_OBSTACLES,
   radius = 0.35,
 ): [number, number] {
   let resX = x
   let resZ = z
 
-  for (const obs of ZONE1_FURNITURE_OBSTACLES) {
+  for (const obs of obstacles) {
     if (obs.minY !== undefined && y < obs.minY) continue
     if (obs.maxY !== undefined && y > obs.maxY) continue
 
@@ -122,6 +123,7 @@ export function ThirdPersonControls({
   onProximityChange,
   disabled = false,
   isSubRoom = false,
+  subRoomObstacles,
   focusTarget = null,
   onFocusArrived,
   onPositionChange,
@@ -191,7 +193,14 @@ export function ThirdPersonControls({
 
   useEffect(() => {
     const floorY = !isSubRoom && ((spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8) ? 4.94 : 0
-    pos.current = [spawnPosition[0], floorY, spawnPosition[2]]
+    let sx = spawnPosition[0]
+    let sz = spawnPosition[2]
+    if (isSubRoom && subRoomObstacles && subRoomObstacles.length > 0) {
+      const nudged = resolveObstacleCollisions(sx, sz, floorY, subRoomObstacles)
+      sx = nudged[0]
+      sz = nudged[1]
+    }
+    pos.current = [sx, floorY, sz]
     vy.current = 0
     camYaw.current = spawnYaw + Math.PI
     camPitch.current = DEFAULT_CAM_PITCH
@@ -204,7 +213,7 @@ export function ThirdPersonControls({
       externalPosRef.current[1] = pos.current[1]
       externalPosRef.current[2] = pos.current[2]
     }
-  }, [spawnPosition, spawnYaw, isSubRoom, externalPosRef])
+  }, [spawnPosition, spawnYaw, isSubRoom, subRoomObstacles, externalPosRef])
 
   useEffect(() => {
     disabledRef.current = disabled
@@ -504,9 +513,18 @@ export function ThirdPersonControls({
         Math.min(bounds.maxZ, pos.current[2] + smoothVel.current.z * dt),
       )
 
-      // Hindari menembus perabotan 3D & monumen (sliding collision response) di Aula Utama Base Zone
+      // Hindari menembus perabotan 3D & monumen (sliding collision response)
       if (!isSubRoom) {
         const resolved = resolveObstacleCollisions(pos.current[0], pos.current[2], pos.current[1])
+        pos.current[0] = resolved[0]
+        pos.current[2] = resolved[1]
+      } else if (subRoomObstacles && subRoomObstacles.length > 0) {
+        const resolved = resolveObstacleCollisions(
+          pos.current[0],
+          pos.current[2],
+          pos.current[1],
+          subRoomObstacles,
+        )
         pos.current[0] = resolved[0]
         pos.current[2] = resolved[1]
       }

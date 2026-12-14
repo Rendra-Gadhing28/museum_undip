@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 export const DEFAULT_CAM_DISTANCE = 4.2
 export const MIN_CAM_DISTANCE = 1.8
-export const MAX_CAM_DISTANCE = 7.5
+export const MAX_CAM_DISTANCE = 20
 export const DEFAULT_CAM_PITCH = 0.28
 export const MIN_CAM_PITCH = -0.22
 export const MAX_CAM_PITCH = 1.15
@@ -15,6 +15,7 @@ export interface HallBounds {
   maxX: number
   minZ: number
   maxZ: number
+  maxY?: number
 }
 
 const _pivot = new THREE.Vector3()
@@ -66,7 +67,8 @@ export function computeThirdPersonCameraPose(
 
   const camX = px + offsetX * t
   const camZ = pz + offsetZ * t
-  const camY = Math.max(0.25, py + vDist * t)
+  // Clamp ke plafon (jika maxY diberikan) supaya zoom-out jauh tidak menembus langit-langit
+  const camY = Math.min(bounds.maxY ?? Infinity, Math.max(0.25, py + vDist * t))
 
   outPosition.set(camX, camY, camZ)
   return { position: outPosition, lookAt: outLookAt }

@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|audio/|data/|draco/|textures/|.*\\..*).*)",
+      "source": "/((?!assets/|audio/|basis/|data/|textures/|video/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.(glb|gltf|ktx2|webp|wasm|mp3)",
+      "source": "/(.*)\\.(glb|gltf|ktx2|webp|wasm|mp3|opus|hdr|mp4)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -146,7 +146,7 @@ export function MuseumInteractivePreloader({
 
   return (
     <div
-      className={`heritage-preloader-root ${isDismissed ? 'fade-out' : ''}`}
+      className={`heritage-preloader-root ${canEnter ? 'loading-done ' : ''}${isDismissed ? 'fade-out' : ''}`}
       onMouseMove={handleMouseMove}
     >
       <div ref={glowRef} className="heritage-ambient-glow" />
@@ -159,7 +159,7 @@ export function MuseumInteractivePreloader({
         <div className="heritage-outer-ring" />
         <div className="heritage-inner-ring" />
         <div className="heritage-compass-core">
-          <span ref={percentTextRef} className="heritage-percent-text">18%</span>
+          <span ref={percentTextRef} className="heritage-percent-text">0%</span>
           <span className="heritage-percent-label">MEMUAT...</span>
         </div>
       </div>

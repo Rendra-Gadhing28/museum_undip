@@ -62,6 +62,7 @@ export const ZONE3_BOUNDS = {
   maxX: ZONE3_HALL.halfWidth - 1.3,
   minZ: -15.0,
   maxZ: ZONE3_HALL.zFront - 1.3,
+  maxY: ZONE3_HALL.height - 0.5,
 } as const
 
 export const ZONE3_DIRECTORY_POS: [number, number, number] = [4.2, ZONE3_THEATER.concourseY, 13.6]

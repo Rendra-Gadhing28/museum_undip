@@ -6,6 +6,8 @@ import { AISLE, HALL, MEZZANINE, NAVE } from './atriumLayout'
 import { computeAtriumStairSteps, STAIR_PARAMS } from './stairPath'
 import { getBalusterProfile } from './geometry/profiles'
 import { applyWorldBoxUVs } from './geometry/uvUtils'
+import { StaticMergeGroup } from './geometry/StaticMergeGroup'
+import { WorldUVBox } from './geometry/WorldUVBox'
 import { getAtriumPBRMaterials } from './materials'
 
 /**
@@ -196,17 +198,18 @@ export function StoneBalustrade({ isLowQuality = false }: { isLowQuality?: boole
 
   return (
     <group name="StoneBalustradeAndStairs">
+      <StaticMergeGroup name="StoneBalustradeMerged" chunkSize={8}>
       {/* 1. Mezzanine Deck & Coffered Soffit (z = -14.0 -> -21.8, walkY = 4.94m) */}
       <group position={[0, MEZZANINE.slabY, (MEZZANINE.zBridge + MEZZANINE.zBack) / 2]}>
         <mesh receiveShadow material={mats.marbleTread}>
-          <boxGeometry args={[HALL.halfWidth * 2 - 0.2, 0.28, MEZZANINE.depth]} />
+          <WorldUVBox args={[HALL.halfWidth * 2 - 0.2, 0.28, MEZZANINE.depth]} metersPerTile={2.5} />
         </mesh>
         <mesh position={[0, -0.2, 0]} material={mats.soffit}>
-          <boxGeometry args={[HALL.halfWidth * 2 - 0.3, 0.12, MEZZANINE.depth - 0.1]} />
+          <WorldUVBox args={[HALL.halfWidth * 2 - 0.3, 0.12, MEZZANINE.depth - 0.1]} metersPerTile={3.0} />
         </mesh>
         {/* Moulded Mezzanine Fascia Cornice */}
         <mesh position={[0, 0.04, MEZZANINE.depth / 2 + 0.05]} castShadow material={mats.limestone}>
-          <boxGeometry args={[HALL.halfWidth * 2 - 0.2, 0.36, 0.14]} />
+          <WorldUVBox args={[HALL.halfWidth * 2 - 0.2, 0.36, 0.14]} metersPerTile={2.5} />
         </mesh>
       </group>
 
@@ -214,33 +217,28 @@ export function StoneBalustrade({ isLowQuality = false }: { isLowQuality?: boole
       {MEZZANINE.pierX.map((colX) => (
         <group key={`tuscan-pier-${colX}`} position={[colX, 0, MEZZANINE.zBridge]}>
           <mesh position={[0, 0.35, 0]} castShadow receiveShadow material={mats.stoneDark}>
-            <boxGeometry args={[1.38, 0.70, 1.38]} />
+            <WorldUVBox args={[1.38, 0.70, 1.38]} metersPerTile={2.0} />
           </mesh>
           <mesh position={[0, MEZZANINE.slabY / 2, 0]} castShadow receiveShadow material={mats.limestone}>
-            <boxGeometry args={[1.14, MEZZANINE.slabY - 0.4, 1.14]} />
+            <WorldUVBox args={[1.14, MEZZANINE.slabY - 0.4, 1.14]} metersPerTile={2.5} />
           </mesh>
           <mesh position={[0, MEZZANINE.slabY - 0.24, 0]} castShadow receiveShadow material={mats.stoneDark}>
-            <boxGeometry args={[1.42, 0.24, 1.42]} />
+            <WorldUVBox args={[1.42, 0.24, 1.42]} metersPerTile={2.0} />
           </mesh>
         </group>
       ))}
-
-      {/* 3. Twin Curved Staircases (Preserved step physics + marble bullnose treads + brass rails) */}
-      <mesh geometry={geoms.mergedStairBody} material={mats.limestone} castShadow receiveShadow />
-      <mesh geometry={geoms.mergedTreads} material={mats.marbleTread} castShadow receiveShadow />
-      <mesh geometry={geoms.stairHandrails} material={mats.agedBrass} castShadow />
 
       {/* 4. Mezzanine Balustrade Base Plinths & Top Handrails (exact ThirdPersonControls spans) */}
       <group position={[0, MEZZANINE.walkY, MEZZANINE.zBridge]}>
         {/* Center span: -11.3 .. +11.3 */}
         <mesh position={[0, 0.08, 0]} castShadow receiveShadow material={mats.stoneDark}>
-          <boxGeometry args={[22.6, 0.16, 0.32]} />
+          <WorldUVBox args={[22.6, 0.16, 0.32]} metersPerTile={2.0} />
         </mesh>
         <mesh position={[0, 1.01, 0]} castShadow receiveShadow material={mats.limestone}>
-          <boxGeometry args={[22.7, 0.14, 0.36]} />
+          <WorldUVBox args={[22.7, 0.14, 0.36]} metersPerTile={2.5} />
         </mesh>
         <mesh position={[0, 1.10, 0]} material={mats.agedBrass}>
-          <boxGeometry args={[22.7, 0.035, 0.14]} />
+          <WorldUVBox args={[22.7, 0.035, 0.14]} metersPerTile={1.5} />
         </mesh>
 
         {/* Outer wings: ±14.7 .. ±(halfWidth - 0.1) */}
@@ -250,13 +248,13 @@ export function StoneBalustrade({ isLowQuality = false }: { isLowQuality?: boole
           return (
             <group key={`wing-bal-${side}`} position={[wingCenterX, 0, 0]}>
               <mesh position={[0, 0.08, 0]} castShadow receiveShadow material={mats.stoneDark}>
-                <boxGeometry args={[wingWidth, 0.16, 0.32]} />
+                <WorldUVBox args={[wingWidth, 0.16, 0.32]} metersPerTile={2.0} />
               </mesh>
               <mesh position={[0, 1.01, 0]} castShadow receiveShadow material={mats.limestone}>
-                <boxGeometry args={[wingWidth, 0.14, 0.36]} />
+                <WorldUVBox args={[wingWidth, 0.14, 0.36]} metersPerTile={2.5} />
               </mesh>
               <mesh position={[0, 1.10, 0]} material={mats.agedBrass}>
-                <boxGeometry args={[wingWidth, 0.035, 0.14]} />
+                <WorldUVBox args={[wingWidth, 0.035, 0.14]} metersPerTile={1.5} />
               </mesh>
             </group>
           )
@@ -268,10 +266,10 @@ export function StoneBalustrade({ isLowQuality = false }: { isLowQuality?: boole
         [28.3, 20.0, 12.0, 4.0, -4.0].map((bz, bi) => (
           <group key={`loggia-rails-${side}-${bi}`} position={[side * NAVE.halfWidth, AISLE.lowerCeilingY + 0.16, bz]}>
             <mesh position={[0, 0.08, 0]} castShadow material={mats.stoneDark}>
-              <boxGeometry args={[0.32, 0.16, 6.9]} />
+              <WorldUVBox args={[0.32, 0.16, 6.9]} metersPerTile={2.0} />
             </mesh>
             <mesh position={[0, 1.01, 0]} castShadow material={mats.limestone}>
-              <boxGeometry args={[0.36, 0.14, 7.0]} />
+              <WorldUVBox args={[0.36, 0.14, 7.0]} metersPerTile={2.5} />
             </mesh>
           </group>
         )),
@@ -281,16 +279,22 @@ export function StoneBalustrade({ isLowQuality = false }: { isLowQuality?: boole
       {newelPosts.map(([nx, ny, nz], idx) => (
         <group key={`newel-${idx}`} position={[nx, ny, nz]}>
           <mesh position={[0, 0.58, 0]} castShadow receiveShadow material={mats.limestone}>
-            <boxGeometry args={[0.36, 1.16, 0.36]} />
+            <WorldUVBox args={[0.36, 1.16, 0.36]} metersPerTile={2.0} />
           </mesh>
           <mesh position={[0, 1.18, 0]} castShadow material={mats.stoneDark}>
-            <boxGeometry args={[0.42, 0.08, 0.42]} />
+            <WorldUVBox args={[0.42, 0.08, 0.42]} metersPerTile={2.0} />
           </mesh>
           <mesh position={[0, 1.32, 0]} material={mats.agedBrass}>
             <sphereGeometry args={[0.11, 12, 10]} />
           </mesh>
         </group>
       ))}
+      </StaticMergeGroup>
+
+      {/* 3. Twin Curved Staircases (Preserved step physics + marble bullnose treads + brass rails) */}
+      <mesh geometry={geoms.mergedStairBody} material={mats.limestone} castShadow receiveShadow />
+      <mesh geometry={geoms.mergedTreads} material={mats.marbleTread} castShadow receiveShadow />
+      <mesh geometry={geoms.stairHandrails} material={mats.agedBrass} castShadow />
 
       {/* 7. Instanced Turned Classical Stone Balusters (Mezzanine + Loggias + Stairs) */}
       {!isLowQuality && (

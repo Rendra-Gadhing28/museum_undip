@@ -19,9 +19,8 @@ interface RoomIntroCopy {
 
 const ROOM_INTRO_COPY: Record<Zone1RoomId, RoomIntroCopy> = {
   'yayasan-pendiri': {
-    title: 'Ruang Prakarsa Undip For All',
-    subtitle:
-      'Tonggak kelahiran Universitas Diponegoro melalui Akta Yayasan 1956, SK Penegerian 1960, PP No. 7 Tahun 1961, dan Prasasti Para Pendiri.',
+    title: 'Wiyata Hangreksa Gapuraning Nagara',
+    subtitle: 'Lembaga Pendidikan yang Menjaga Martabat Bangsa.',
   },
   'penegerian-soekarno': {
     title: 'Ruang Patriotisme Diponegoro',

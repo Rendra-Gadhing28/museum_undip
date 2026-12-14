@@ -1,0 +1,12 @@
+assets-src/
+docs/bundle-stats.html
+docs/bundle-stats.json
+# Aktifkan baris di bawah setelah aset berat di-upload ke R2 (`npm run assets:upload`)
+# dan `VITE_CDN_BASE_URL` diset di Vercel Project Settings:
+# public/audio/
+# public/video/
+# public/textures/pbr/
+# public/textures/pbr-ktx2/
+# public/textures/hdri/
+# public/assets/*.glb
+# public/assets/models/

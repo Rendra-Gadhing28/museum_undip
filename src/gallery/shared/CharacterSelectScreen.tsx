@@ -8,6 +8,7 @@ import { AVATAR_DISPLAY_NAMES, AVATAR_MODEL_PATHS, type AvatarGender } from './R
 import { WebGLErrorBoundary } from './WebGLErrorBoundary'
 import { museumAudio } from '../audio'
 import { useGraphicsQuality } from '../graphics'
+import { assetLoaderPipeline } from '../runtime'
 import './characterSelect.css'
 
 interface CharacterSelectScreenProps {
@@ -24,13 +25,28 @@ interface PreviewAvatarProps {
   entranceTrigger: number
 }
 
-const ENTRANCE_DURATION = 0.95
+const ENTRANCE_RISE = 0.42 // naik dari bawah ke garis lantai
+const ENTRANCE_SETTLE = 0.6 // meredam pantulan setelah mendarat
+const ENTRANCE_DURATION = ENTRANCE_RISE + ENTRANCE_SETTLE
 const CLOCKWISE_SPIN_SPEED = 0.45
 const BASE_PREVIEW_SCALE = 0.78
 const PREVIEW_POS_Y = -0.78
+const BOUNCE_AMP = 0.14
+const BOUNCE_PERIOD = 0.36
+const BOUNCE_DECAY = 5
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3)
+}
+
+/** Pantulan mendarat: naik sedikit lalu meredam kembali ke garis lantai. */
+function landingBounce(t: number): number {
+  return BOUNCE_AMP * Math.exp(-BOUNCE_DECAY * t) * Math.sin((Math.PI * 2 * t) / BOUNCE_PERIOD)
+}
+
+/** Kompresi squash saat menyentuh garis, meredam cepat. */
+function landingSquash(t: number): number {
+  return Math.exp(-7 * t) * Math.min(1, t / 0.05)
 }
 
 function PreviewAvatarModel({
@@ -47,11 +63,15 @@ function PreviewAvatarModel({
   const elapsedRef = useRef(0)
   const entranceDoneRef = useRef(false)
 
-  const gltf = useGLTF(AVATAR_MODEL_PATHS[avatarId], '/draco/')
+  const gltf = useGLTF(
+    AVATAR_MODEL_PATHS[avatarId],
+    false,
+    undefined,
+    assetLoaderPipeline.configureGLTFLoader,
+  )
 
-  const { clonedScene, materials } = useMemo(() => {
+  const clonedScene = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene)
-    const clonedMats: THREE.Material[] = []
 
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -62,25 +82,24 @@ function PreviewAvatarModel({
 
         const origMat = mesh.material
         if (Array.isArray(origMat)) {
-          const nextMats = origMat.map((m) => {
+          mesh.material = origMat.map((m) => {
             const cm = m.clone()
             cm.transparent = true
             cm.opacity = 0
-            clonedMats.push(cm)
+            cm.userData.__previewCloned = true
             return cm
           })
-          mesh.material = nextMats
         } else if (origMat) {
           const cm = origMat.clone()
           cm.transparent = true
           cm.opacity = 0
-          clonedMats.push(cm)
+          cm.userData.__previewCloned = true
           mesh.material = cm
         }
       }
     })
 
-    return { clonedScene: clone, materials: clonedMats }
+    return clone
   }, [gltf.scene])
 
   // Putar animasi Idle bawaan model di-drive oleh useFrame
@@ -115,29 +134,60 @@ function PreviewAvatarModel({
     const dt = Math.min(delta, 0.05)
     mixerRef.current?.update(dt)
 
-    // 1. Animasi muncul bersamaan: fade-in dari bawah + scale kecil -> 1
+    // 1. Animasi muncul: naik cepat ke garis lantai, mendarat, lalu bounce halus
     if (!entranceDoneRef.current) {
       elapsedRef.current = Math.min(elapsedRef.current + dt, ENTRANCE_DURATION)
-      const progress = easeOutCubic(elapsedRef.current / ENTRANCE_DURATION)
+      const t = elapsedRef.current
+      const rise = easeOutCubic(Math.min(t / ENTRANCE_RISE, 1))
+      const settleT = t - ENTRANCE_RISE
+      const squash = settleT > 0 ? landingSquash(settleT) : 0
+      const bounceY = settleT > 0 ? landingBounce(settleT) : 0
 
       if (outerGroupRef.current) {
-        const targetHoverScale =
+        const targetScale =
           BASE_PREVIEW_SCALE * (isSelected ? 1.07 : isHovered ? 1.04 : 1.0)
-        const currentScale = THREE.MathUtils.lerp(0.12, targetHoverScale, progress)
-        outerGroupRef.current.scale.setScalar(currentScale)
-        outerGroupRef.current.position.y = THREE.MathUtils.lerp(-1.25, PREVIEW_POS_Y, progress)
+        const scale = THREE.MathUtils.lerp(0.12, targetScale, rise)
+        outerGroupRef.current.scale.set(
+          scale * (1 + 0.07 * squash),
+          scale * (1 - 0.1 * squash),
+          scale * (1 + 0.07 * squash),
+        )
+        outerGroupRef.current.position.y =
+          THREE.MathUtils.lerp(-1.25, PREVIEW_POS_Y, rise) + bounceY
       }
 
-      for (const mat of materials) {
-        mat.opacity = progress
-      }
+      spinGroupRef.current?.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mat = (child as THREE.Mesh).material
+          const list = Array.isArray(mat) ? mat : mat ? [mat] : []
+          for (const m of list) {
+            if (m.userData?.__previewCloned === true) {
+              m.opacity = rise
+            }
+          }
+        }
+      })
 
       if (elapsedRef.current >= ENTRANCE_DURATION) {
         entranceDoneRef.current = true
-        for (const mat of materials) {
-          mat.transparent = false
-          mat.opacity = 1
-          mat.needsUpdate = true
+        spinGroupRef.current?.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const mat = (child as THREE.Mesh).material
+            const list = Array.isArray(mat) ? mat : mat ? [mat] : []
+            for (const m of list) {
+              if (m.userData?.__previewCloned === true) {
+                m.transparent = false
+                m.opacity = 1
+                m.needsUpdate = true
+              }
+            }
+          }
+        })
+        if (outerGroupRef.current) {
+          outerGroupRef.current.position.y = PREVIEW_POS_Y
+          outerGroupRef.current.scale.setScalar(
+            BASE_PREVIEW_SCALE * (isSelected ? 1.07 : isHovered ? 1.04 : 1.0),
+          )
         }
       }
     } else if (outerGroupRef.current) {
@@ -152,6 +202,25 @@ function PreviewAvatarModel({
       spinGroupRef.current.rotation.y -= dt * CLOCKWISE_SPIN_SPEED
     }
   })
+
+  // Dispose only preview-specific cloned materials (never shared GLTF geometries/textures)
+  useEffect(() => {
+    const disposed = new WeakSet<THREE.Material>()
+    return () => {
+      clonedScene.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mat = (child as THREE.Mesh).material
+          const list = Array.isArray(mat) ? mat : mat ? [mat] : []
+          for (const m of list) {
+            if (m.userData?.__previewCloned === true && !disposed.has(m)) {
+              disposed.add(m)
+              m.dispose()
+            }
+          }
+        }
+      })
+    }
+  }, [clonedScene])
 
   return (
     <group
@@ -174,7 +243,7 @@ function PreviewAvatarModel({
       }}
     >
       <group ref={spinGroupRef}>
-        <primitive object={clonedScene} />
+        <primitive object={clonedScene} dispose={null} />
       </group>
       {/* Ring penanda di bawah kaki karakter terpilih */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
@@ -209,25 +278,30 @@ function CharacterSelectScene({
       <directionalLight position={[3, 5, 4]} intensity={1.8} castShadow />
       <directionalLight position={[-3, 3, -2]} intensity={0.7} color="#ffdba1" />
 
-      <PreviewAvatarModel
-        avatarId="male"
-        positionX={-1.15}
-        isSelected={selectedAvatar === 'male'}
-        isHovered={hoveredAvatar === 'male'}
-        onHoverChange={(h) => onHoverChange(h ? 'male' : null)}
-        onPick={() => onSelectAvatar('male')}
-        entranceTrigger={entranceTrigger}
-      />
+      {/* Suspense per karakter: satu model selesai dimuat langsung tampil tanpa menunggu yang lain */}
+      <Suspense fallback={null}>
+        <PreviewAvatarModel
+          avatarId="male"
+          positionX={-1.15}
+          isSelected={selectedAvatar === 'male'}
+          isHovered={hoveredAvatar === 'male'}
+          onHoverChange={(h) => onHoverChange(h ? 'male' : null)}
+          onPick={() => onSelectAvatar('male')}
+          entranceTrigger={entranceTrigger}
+        />
+      </Suspense>
 
-      <PreviewAvatarModel
-        avatarId="female"
-        positionX={1.15}
-        isSelected={selectedAvatar === 'female'}
-        isHovered={hoveredAvatar === 'female'}
-        onHoverChange={(h) => onHoverChange(h ? 'female' : null)}
-        onPick={() => onSelectAvatar('female')}
-        entranceTrigger={entranceTrigger}
-      />
+      <Suspense fallback={null}>
+        <PreviewAvatarModel
+          avatarId="female"
+          positionX={1.15}
+          isSelected={selectedAvatar === 'female'}
+          isHovered={hoveredAvatar === 'female'}
+          onHoverChange={(h) => onHoverChange(h ? 'female' : null)}
+          onPick={() => onSelectAvatar('female')}
+          entranceTrigger={entranceTrigger}
+        />
+      </Suspense>
 
       <ContactShadows position={[0, PREVIEW_POS_Y, 0]} opacity={0.45} scale={8} blur={2.2} far={3} />
     </>
@@ -238,11 +312,27 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
   const [selectedAvatar, setSelectedAvatar] = useState<AvatarGender>('male')
   const [hoveredAvatar, setHoveredAvatar] = useState<AvatarGender | null>(null)
   const [isExiting, setIsExiting] = useState(false)
+  const [isCanvasDisposed, setIsCanvasDisposed] = useState(false)
+  const glRef = useRef<THREE.WebGLRenderer | null>(null)
   const { quality, setQuality } = useGraphicsQuality()
+
+  const disposePreviewCanvas = () => {
+    const gl = glRef.current
+    if (!gl) return
+    glRef.current = null
+    setIsCanvasDisposed(true)
+    try {
+      gl.dispose()
+      gl.forceContextLoss()
+    } catch {
+      // Ignore if context already lost
+    }
+  }
 
   useEffect(() => {
     return () => {
       document.body.style.cursor = 'auto'
+      disposePreviewCanvas()
     }
   }, [])
 
@@ -258,6 +348,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
     museumAudio.playUiClick()
     setIsExiting(true)
     setTimeout(() => {
+      disposePreviewCanvas()
       onSelect(selectedAvatar)
     }, 520)
   }
@@ -280,20 +371,25 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
 
       <div className="char-select-canvas-wrap">
         <WebGLErrorBoundary fallbackTitle="Pratinjau 3D Karakter Tidak Tersedia">
-          <Canvas
-            camera={{ position: [0, 0.35, 4.4], fov: 40 }}
-            dpr={[1, 1.5]}
-            gl={{ alpha: true, antialias: true }}
-          >
-            <Suspense fallback={null}>
-              <CharacterSelectScene
-                selectedAvatar={selectedAvatar}
-                hoveredAvatar={hoveredAvatar}
-                onHoverChange={setHoveredAvatar}
-                onSelectAvatar={handleSelectWithTTS}
-              />
-            </Suspense>
-          </Canvas>
+          {!isCanvasDisposed && (
+            <Canvas
+              camera={{ position: [0, 0.35, 4.4], fov: 40 }}
+              dpr={[1, 1.5]}
+              gl={{ alpha: true, antialias: true }}
+              onCreated={({ gl }) => {
+                glRef.current = gl
+              }}
+            >
+              <Suspense fallback={null}>
+                <CharacterSelectScene
+                  selectedAvatar={selectedAvatar}
+                  hoveredAvatar={hoveredAvatar}
+                  onHoverChange={setHoveredAvatar}
+                  onSelectAvatar={handleSelectWithTTS}
+                />
+              </Suspense>
+            </Canvas>
+          )}
         </WebGLErrorBoundary>
       </div>
 
@@ -311,7 +407,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             onMouseLeave={() => setHoveredAvatar(null)}
           >
             <span className="char-select-card-label">{AVATAR_DISPLAY_NAMES.male}</span>
-            <span className="char-select-card-desc">Laki-laki &middot; Batik &amp; Peci</span>
+            <span className="char-select-card-desc">Laki-laki</span>
           </button>
 
           <button
@@ -326,7 +422,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             onMouseLeave={() => setHoveredAvatar(null)}
           >
             <span className="char-select-card-label">{AVATAR_DISPLAY_NAMES.female}</span>
-            <span className="char-select-card-desc">Perempuan &middot; Batik Modern</span>
+            <span className="char-select-card-desc">Perempuan</span>
           </button>
         </div>
 
@@ -342,7 +438,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             }}
             aria-pressed={quality === 'high'}
           >
-            Tinggi (Detail)
+            High
           </button>
           <button
             type="button"
@@ -354,7 +450,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             }}
             aria-pressed={quality === 'medium'}
           >
-            Sedang (Seimbang)
+            Medium
           </button>
           <button
             type="button"
@@ -366,7 +462,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
             }}
             aria-pressed={quality === 'low'}
           >
-            Rendah (Ringan)
+            Low 
           </button>
         </div>
 

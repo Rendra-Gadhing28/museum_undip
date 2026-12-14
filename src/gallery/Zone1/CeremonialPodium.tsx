@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { CeremonialPodiumProps } from './types'
-import undipProfileVideo from '../../assets/video/Video-Profile-UNDIP-(2025-2029)-UNDIP-Noble-(Bermartabat)-UNDIP-Valuable-(Bermanfaat).mp4'
+const UNDIP_PROFILE_VIDEO_URL = '/video/undip-profile.mp4'
+const UNDIP_PROFILE_POSTER_URL = '/video/undip-profile-poster.webp'
 import {
   createIndonesianFlagTexture,
   createUndipFlagTexture,
@@ -179,13 +180,19 @@ export function CeremonialPodium({
   isHovered: _isHovered,
   isMobile = false,
   showBoardVideo = false,
+  isVideoPaused = false,
   hideBackdrop = false,
   hidePendant = false,
   onSelect: _onSelect,
   onHover: _onHover,
   onSelectPrasasti: _onSelectPrasasti,
-}: CeremonialPodiumProps & { hideBackdrop?: boolean; hidePendant?: boolean }) {
+}: CeremonialPodiumProps & {
+  hideBackdrop?: boolean
+  hidePendant?: boolean
+  isVideoPaused?: boolean
+}) {
   const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null)
+  const videoElRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
     if (!showBoardVideo) {
@@ -194,13 +201,16 @@ export function CeremonialPodium({
     }
 
     const video = document.createElement('video')
-    video.src = undipProfileVideo
+    video.src = UNDIP_PROFILE_VIDEO_URL
+    video.poster = UNDIP_PROFILE_POSTER_URL
+    video.preload = 'none'
     video.muted = true
     video.defaultMuted = true
     video.loop = true
     video.playsInline = true
     video.autoplay = true
     video.crossOrigin = 'anonymous'
+    videoElRef.current = video
 
     const tex = new THREE.VideoTexture(video)
     tex.colorSpace = THREE.SRGBColorSpace
@@ -217,6 +227,7 @@ export function CeremonialPodium({
     }
 
     return () => {
+      videoElRef.current = null
       video.pause()
       video.removeAttribute('src')
       video.load()
@@ -224,6 +235,17 @@ export function CeremonialPodium({
       setVideoTexture(null)
     }
   }, [showBoardVideo])
+
+  useEffect(() => {
+    const video = videoElRef.current
+    if (!video || !showBoardVideo) return
+    if (isVideoPaused) {
+      video.pause()
+    } else {
+      const p = video.play()
+      if (p && typeof p.catch === 'function') p.catch(() => {})
+    }
+  }, [isVideoPaused, showBoardVideo])
   const wallTitleTexture = useMemo(() => createUndipWallTypographyTexture(), [])
   const indoFlagTexture = useMemo(() => createIndonesianFlagTexture(), [])
   const undipFlagTexture = useMemo(() => createUndipFlagTexture(), [])
@@ -478,49 +500,13 @@ export function CeremonialPodium({
             LAYER 2: FUTURISTIC ARCHITECTURAL TIMBER & WOOD SLAT FEATURE
             (Diposisikan di Mezzanine Lantai 2: Y = 2.8m di atas relasi dinding)
             ============================================================ */}
-        <group position={[0, 2.65, 0.07]}>
-          {/* Main Architectural Wood Backing Frame (Rectangle: 9.0m x 5.2m) */}
-          <mesh castShadow receiveShadow>
-            <boxGeometry args={[9.0, 5.2, 0.06]} />
-            <primitive object={materials.futuristicWood} attach="material" />
-          </mesh>
+        <group position={[0, 1.55, 0.07]}>
+          {/* Backing kayu dihilangkan: video selebar 12m langsung di dinding, gap 5m ke tepi nave */}
 
-          {/* Left Wing Futuristic Vertical Wood Slats */}
-          {Array.from({ length: 6 }).map((_, i) => {
-            const slatX = -4.25 + i * 0.16
-            return (
-              <group key={`l-slat-${i}`} position={[slatX, 0, 0.04]}>
-                <mesh castShadow receiveShadow>
-                  <boxGeometry args={[0.08, 4.8, 0.04]} />
-                  <primitive object={materials.woodSlat} attach="material" />
-                </mesh>
-                <mesh position={[0, 0, 0.022]}>
-                  <boxGeometry args={[0.02, 4.7, 0.01]} />
-                  <primitive object={materials.goldTrim} attach="material" />
-                </mesh>
-              </group>
-            )
-          })}
-
-          {/* Right Wing Futuristic Vertical Wood Slats */}
-          {Array.from({ length: 6 }).map((_, i) => {
-            const slatX = 3.45 + i * 0.16
-            return (
-              <group key={`r-slat-${i}`} position={[slatX, 0, 0.04]}>
-                <mesh castShadow receiveShadow>
-                  <boxGeometry args={[0.08, 4.8, 0.04]} />
-                  <primitive object={materials.woodSlat} attach="material" />
-                </mesh>
-                <mesh position={[0, 0, 0.022]}>
-                  <boxGeometry args={[0.02, 4.7, 0.01]} />
-                  <primitive object={materials.goldTrim} attach="material" />
-                </mesh>
-              </group>
-            )
-          })}
+          {/* Kayu dan bingkai dihilangkan: papan video selebar 16m, kosong di sela-selanya */}
 
           {/* Modern Architectural Vertical Linear Light Droplets */}
-          {[-4.35, -3.4, 3.4, 4.35].map((lx, li) => (
+          {[-9.5, -9.15, 9.15, 9.5].map((lx, li) => (
             <mesh key={`v-glow-${li}`} position={[lx, 1.2 - (li % 2) * 0.35, 0.065]}>
               <cylinderGeometry args={[0.014, 0.014, 1.6 + (li % 2) * 0.4, 12]} />
               <primitive object={materials.warmCoveLightGlow} attach="material" />
@@ -531,31 +517,31 @@ export function CeremonialPodium({
               LED OREN FAJAR EMAS: MENGELILINGI BINGKAI MONUMEN
               ============================================================ */}
           {/* Top LED Strip */}
-          <mesh position={[0, 2.35, 0.08]}>
-            <boxGeometry args={[8.44, 0.06, 0.05]} />
+          <mesh position={[0, 4.78, 0.08]}>
+            <boxGeometry args={[16.3, 0.06, 0.05]} />
             <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Bottom LED Strip */}
-          <mesh position={[0, -2.35, 0.08]}>
-            <boxGeometry args={[8.44, 0.06, 0.05]} />
+          <mesh position={[0, -4.78, 0.08]}>
+            <boxGeometry args={[16.3, 0.06, 0.05]} />
             <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Left LED Strip */}
-          <mesh position={[-4.12, 0, 0.08]}>
-            <boxGeometry args={[0.06, 4.74, 0.05]} />
+          <mesh position={[-7.94, 0, 0.08]}>
+            <boxGeometry args={[0.06, 9.20, 0.05]} />
             <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
           {/* Right LED Strip */}
-          <mesh position={[4.12, 0, 0.08]}>
-            <boxGeometry args={[0.06, 4.74, 0.05]} />
+          <mesh position={[7.94, 0, 0.08]}>
+            <boxGeometry args={[0.06, 9.20, 0.05]} />
             <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={1.35} roughness={0.2} />
           </mesh>
 
           {/* ============================================================
               LAMPU SOROT GALERI MENYALA TERANG DI ATAS PAPAN UNDIP
               ============================================================ */}
-          {[-2.8, 0, 2.8].map((lx, li) => (
-            <group key={`board-spot-${li}`} position={[lx, 2.85, 0.25]}>
+          {[-6.6, 0, 6.6].map((lx, li) => (
+            <group key={`board-spot-${li}`} position={[lx, 4.88, 0.25]}>
               {/* Lengan Penyangga Lampu Sorot */}
               <mesh position={[0, 0.05, -0.15]} rotation={[0.4, 0, 0]}>
                 <cylinderGeometry args={[0.02, 0.02, 0.35, 10]} />
@@ -588,7 +574,7 @@ export function CeremonialPodium({
           <group position={[0, 0, 0.12]}>
             {/* Architectural Indirect Dawn-Orange-Gold Backlight behind Layer 3 */}
             <mesh position={[0, 0, -0.015]}>
-              <boxGeometry args={[7.98, 4.38, 0.03]} />
+              <boxGeometry args={[16.18, 9.24, 0.03]} />
               <meshStandardMaterial
                 color="#ffcc66"
                 emissive="#ff8811"
@@ -598,37 +584,37 @@ export function CeremonialPodium({
             </mesh>
 
             {/* Garis LED Oren Fajar Emas Tampak Depan di Sekeliling Bingkai */}
-            <mesh position={[0, 2.15, 0.032]}>
-              <boxGeometry args={[7.92, 0.045, 0.025]} />
+            <mesh position={[0, 4.58, 0.032]}>
+              <boxGeometry args={[16.12, 0.045, 0.025]} />
               <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
-            <mesh position={[0, -2.15, 0.032]}>
-              <boxGeometry args={[7.92, 0.045, 0.025]} />
+            <mesh position={[0, -4.58, 0.032]}>
+              <boxGeometry args={[16.12, 0.045, 0.025]} />
               <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
-            <mesh position={[-3.94, 0, 0.032]}>
-              <boxGeometry args={[0.045, 4.34, 0.025]} />
+            <mesh position={[-7.94, 0, 0.032]}>
+              <boxGeometry args={[0.045, 9.20, 0.025]} />
               <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
-            <mesh position={[3.94, 0, 0.032]}>
-              <boxGeometry args={[0.045, 4.34, 0.025]} />
+            <mesh position={[7.94, 0, 0.032]}>
+              <boxGeometry args={[0.045, 9.20, 0.025]} />
               <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={1.25} roughness={0.2} />
             </mesh>
 
             {/* Gilded Bevel Perimeter Trim for Granite Slab */}
             <mesh castShadow receiveShadow>
-              <boxGeometry args={[7.86, 4.26, 0.055]} />
+              <boxGeometry args={[16.06, 9.12, 0.055]} />
               <primitive object={materials.goldTrim} attach="material" />
             </mesh>
 
             {/* Main Marble005 Undip Board Slab (Polished Crema Marble PBR) */}
             <mesh position={[0, 0, 0.015]} castShadow receiveShadow>
-              <boxGeometry args={[7.8, 4.2, 0.05]} />
+              <boxGeometry args={[16.0, 9.06, 0.05]} />
               <primitive object={materials.marbleBoard} attach="material" />
             </mesh>
             {/* Lapisan Pendar Soft Warm Light Tipis di Permukaan Papan */}
             <mesh position={[0, 0, 0.042]}>
-              <planeGeometry args={[7.74, 4.14]} />
+              <planeGeometry args={[16, 9.0]} />
               <meshStandardMaterial
                 color="#fff3db"
                 emissive="#ffdca3"
@@ -675,7 +661,7 @@ export function CeremonialPodium({
             {/* 3. VIDEO SHORT UNDIP AUTOPLAY MUTED (MUNCUL SETELAH CINEMATIC KAMERA SELESAI) */}
             {showBoardVideo && videoTexture && (
               <mesh position={[0, 0, 0.05]}>
-                <planeGeometry args={[7.74, 4.14]} />
+                <planeGeometry args={[16, 9.0]} />
                 <meshBasicMaterial map={videoTexture} toneMapped={false} />
               </mesh>
             )}

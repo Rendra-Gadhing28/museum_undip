@@ -1,9 +1,27 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    ...(process.env.ANALYZE === '1'
+      ? [
+          visualizer({
+            filename: 'docs/bundle-stats.html',
+            gzipSize: true,
+            brotliSize: true,
+            template: 'treemap',
+          }),
+          visualizer({
+            filename: 'docs/bundle-stats.json',
+            gzipSize: true,
+            template: 'raw-data',
+          }),
+        ]
+      : []),
+  ],
   build: {
     chunkSizeWarningLimit: 1200,
     rollupOptions: {

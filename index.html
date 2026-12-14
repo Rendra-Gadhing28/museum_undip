@@ -70,6 +70,20 @@
 
     <!-- Performance -->
     <meta name="color-scheme" content="dark light" />
+
+    <!-- Panaskan unduh model avatar saat JS masih dimuat agar karakter tampil lebih cepat -->
+    <link
+      rel="preload"
+      as="fetch"
+      href="/assets/avatar_museum_batik_Laki_Laki.glb"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      as="fetch"
+      href="/assets/avatar_museum_batik_perempuan.glb"
+      crossorigin="anonymous"
+    />
   </head>
   <body>
     <div id="root"></div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { Detailed } from '@react-three/drei'
 import { assetCache } from '../cache'
 import { VAULT } from './atriumLayout'
 import { getAtriumPBRMaterials } from './materials'
@@ -110,32 +111,51 @@ export function ClassicalChandeliers({ isMobile = false }: ClassicalChandeliersP
   return (
     <group name="ClassicalChandeliers">
       {CHANDELIER_ZS.map((cz) => (
-        <group key={`chandelier-${cz}`} position={[0, CHANDELIER_Y, cz]}>
-          <mesh position={[0, rodHeight + 0.15, 0]} material={mats.bronze}>
-            <cylinderGeometry args={[0.28, 0.36, 0.22, 16]} />
-          </mesh>
-          <mesh position={[0, rodHeight / 2, 0]} material={mats.bronze}>
-            <cylinderGeometry args={[0.045, 0.045, rodHeight, 12]} />
-          </mesh>
-          <mesh position={[0, 0.25, 0]} material={mats.brass}>
-            <cylinderGeometry args={[0.14, 0.22, 1.35, 16]} />
-          </mesh>
-          <mesh position={[0, -0.58, 0]} material={mats.bronze}>
-            <sphereGeometry args={[0.24, 14, 12]} />
-          </mesh>
-          <mesh position={[0, 0.55, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.brass}>
-            <torusGeometry args={[0.85, 0.04, 10, 28]} />
-          </mesh>
-          <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.bronze}>
-            <torusGeometry args={[1.65, 0.065, 12, 36]} />
-          </mesh>
-          <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.brass}>
-            <torusGeometry args={[1.68, 0.025, 8, 36]} />
-          </mesh>
-          <mesh position={[0, -0.42, 0]} material={mats.crystal}>
-            <cylinderGeometry args={[0.92, 0.22, 0.34, 20]} />
-          </mesh>
-        </group>
+        <Detailed key={`chandelier-${cz}`} position={[0, CHANDELIER_Y, cz]} distances={[0, 24]}>
+          {/* LOD 0 (0-24m): Full monumental bronze-and-crystal hub */}
+          <group>
+            <mesh position={[0, rodHeight + 0.15, 0]} material={mats.bronze}>
+              <cylinderGeometry args={[0.28, 0.36, 0.22, 16]} />
+            </mesh>
+            <mesh position={[0, rodHeight / 2, 0]} material={mats.bronze}>
+              <cylinderGeometry args={[0.045, 0.045, rodHeight, 12]} />
+            </mesh>
+            <mesh position={[0, 0.25, 0]} material={mats.brass}>
+              <cylinderGeometry args={[0.14, 0.22, 1.35, 16]} />
+            </mesh>
+            <mesh position={[0, -0.58, 0]} material={mats.bronze}>
+              <sphereGeometry args={[0.24, 14, 12]} />
+            </mesh>
+            <mesh position={[0, 0.55, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.brass}>
+              <torusGeometry args={[0.85, 0.04, 10, 28]} />
+            </mesh>
+            <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.bronze}>
+              <torusGeometry args={[1.65, 0.065, 12, 36]} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.brass}>
+              <torusGeometry args={[1.68, 0.025, 8, 36]} />
+            </mesh>
+            <mesh position={[0, -0.42, 0]} material={mats.crystal}>
+              <cylinderGeometry args={[0.92, 0.22, 0.34, 20]} />
+            </mesh>
+          </group>
+
+          {/* LOD 1 (>24m): Simplified silhouette */}
+          <group>
+            <mesh position={[0, rodHeight / 2, 0]} material={mats.bronze}>
+              <cylinderGeometry args={[0.045, 0.045, rodHeight, 8]} />
+            </mesh>
+            <mesh position={[0, 0.25, 0]} material={mats.brass}>
+              <cylinderGeometry args={[0.14, 0.22, 1.35, 10]} />
+            </mesh>
+            <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.bronze}>
+              <torusGeometry args={[1.65, 0.065, 8, 20]} />
+            </mesh>
+            <mesh position={[0, -0.42, 0]} material={mats.crystal}>
+              <cylinderGeometry args={[0.92, 0.22, 0.34, 12]} />
+            </mesh>
+          </group>
+        </Detailed>
       ))}
 
       <instancedMesh ref={armRef} args={[geoms.arm, mats.brass, instanceMats.arms.length]} />

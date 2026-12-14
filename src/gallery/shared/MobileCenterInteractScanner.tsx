@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useMobileInteractStore } from './mobileInteractStore'
@@ -68,7 +68,16 @@ export function MobileCenterInteractScanner({
   const hoveredObjRef = useRef<R3FObject | null>(null)
   const lastHitRef = useRef<THREE.Intersection | null>(null)
   const elapsedRef = useRef(0)
+  const lastHasTargetRef = useRef(false)
   const setHasTarget = useMobileInteractStore((s) => s.setHasTarget)
+  const updateHasTarget = useCallback(
+    (next: boolean) => {
+      if (lastHasTargetRef.current === next) return
+      lastHasTargetRef.current = next
+      setHasTarget(next)
+    },
+    [setHasTarget],
+  )
   const setTriggerHandler = useMobileInteractStore((s) => s.setTriggerHandler)
 
   const clearHovered = () => {
@@ -126,14 +135,14 @@ export function MobileCenterInteractScanner({
       window.removeEventListener('keydown', onKeyDown)
       setTriggerHandler(null)
       clearHovered()
-      setHasTarget(false)
+      updateHasTarget(false)
     }
-  }, [disabled, panelOpenRef, draggedRef, setHasTarget, setTriggerHandler])
+  }, [disabled, panelOpenRef, draggedRef, setTriggerHandler, updateHasTarget])
 
   useFrame(({ camera, scene }, delta) => {
     if (disabled || panelOpenRef?.current) {
       clearHovered()
-      setHasTarget(false)
+      updateHasTarget(false)
       return
     }
 
@@ -183,23 +192,23 @@ export function MobileCenterInteractScanner({
               // ignore hover errors
             }
           }
-          setHasTarget(true)
+          updateHasTarget(true)
           return
         }
         clearHovered()
-        setHasTarget(false)
+        updateHasTarget(false)
         return
       }
 
       if (hit.object instanceof THREE.Mesh && !isTransparentMesh(hit.object)) {
         clearHovered()
-        setHasTarget(false)
+        updateHasTarget(false)
         return
       }
     }
 
     clearHovered()
-    setHasTarget(false)
+    updateHasTarget(false)
   })
 
   return null

@@ -15,6 +15,7 @@ export interface ParallelDecorativeLightsProps {
   roomLength: number
   ceilingY: number
   isMobile?: boolean
+  active?: boolean
 }
 
 function getRadialGlowTexture(key: string, innerHex: string, midHex: string): THREE.CanvasTexture {
@@ -149,6 +150,7 @@ export function ParallelDecorativeLights({
   roomLength,
   ceilingY,
   isMobile = false,
+  active = true,
 }: ParallelDecorativeLightsProps) {
   const glowMatARef = useRef<THREE.MeshStandardMaterial | null>(null)
   const glowMatBRef = useRef<THREE.MeshStandardMaterial | null>(null)
@@ -286,8 +288,9 @@ export function ParallelDecorativeLights({
     }
   }, [])
 
-  // Subtle warm shimmer (±4%) tanpa React re-render
+  // Subtle warm shimmer (±4%) tanpa React re-render — hanya saat ruang aktif
   useFrame(({ clock }) => {
+    if (!active) return
     const t = clock.elapsedTime
     const waveA = 1 + Math.sin(t * 1.4) * 0.04
     const waveB = 1 + Math.sin(t * 1.4 + Math.PI * 0.65) * 0.04

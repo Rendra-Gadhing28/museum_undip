@@ -74,7 +74,7 @@ export interface ThirdPersonControlsProps {
   targetPosition?: [number, number, number] | null
   spawnPosition?: [number, number, number]
   spawnYaw?: number
-  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number }
+  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number; maxY?: number }
   moveInputRef: RefObject<{ forward: number; strafe: number; sprint?: boolean; jump?: boolean }>
   hoveredRef: RefObject<string | null>
   panelOpenRef: RefObject<boolean>
@@ -82,6 +82,14 @@ export interface ThirdPersonControlsProps {
   onProximityChange?: (isNearDirectory: boolean) => void
   disabled?: boolean
   isSubRoom?: boolean
+  subRoomObstacles?: Array<{
+    minX: number
+    maxX: number
+    minZ: number
+    maxZ: number
+    minY?: number
+    maxY?: number
+  }>
   focusTarget?: FrameCameraFocusTarget | null
   onFocusArrived?: () => void
   onPositionChange?: (pos: [number, number, number], yaw: number) => void
