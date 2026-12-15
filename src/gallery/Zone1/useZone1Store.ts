@@ -6,7 +6,14 @@ import { ZONE1_PORTAL_DOORS, type Zone1RoomId } from './subRooms'
 import { getPersistedMuseumState } from '../shared/sessionTimeout'
 import type { FrameCameraFocusTarget } from '../shared/frameCameraFocus'
 import type { HallBounds } from '../shared/thirdPersonCamera'
-import { CHAPTERS, type CinematicStateUpdate, type IntroPhase } from '../cinematic'
+import {
+  CHAPTERS,
+  ROOM_CINEMATIC_SHOTS,
+  type CinematicStateUpdate,
+  type CinematicTransitionState,
+  type FadeVeilState,
+  type IntroPhase,
+} from '../cinematic'
 
 export const zone1SharedRefs = {
   pendingExhibit: null as SelectedExhibit | null,
@@ -14,10 +21,26 @@ export const zone1SharedRefs = {
   currentBounds: BOUNDS as HallBounds,
 }
 
+export type DoorTransitionPhase =
+  | 'IDLE'
+  | 'PRELOADING'
+  | 'APPROACHING'
+  | 'DOOR_OPENING'
+  | 'TRAVERSING'
+  | 'SWITCHING'
+  | 'ARRIVING'
+  | 'FAILED'
+
+export type DoorTransitionTarget = Zone1RoomId | 'main-atrium' | null
+
 interface Zone1StoreState {
   selectedExhibit: SelectedExhibit | null
   focusTarget: FrameCameraFocusTarget | null
   activeRoomId: Zone1RoomId | null
+  targetRoomId: DoorTransitionTarget
+  visibleRoomId: Zone1RoomId | 'main-atrium'
+  transitionPhase: DoorTransitionPhase
+  transitionError: string | null
   spawnPosition: [number, number, number]
   spawnYaw: number
   resetSignal: number
@@ -28,10 +51,23 @@ interface Zone1StoreState {
   narrativeSlideIndex: number
   isIntroFading: boolean
   cinematicState: CinematicStateUpdate
+  roomCinematicActive: boolean
+  roomCinematicTargetRoom: Zone1RoomId | null
+  roomCinematicShotIndex: number
+  roomCinematicVeil: FadeVeilState
+  roomCinematicTransitionState: CinematicTransitionState
+  roomCinematicStatus: Record<Zone1RoomId, RoomCinematicStatus>
+  readyRooms: Partial<Record<Zone1RoomId, boolean>>
+  roomDoorTransitionPending: boolean
 
   setSelectedExhibit: (exhibit: SelectedExhibit | null) => void
   setFocusTarget: (target: FrameCameraFocusTarget | null) => void
   setActiveRoomId: (roomId: Zone1RoomId | null) => void
+  setTargetRoomId: (targetRoomId: DoorTransitionTarget) => void
+  setVisibleRoomId: (visibleRoomId: Zone1RoomId | 'main-atrium') => void
+  setTransitionPhase: (phase: DoorTransitionPhase) => void
+  setTransitionError: (error: string | null) => void
+  cancelDoorTransition: () => void
   setSpawnPosition: (pos: [number, number, number]) => void
   setSpawnYaw: (yaw: number) => void
   incrementResetSignal: () => void
@@ -42,6 +78,30 @@ interface Zone1StoreState {
   setNarrativeSlideIndex: (idx: number) => void
   setIsIntroFading: (fading: boolean) => void
   setCinematicState: (state: CinematicStateUpdate) => void
+  setRoomCinematicActive: (active: boolean) => void
+  setRoomCinematicTargetRoom: (roomId: Zone1RoomId | null) => void
+  setRoomCinematicShotIndex: (index: number) => void
+  setRoomCinematicVeil: (veil: FadeVeilState) => void
+  setRoomCinematicTransitionState: (state: CinematicTransitionState) => void
+  setRoomCinematicStatus: (roomId: Zone1RoomId, status: RoomCinematicStatus) => void
+  markRoomReady: (roomId: Zone1RoomId) => void
+  clearRoomReady: (roomId: Zone1RoomId) => void
+  setRoomDoorTransitionPending: (pending: boolean) => void
+}
+
+export type RoomCinematicStatus =
+  | 'NOT_VISITED'
+  | 'RESERVED'
+  | 'WAITING_FOR_READY'
+  | 'PLAYING'
+  | 'COMPLETED'
+
+const INITIAL_ROOM_CINEMATIC_STATUS: Record<Zone1RoomId, RoomCinematicStatus> = {
+  'yayasan-pendiri': 'NOT_VISITED',
+  'penegerian-soekarno': 'NOT_VISITED',
+  'rektorat-pimpinan': 'NOT_VISITED',
+  'pembangunan-kampus': 'NOT_VISITED',
+  'muladi-dome': 'NOT_VISITED',
 }
 
 function getInitialZone1Persisted() {
@@ -67,6 +127,10 @@ export const useZone1Store = create<Zone1StoreState>((set) => ({
   selectedExhibit: null,
   focusTarget: null,
   activeRoomId: initialPersisted.restoredRoomId,
+  targetRoomId: null,
+  visibleRoomId: initialPersisted.restoredRoomId ?? 'main-atrium',
+  transitionPhase: 'IDLE',
+  transitionError: null,
   spawnPosition: initialPersisted.spawnPosition,
   spawnYaw: initialPersisted.spawnYaw,
   resetSignal: 0,
@@ -85,10 +149,34 @@ export const useZone1Store = create<Zone1StoreState>((set) => ({
     },
     progressPercent: 0,
   },
+  roomCinematicActive: false,
+  roomCinematicTargetRoom: null,
+  roomCinematicShotIndex: 0,
+  roomCinematicVeil: 'hidden',
+  roomCinematicTransitionState: 'IDLE',
+  roomCinematicStatus: { ...INITIAL_ROOM_CINEMATIC_STATUS },
+  readyRooms: {},
+  roomDoorTransitionPending: false,
 
   setSelectedExhibit: (selectedExhibit) => set({ selectedExhibit }),
   setFocusTarget: (focusTarget) => set({ focusTarget }),
-  setActiveRoomId: (activeRoomId) => set({ activeRoomId }),
+  setActiveRoomId: (activeRoomId) =>
+    set((s) => ({
+      activeRoomId,
+      visibleRoomId: s.transitionPhase === 'IDLE' ? (activeRoomId ?? 'main-atrium') : s.visibleRoomId,
+    })),
+  setTargetRoomId: (targetRoomId) => set({ targetRoomId }),
+  setVisibleRoomId: (visibleRoomId) => set({ visibleRoomId }),
+  setTransitionPhase: (transitionPhase) => set({ transitionPhase }),
+  setTransitionError: (transitionError) => set({ transitionError }),
+  cancelDoorTransition: () =>
+    set((s) => ({
+      targetRoomId: null,
+      transitionPhase: 'IDLE',
+      transitionError: null,
+      roomDoorTransitionPending: false,
+      visibleRoomId: s.activeRoomId ?? 'main-atrium',
+    })),
   setSpawnPosition: (spawnPosition) => set({ spawnPosition }),
   setSpawnYaw: (spawnYaw) => set({ spawnYaw }),
   incrementResetSignal: () => set((s) => ({ resetSignal: s.resetSignal + 1 })),
@@ -106,6 +194,32 @@ export const useZone1Store = create<Zone1StoreState>((set) => ({
   setNarrativeSlideIndex: (narrativeSlideIndex) => set({ narrativeSlideIndex }),
   setIsIntroFading: (isIntroFading) => set({ isIntroFading }),
   setCinematicState: (cinematicState) => set({ cinematicState }),
+  setRoomCinematicActive: (roomCinematicActive) => set({ roomCinematicActive }),
+  setRoomCinematicTargetRoom: (roomCinematicTargetRoom) => set({ roomCinematicTargetRoom }),
+  setRoomCinematicShotIndex: (roomCinematicShotIndex) =>
+    set({
+      roomCinematicShotIndex: Math.max(
+        0,
+        Math.min(roomCinematicShotIndex, ROOM_CINEMATIC_SHOTS.length - 1),
+      ),
+    }),
+  setRoomCinematicVeil: (roomCinematicVeil) => set({ roomCinematicVeil }),
+  setRoomCinematicTransitionState: (roomCinematicTransitionState) =>
+    set({ roomCinematicTransitionState }),
+  setRoomCinematicStatus: (roomId, status) =>
+    set((s) => ({
+      roomCinematicStatus: { ...s.roomCinematicStatus, [roomId]: status },
+    })),
+  markRoomReady: (roomId) =>
+    set((s) => (s.readyRooms[roomId] ? s : { readyRooms: { ...s.readyRooms, [roomId]: true } })),
+  clearRoomReady: (roomId) =>
+    set((s) => {
+      if (!s.readyRooms[roomId]) return s
+      const next = { ...s.readyRooms }
+      delete next[roomId]
+      return { readyRooms: next }
+    }),
+  setRoomDoorTransitionPending: (roomDoorTransitionPending) => set({ roomDoorTransitionPending }),
 }))
 
 export type Zone1BoundsType = typeof BOUNDS

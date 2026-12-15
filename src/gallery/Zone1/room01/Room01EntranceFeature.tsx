@@ -14,6 +14,7 @@ interface Room01EntranceFeatureProps {
   zFront: number
   hoveredId: string | null
   isMobile?: boolean
+  active?: boolean
   onExitRoom: () => void
   onHover: (id: string | null) => void
 }
@@ -29,6 +30,7 @@ export function Room01EntranceFeature({
   zFront,
   hoveredId,
   isMobile = false,
+  active = true,
   onExitRoom,
   onHover,
 }: Room01EntranceFeatureProps) {
@@ -145,18 +147,20 @@ export function Room01EntranceFeature({
         ))}
       </group>
 
-      {/* Preserved Exit Portal Door to Base Zone (Exact Position, Rotation & ID) */}
-      <PortalDoor
-        id="exit-to-base-zone"
-        doorNumber="KELUAR"
-        title="Kembali ke Aula Utama"
-        position={[0, 0, zFront - 0.04]}
-        rotationY={Math.PI}
-        isHovered={hoveredId === 'exit-to-base-zone'}
-        onSelect={onExitRoom}
-        onHover={onHover}
-        variant="exit"
-      />
+      {/* Preserved Exit Portal Door to Base Zone (hidden when previewed from Atrium to avoid double-door occlusion) */}
+      {active && (
+        <PortalDoor
+          id="exit-to-base-zone"
+          doorNumber="KELUAR"
+          title="Kembali ke Aula Utama"
+          position={[0, 0, zFront - 0.04]}
+          rotationY={Math.PI}
+          isHovered={hoveredId === 'exit-to-base-zone'}
+          onSelect={onExitRoom}
+          onHover={onHover}
+          variant="exit"
+        />
+      )}
     </group>
   )
 }

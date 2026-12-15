@@ -9,6 +9,7 @@ import { GalleryPictureLamp } from './GalleryPictureLamp'
 import { RoomIntroBoard } from './RoomIntroBoard'
 import { SubRoomLighting } from './SubRoomLighting'
 import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
+import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
 import { assetLoaderPipeline } from '../runtime'
 
@@ -1155,9 +1156,34 @@ export function GalleryRoom05({
 
   const geos = useMemo(() => {
     const dimKey = `${roomW}x${roomL}x${roomH}`
+    const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
     return {
       floor: assetCache.getGeometry(`r5-floor-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
       frontWall: assetCache.getGeometry(`r5-front-wall-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomH)),
+      frontWallCutout: assetCache.getGeometry(`r5-front-wall-cutout-${dimKey}`, () => {
+        const springY = ARCHWAY_DIMENSIONS.springingY
+        const archR = ARCHWAY_DIMENSIONS.archRadius
+        const shape = new THREE.Shape()
+        shape.moveTo(-halfW, 0)
+        shape.lineTo(halfW, 0)
+        shape.lineTo(halfW, roomH)
+        shape.lineTo(-halfW, roomH)
+        shape.closePath()
+        const hole = new THREE.Path()
+        hole.moveTo(-halfOpen, 0)
+        hole.lineTo(halfOpen, 0)
+        hole.lineTo(halfOpen, springY)
+        hole.absarc(0, springY, archR, 0, Math.PI, false)
+        hole.closePath()
+        shape.holes.push(hole)
+        const geom = new THREE.ShapeGeometry(shape, 24)
+        const uv = geom.attributes.uv
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, (uv.getX(i) + halfW) / roomW, uv.getY(i) / roomH)
+        }
+        uv.needsUpdate = true
+        return geom
+      }),
       benchTop: assetCache.getGeometry('r5-bench-top', () => new THREE.BoxGeometry(0.9, 0.12, 4.4)),
       benchLeg: assetCache.getGeometry('r5-bench-leg', () => new THREE.BoxGeometry(0.65, 0.4, 0.18)),
       benchGlow: assetCache.getGeometry('r5-bench-glow-geo', () => new THREE.BoxGeometry(0.7, 0.04, 4.0)),
@@ -1165,7 +1191,7 @@ export function GalleryRoom05({
       ceiling: assetCache.getGeometry(`r5-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
       linearLed: assetCache.getGeometry(`r5-linear-led-${dimKey}`, () => new THREE.BoxGeometry(0.14, 0.04, roomL - 2.5)),
     }
-  }, [roomW, roomL, roomH])
+  }, [roomW, roomL, roomH, halfW])
 
   return (
     <group>
@@ -1175,8 +1201,8 @@ export function GalleryRoom05({
         <mesh key={`r5-guide-${gx}`} rotation={[-Math.PI / 2, 0, 0]} position={[gx, 0.008, 0]} material={mats.floorGuideLed} geometry={geos.floorGuide} />
       ))}
 
-      {/* 2. Dinding Depan (Arah Pintu Keluar) */}
-      <mesh position={[0, roomH / 2, zFront]} rotation={[0, Math.PI, 0]} material={mats.greigeWall} geometry={geos.frontWall} />
+      {/* 2. Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.greigeWall} geometry={geos.frontWallCutout} />
 
       {/* 3. DINDING KIRI: Pita Foto & Etalase Arsip Panoramik Berkelanjutan (Foto 1) */}
       <PanoramicPhotoRibbon
@@ -1270,18 +1296,20 @@ export function GalleryRoom05({
         active={active}
       />
 
-      {/* 9. Pintu Keluar ke Base Zone (Dinding Depan) */}
-      <PortalDoor
-        id="exit-to-base-zone-05"
-        doorNumber="KELUAR"
-        title="Kembali ke Aula Utama"
-        position={[0, 0, zFront - 0.04]}
-        rotationY={Math.PI}
-        isHovered={hoveredId === 'exit-to-base-zone-05'}
-        onSelect={onExitRoom}
-        onHover={onHover}
-        variant="exit"
-      />
+      {/* 9. Pintu Keluar ke Base Zone (disembunyikan saat preview Atrium agar daun pintu tidak menghalangi kaca) */}
+      {active && (
+        <PortalDoor
+          id="exit-to-base-zone-05"
+          doorNumber="KELUAR"
+          title="Kembali ke Aula Utama"
+          position={[0, 0, zFront - 0.04]}
+          rotationY={Math.PI}
+          isHovered={hoveredId === 'exit-to-base-zone-05'}
+          onSelect={onExitRoom}
+          onHover={onHover}
+          variant="exit"
+        />
+      )}
 
       {/* 10. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
       <SubRoomLighting
@@ -1290,6 +1318,7 @@ export function GalleryRoom05({
         roomWidth={roomW}
         roomLength={roomL}
         isMobile={isMobile}
+        isPreviewMode={!active}
       />
     </group>
   )

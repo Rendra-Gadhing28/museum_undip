@@ -7,7 +7,10 @@ interface GalleryEnvironmentProps {
   isMobile?: boolean
   isLowQuality?: boolean
   portals?: Zone1PortalDoor[]
+  openingPortalId?: Zone1RoomId | null
+  activeRoomId?: Zone1RoomId | null
   onSelectPortal?: (roomId: Zone1RoomId) => void
+  onDoorOpenComplete?: (roomId: Zone1RoomId) => void
   onHover?: (id: string | null) => void
 }
 
@@ -27,7 +30,10 @@ export function GalleryEnvironment({
   isMobile = false,
   isLowQuality = false,
   portals = [],
+  openingPortalId = null,
+  activeRoomId = null,
   onSelectPortal,
+  onDoorOpenComplete,
   onHover,
 }: GalleryEnvironmentProps) {
   return (
@@ -37,7 +43,10 @@ export function GalleryEnvironment({
       isMobile={isMobile}
       isLowQuality={isLowQuality}
       portals={portals}
+      openingPortalId={openingPortalId}
+      activeRoomId={activeRoomId}
       onSelectPortal={onSelectPortal}
+      onDoorOpenComplete={onDoorOpenComplete}
       onHover={onHover}
     />
   )

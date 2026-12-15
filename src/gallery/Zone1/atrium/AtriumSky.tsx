@@ -19,14 +19,8 @@ export function AtriumSky({ active = true }: AtriumSkyProps) {
     const skyEnv = environmentCache.getOrBakeSkyPMREM(gl)
     const prevBackground = scene.background
     scene.background = skyEnv
-    if (!scene.environment) {
-      scene.environment = skyEnv
-    }
     return () => {
       scene.background = prevBackground === skyEnv ? null : prevBackground
-      if (scene.environment === skyEnv) {
-        scene.environment = null
-      }
     }
   }, [active, gl, scene])
 

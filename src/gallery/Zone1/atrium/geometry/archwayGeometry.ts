@@ -99,8 +99,8 @@ export function createArchBarrelSoffitGeometry(
     -Math.PI / 2,
     Math.PI,
   )
-  // Cylinder axis is Y; rotate X by +PI/2 so axis lies along Z, arch opens downward
-  geom.rotateX(Math.PI / 2)
+  // Cylinder axis is Y; rotate X by -PI/2 so +Z maps to +Y (arch curves upward above springing line)
+  geom.rotateX(-Math.PI / 2)
   // Flip normals inward so the underside of the arch is visible from below
   geom.scale(-1, 1, 1)
   const index = geom.getIndex()

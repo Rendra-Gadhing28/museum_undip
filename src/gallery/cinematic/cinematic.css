@@ -612,3 +612,71 @@
     transition: opacity 0.2s ease;
   }
 }
+
+/* ============================================================
+   True 2.39:1 Cinematic Letterbox (Active Only During Playback)
+   ============================================================ */
+
+.cinematic-239-root {
+  position: fixed;
+  inset: 0;
+  z-index: 945;
+  pointer-events: none;
+}
+
+.cinematic-239-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: max(0px, calc((100vh - 100vw / 2.39) / 2));
+  background: var(--cin-ink);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.cinematic-239-bar-top {
+  top: 0;
+  border-bottom: 1px solid rgba(200, 162, 90, 0.18);
+}
+
+.cinematic-239-bar-bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(200, 162, 90, 0.18);
+}
+
+.cinematic-239-root.is-fading-out .cinematic-239-bar-top {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.cinematic-239-root.is-fading-out .cinematic-239-bar-bottom {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+/* ============================================================
+   Cinematic Fade Veil (Full-Black Relocation Cover)
+   ============================================================ */
+
+.cinematic-fade-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 948;
+  background: #050608;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cinematic-fade-veil.is-fading-out {
+  opacity: 1;
+}
+
+.cinematic-fade-veil.is-covered {
+  opacity: 1;
+  transition: none;
+}
+
+.cinematic-fade-veil.is-fading-in {
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}

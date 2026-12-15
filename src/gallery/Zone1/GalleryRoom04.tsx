@@ -8,6 +8,7 @@ import { PortalDoor } from './PortalDoor'
 import { RoomIntroBoard } from './RoomIntroBoard'
 import { SubRoomLighting } from './SubRoomLighting'
 import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
+import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
 
 interface GalleryRoom04Props {
@@ -284,10 +285,35 @@ export function GalleryRoom04({
 
   const geos = useMemo(() => {
     const dimKey = `${roomW}x${roomL}x${roomH}`
+    const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
     return {
       floor: assetCache.getGeometry(`r4-floor-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
       sideWall: assetCache.getGeometry(`r4-side-wall-${dimKey}`, () => new THREE.PlaneGeometry(roomL, roomH)),
       frontWall: assetCache.getGeometry(`r4-front-wall-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomH)),
+      frontWallCutout: assetCache.getGeometry(`r4-front-wall-cutout-${dimKey}`, () => {
+        const springY = ARCHWAY_DIMENSIONS.springingY
+        const archR = ARCHWAY_DIMENSIONS.archRadius
+        const shape = new THREE.Shape()
+        shape.moveTo(-halfW, 0)
+        shape.lineTo(halfW, 0)
+        shape.lineTo(halfW, roomH)
+        shape.lineTo(-halfW, roomH)
+        shape.closePath()
+        const hole = new THREE.Path()
+        hole.moveTo(-halfOpen, 0)
+        hole.lineTo(halfOpen, 0)
+        hole.lineTo(halfOpen, springY)
+        hole.absarc(0, springY, archR, 0, Math.PI, false)
+        hole.closePath()
+        shape.holes.push(hole)
+        const geom = new THREE.ShapeGeometry(shape, 24)
+        const uv = geom.attributes.uv
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, (uv.getX(i) + halfW) / roomW, uv.getY(i) / roomH)
+        }
+        uv.needsUpdate = true
+        return geom
+      }),
       blueprintRibbon: assetCache.getGeometry(`r4-bp-ribbon-${dimKey}`, () => new THREE.BoxGeometry(roomL - 4.0, 2.35, 0.04)),
       navyRibbon: assetCache.getGeometry(`r4-navy-ribbon-geo-${dimKey}`, () => new THREE.BoxGeometry(roomL - 4.4, 0.56, 0.06)),
       wallFin: assetCache.getGeometry(`r4-wall-fin-${dimKey}`, () => new THREE.BoxGeometry(0.18, roomH - 0.6, 0.28)),
@@ -299,7 +325,7 @@ export function GalleryRoom04({
       ceiling: assetCache.getGeometry(`r4-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
       gridCeiling: assetCache.getGeometry(`r4-grid-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL, 28, 32)),
     }
-  }, [roomW, roomL, roomH])
+  }, [roomW, roomL, roomH, halfW])
 
   return (
     <group>
@@ -327,8 +353,8 @@ export function GalleryRoom04({
       <mesh position={[-halfW, roomH / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.lightWall} geometry={geos.sideWall} />
       {/* Dinding Kanan */}
       <mesh position={[halfW, roomH / 2, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.lightWall} geometry={geos.sideWall} />
-      {/* Dinding Depan (Arah Pintu Keluar) */}
-      <mesh position={[0, roomH / 2, zFront]} rotation={[0, Math.PI, 0]} material={mats.lightWall} geometry={geos.frontWall} />
+      {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.lightWall} geometry={geos.frontWallCutout} />
 
       {/* Sirip Arsitektural & Sconce Modern Paralel di Dinding Kiri & Kanan */}
       {[-1, 1].map((side) =>
@@ -500,18 +526,20 @@ export function GalleryRoom04({
         active={active}
       />
 
-      {/* 9. Pintu Keluar ke Base Zone (Dinding Depan) */}
-      <PortalDoor
-        id="exit-to-base-zone-04"
-        doorNumber="KELUAR"
-        title="Kembali ke Aula Utama"
-        position={[0, 0, zFront - 0.04]}
-        rotationY={Math.PI}
-        isHovered={hoveredId === 'exit-to-base-zone-04'}
-        onSelect={onExitRoom}
-        onHover={onHover}
-        variant="exit"
-      />
+      {/* 9. Pintu Keluar ke Base Zone (disembunyikan saat preview Atrium agar daun pintu tidak menghalangi kaca) */}
+      {active && (
+        <PortalDoor
+          id="exit-to-base-zone-04"
+          doorNumber="KELUAR"
+          title="Kembali ke Aula Utama"
+          position={[0, 0, zFront - 0.04]}
+          rotationY={Math.PI}
+          isHovered={hoveredId === 'exit-to-base-zone-04'}
+          onSelect={onExitRoom}
+          onHover={onHover}
+          variant="exit"
+        />
+      )}
 
       {/* 10. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
       <SubRoomLighting
@@ -520,6 +548,7 @@ export function GalleryRoom04({
         roomWidth={roomW}
         roomLength={roomL}
         isMobile={isMobile}
+        isPreviewMode={!active}
       />
     </group>
   )

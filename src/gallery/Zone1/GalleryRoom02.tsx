@@ -8,6 +8,7 @@ import { DiponegoroStatue } from './DiponegoroStatue'
 import { RoomIntroBoard } from './RoomIntroBoard'
 import { SubRoomLighting } from './SubRoomLighting'
 import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
+import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
 
 interface GalleryRoom02Props {
@@ -446,12 +447,38 @@ export function GalleryRoom02({
 
   const ceilGeoms = useMemo(() => {
     const dimKey = `${roomW}x${roomL}x${roomH}`
+    const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
+    const frontSideW = halfW - halfOpen
     return {
       borderTravertine: assetCache.getGeometry(`r2-border-trav-${dimKey}`, () => new THREE.BoxGeometry(0.35, 0.02, roomL)),
       wainscotL: assetCache.getGeometry(`r2-wainscot-l-${dimKey}`, () => new THREE.BoxGeometry(roomL, 1.2, 0.06)),
       goldTrimL: assetCache.getGeometry(`r2-gold-trim-l-${dimKey}`, () => new THREE.BoxGeometry(roomL, 0.04, 0.03)),
-      wainscotW: assetCache.getGeometry(`r2-wainscot-w-${dimKey}`, () => new THREE.BoxGeometry(roomW, 1.2, 0.06)),
-      goldTrimW: assetCache.getGeometry(`r2-gold-trim-w-${dimKey}`, () => new THREE.BoxGeometry(roomW, 0.04, 0.03)),
+      wainscotFrontSide: assetCache.getGeometry(`r2-wainscot-fside-${dimKey}`, () => new THREE.BoxGeometry(frontSideW, 1.2, 0.06)),
+      goldTrimFrontSide: assetCache.getGeometry(`r2-gold-trim-fside-${dimKey}`, () => new THREE.BoxGeometry(frontSideW, 0.04, 0.03)),
+      frontWallCutout: assetCache.getGeometry(`r2-front-wall-cutout-${dimKey}`, () => {
+        const springY = ARCHWAY_DIMENSIONS.springingY
+        const archR = ARCHWAY_DIMENSIONS.archRadius
+        const shape = new THREE.Shape()
+        shape.moveTo(-halfW, 0)
+        shape.lineTo(halfW, 0)
+        shape.lineTo(halfW, roomH)
+        shape.lineTo(-halfW, roomH)
+        shape.closePath()
+        const hole = new THREE.Path()
+        hole.moveTo(-halfOpen, 0)
+        hole.lineTo(halfOpen, 0)
+        hole.lineTo(halfOpen, springY)
+        hole.absarc(0, springY, archR, 0, Math.PI, false)
+        hole.closePath()
+        shape.holes.push(hole)
+        const geom = new THREE.ShapeGeometry(shape, 24)
+        const uv = geom.attributes.uv
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, (uv.getX(i) + halfW) / roomW, uv.getY(i) / roomH)
+        }
+        uv.needsUpdate = true
+        return geom
+      }),
       cornice: assetCache.getGeometry(`r2-cornice-${dimKey}`, () => new THREE.BoxGeometry(0.75, 0.4, roomL)),
       coveStrip: assetCache.getGeometry(`r2-cove-strip-${dimKey}`, () => new THREE.BoxGeometry(0.05, 0.04, roomL - 1.4)),
       rib: assetCache.getGeometry(`r2-rib-${dimKey}`, () => new THREE.BoxGeometry(roomW - 1.5, 0.3, 0.38)),
@@ -468,7 +495,7 @@ export function GalleryRoom02({
       benchBase: assetCache.getGeometry('r2-bench-base', () => new THREE.BoxGeometry(0.75, 0.34, 2.4)),
       benchSeat: assetCache.getGeometry('r2-bench-seat', () => new THREE.BoxGeometry(0.95, 0.14, 2.7)),
     }
-  }, [roomL, roomW, roomH])
+  }, [roomL, roomW, roomH, halfW])
 
   const sideValuePanels = [
     {
@@ -563,12 +590,19 @@ export function GalleryRoom02({
         </group>
       ))}
 
-      {/* Dinding Depan (Arah Pintu Keluar) */}
-      <mesh position={[0, roomH / 2, zFront]} rotation={[0, Math.PI, 0]} material={mats.navyWall}>
-        <planeGeometry args={[roomW, roomH]} />
-      </mesh>
-      <mesh position={[0, 0.6, zFront - 0.04]} rotation={[0, Math.PI, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.wainscotW} />
-      <mesh position={[0, 1.22, zFront - 0.08]} rotation={[0, Math.PI, 0]} material={mats.goldTrim} geometry={ceilGeoms.goldTrimW} />
+      {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.navyWall} geometry={ceilGeoms.frontWallCutout} />
+      {[-1, 1].map((side) => {
+        const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
+        const sideW = halfW - halfOpen
+        const sideX = side * (halfOpen + sideW / 2)
+        return (
+          <group key={`r2-front-trim-${side}`}>
+            <mesh position={[sideX, 0.6, zFront - 0.04]} rotation={[0, Math.PI, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.wainscotFrontSide} />
+            <mesh position={[sideX, 1.22, zFront - 0.08]} rotation={[0, Math.PI, 0]} material={mats.goldTrim} geometry={ceilGeoms.goldTrimFrontSide} />
+          </group>
+        )
+      })}
 
       {/* 3. Plafon Kubah Berusuk Lengkung Klasik & Balok Cornice + Cove Gold */}
       <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingRib}>
@@ -655,18 +689,20 @@ export function GalleryRoom02({
         onHover={onHover}
       />
 
-      {/* 7. Pintu Keluar Menuju Base Zone (Dinding Depan) */}
-      <PortalDoor
-        id="exit-to-base-zone-02"
-        doorNumber="KELUAR"
-        title="Kembali ke Aula Utama"
-        position={[0, 0, zFront - 0.04]}
-        rotationY={Math.PI}
-        isHovered={hoveredId === 'exit-to-base-zone-02'}
-        onSelect={onExitRoom}
-        onHover={onHover}
-        variant="exit"
-      />
+      {/* 7. Pintu Keluar Menuju Base Zone (disembunyikan saat preview Atrium agar daun pintu tidak menghalangi kaca) */}
+      {active && (
+        <PortalDoor
+          id="exit-to-base-zone-02"
+          doorNumber="KELUAR"
+          title="Kembali ke Aula Utama"
+          position={[0, 0, zFront - 0.04]}
+          rotationY={Math.PI}
+          isHovered={hoveredId === 'exit-to-base-zone-02'}
+          onSelect={onExitRoom}
+          onHover={onHover}
+          variant="exit"
+        />
+      )}
 
       {/* 8. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
       <SubRoomLighting
@@ -675,6 +711,7 @@ export function GalleryRoom02({
         roomWidth={roomW}
         roomLength={roomL}
         isMobile={isMobile}
+        isPreviewMode={!active}
       />
     </group>
   )

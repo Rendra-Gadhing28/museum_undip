@@ -13,7 +13,10 @@ interface BaseZoneHallProps {
   isMobile?: boolean
   isLowQuality?: boolean
   portals?: Zone1PortalDoor[]
+  openingPortalId?: Zone1RoomId | null
+  activeRoomId?: Zone1RoomId | null
   onSelectPortal?: (roomId: Zone1RoomId) => void
+  onDoorOpenComplete?: (roomId: Zone1RoomId) => void
   onHover?: (id: string | null) => void
 }
 
@@ -31,7 +34,10 @@ export function BaseZoneHall({
   isMobile = false,
   isLowQuality = false,
   portals = [],
+  openingPortalId = null,
+  activeRoomId = null,
   onSelectPortal,
+  onDoorOpenComplete,
   onHover,
 }: BaseZoneHallProps) {
   const halfW = HALL.halfWidth
@@ -71,7 +77,17 @@ export function BaseZoneHall({
           position={portal.position}
           rotationY={portal.rotationY}
           isHovered={hoveredId === `portal-${portal.id}`}
+          isOpen={openingPortalId === portal.id}
+          disableVistaBay={
+            portal.id === 'yayasan-pendiri' ||
+            portal.id === 'penegerian-soekarno' ||
+            portal.id === 'rektorat-pimpinan' ||
+            portal.id === 'pembangunan-kampus' ||
+            portal.id === 'muladi-dome'
+          }
+          hideDoorLeaves={activeRoomId === portal.id}
           onSelect={() => onSelectPortal?.(portal.id)}
+          onOpenComplete={() => onDoorOpenComplete?.(portal.id)}
           onHover={(id) => onHover?.(id)}
         />
       ))}

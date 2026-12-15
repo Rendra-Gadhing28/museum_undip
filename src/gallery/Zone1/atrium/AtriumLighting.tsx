@@ -6,6 +6,7 @@ interface AtriumLightingProps {
   isMobile?: boolean
   isMediumQuality?: boolean
   isLowQuality?: boolean
+  isPreviewMode?: boolean
 }
 
 /**
@@ -21,6 +22,7 @@ export function AtriumLighting({
   isMobile = false,
   isMediumQuality = false,
   isLowQuality = false,
+  isPreviewMode = false,
 }: AtriumLightingProps) {
   const sunLightRef = useRef<THREE.DirectionalLight>(null)
   const statueKeyLightRef = useRef<THREE.SpotLight>(null)
@@ -50,28 +52,32 @@ export function AtriumLighting({
       <object3D ref={sunTargetRef} position={[0, 0, 2]} />
       <object3D ref={statueKeyTargetRef} position={[0, 2.2, -8.0]} />
 
-      {/* 1. NATURAL DAYLIGHT SUN (2048² desktop, 1024² mobile) */}
-      <directionalLight
-        key={`sun-${sunShadowSize[0]}`}
-        ref={sunLightRef}
-        position={[18, 42, 8]}
-        color="#fff5e8"
-        intensity={isLowQuality ? 1.55 : 1.85}
-        castShadow={castShadows && !isLowQuality}
-        shadow-mapSize={sunShadowSize}
-        shadow-camera-near={5.0}
-        shadow-camera-far={75.0}
-        shadow-camera-left={-28}
-        shadow-camera-right={28}
-        shadow-camera-top={36}
-        shadow-camera-bottom={-30}
-        shadow-bias={-0.00018}
-        shadow-normalBias={0.024}
-      />
+      {!isPreviewMode && (
+        <>
+          {/* 1. NATURAL DAYLIGHT SUN (2048² desktop, 1024² mobile) */}
+          <directionalLight
+            key={`sun-${sunShadowSize[0]}`}
+            ref={sunLightRef}
+            position={[18, 42, 8]}
+            color="#fff5e8"
+            intensity={isLowQuality ? 1.55 : 1.85}
+            castShadow={castShadows && !isLowQuality}
+            shadow-mapSize={sunShadowSize}
+            shadow-camera-near={5.0}
+            shadow-camera-far={75.0}
+            shadow-camera-left={-28}
+            shadow-camera-right={28}
+            shadow-camera-top={36}
+            shadow-camera-bottom={-30}
+            shadow-bias={-0.00018}
+            shadow-normalBias={0.024}
+          />
 
-      {/* 2 & 3. ENVIRONMENTAL & AMBIENT */}
-      <hemisphereLight args={['#eef4ff', '#cfc2ad', isLowQuality ? 0.68 : 0.48]} />
-      <ambientLight color="#fff8ee" intensity={isLowQuality ? 0.58 : 0.22} />
+          {/* 2 & 3. ENVIRONMENTAL & AMBIENT */}
+          <hemisphereLight args={['#eef4ff', '#cfc2ad', isLowQuality ? 0.68 : 0.48]} />
+          <ambientLight color="#fff8ee" intensity={isLowQuality ? 0.58 : 0.22} />
+        </>
+      )}
 
       {/* 4. MONUMENT FOCAL KEY SPOT */}
       <spotLight

@@ -122,12 +122,15 @@ export function ThirdPersonControls({
   draggedRef,
   onProximityChange,
   disabled = false,
+  cinematicLocked = false,
   isSubRoom = false,
   subRoomObstacles,
   focusTarget = null,
   onFocusArrived,
   onPositionChange,
   externalPosRef,
+  scriptedAvatarPoseRef,
+  isScriptedAvatarVisible = false,
   avatarId = 'male',
 }: ThirdPersonControlsProps) {
   const { camera, gl } = useThree()
@@ -149,6 +152,7 @@ export function ThirdPersonControls({
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const isNearDirectoryRef = useRef(false)
   const disabledRef = useRef(disabled)
+  const cinematicLockedRef = useRef(cinematicLocked)
   const onStairsRef = useRef(false)
   const floorYRef = useRef(initialFloorY)
   const focusAnimatorRef = useRef(new FrameFocusAnimator())
@@ -232,10 +236,26 @@ export function ThirdPersonControls({
     }
   }, [disabled, spawnPosition, spawnYaw, isSubRoom])
 
+  useEffect(() => {
+    cinematicLockedRef.current = cinematicLocked
+    if (cinematicLocked) {
+      keys.current.clear()
+      drag.current = null
+      museumAudio.setMovementSfx('idle')
+      if (document.pointerLockElement) {
+        try {
+          document.exitPointerLock()
+        } catch {
+          // Ignore restricted pointer lock exit errors
+        }
+      }
+    }
+  }, [cinematicLocked])
+
   // Keyboard Event Listeners
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (disabledRef.current) return
+      if (disabledRef.current || cinematicLockedRef.current) return
 
       // Toggle pointer lock on 'KeyN'
       if (event.code === 'KeyN' || event.key.toLowerCase() === 'n') {
@@ -312,7 +332,7 @@ export function ThirdPersonControls({
     const element = gl.domElement
 
     const onPointerDown = (event: PointerEvent) => {
-      if (disabledRef.current) return
+      if (disabledRef.current || cinematicLockedRef.current) return
       draggedRef.current = false
       if (focusAnimatorRef.current.phase !== 'idle') return
       if (event.button !== 0 && event.button !== 2) return
@@ -327,7 +347,7 @@ export function ThirdPersonControls({
     }
 
     const onPointerMove = (event: PointerEvent) => {
-      if (disabledRef.current) return
+      if (disabledRef.current || cinematicLockedRef.current) return
       const locked = document.pointerLockElement === element
       if (locked) {
         camYaw.current -= event.movementX * LOOK_SENSITIVITY
@@ -359,7 +379,7 @@ export function ThirdPersonControls({
     }
 
     const onWheel = (event: WheelEvent) => {
-      if (disabledRef.current || panelOpenRef.current || focusAnimatorRef.current.phase !== 'idle') return
+      if (disabledRef.current || cinematicLockedRef.current || panelOpenRef.current || focusAnimatorRef.current.phase !== 'idle') return
       event.preventDefault()
       camDistance.current = Math.max(
         MIN_CAM_DISTANCE,
@@ -433,7 +453,22 @@ export function ThirdPersonControls({
   }, [disabled])
 
   useFrame((_, delta) => {
-    if (disabledRef.current) return
+    if (scriptedAvatarPoseRef?.current?.active) {
+      const sp = scriptedAvatarPoseRef.current
+      pos.current[0] = sp.position[0]
+      pos.current[1] = sp.position[1]
+      pos.current[2] = sp.position[2]
+      charYaw.current = sp.yaw
+      animState.current = sp.animState
+      museumAudio.setMovementSfx(sp.animState === 'idle' ? 'idle' : sp.animState)
+      if (externalPosRef) {
+        externalPosRef.current[0] = sp.position[0]
+        externalPosRef.current[1] = sp.position[1]
+        externalPosRef.current[2] = sp.position[2]
+      }
+      return
+    }
+    if (disabledRef.current || cinematicLockedRef.current) return
     const dt = Math.min(delta, 0.05)
 
     let forward = 0
@@ -724,7 +759,7 @@ export function ThirdPersonControls({
         avatarYawRef={charYaw}
         panelOpenRef={panelOpenRef}
         draggedRef={draggedRef}
-        disabled={disabled}
+        disabled={disabled || cinematicLocked}
       />
       <Suspense fallback={null}>
         <RobloxAvatar
@@ -732,7 +767,7 @@ export function ThirdPersonControls({
           rotationYRef={charYaw}
           animStateRef={animState}
           avatarId={avatarId}
-          visible={!disabled}
+          visible={!disabled && (!cinematicLocked || isScriptedAvatarVisible)}
         />
       </Suspense>
     </>

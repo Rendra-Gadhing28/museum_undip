@@ -1,10 +1,14 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
 import { assetCache } from './cache'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { createArchBarrelSoffitGeometry } from './atrium/geometry/archwayGeometry'
 import { getAtriumPBRMaterials } from './atrium/materials'
+import { useDoorAnimation, type DoorOpenDirection } from '../shared/doorAnimation'
+import { museumAudio } from '../audio'
+import { DoorThresholdParticles } from './DoorThresholdParticles'
+import { useZone1Store } from './useZone1Store'
 
 interface PortalDoorProps {
   id: string
@@ -16,6 +20,14 @@ interface PortalDoorProps {
   onSelect: () => void
   onHover: (id: string | null) => void
   variant?: 'portal' | 'exit' | 'atrium'
+  isOpen?: boolean
+  disableVistaBay?: boolean
+  hideDoorLeaves?: boolean
+  openDirection?: DoorOpenDirection
+  onHandleEngage?: () => void
+  onOpenStart?: () => void
+  onOpenComplete?: () => void
+  onCloseComplete?: () => void
 }
 
 /**
@@ -33,7 +45,79 @@ export function PortalDoor({
   onSelect,
   onHover,
   variant = 'portal',
+  isOpen = false,
+  disableVistaBay = false,
+  hideDoorLeaves = false,
+  openDirection,
+  onHandleEngage,
+  onOpenStart,
+  onOpenComplete,
+  onCloseComplete,
 }: PortalDoorProps) {
+  const leftHingeRef = useRef<THREE.Group>(null)
+  const rightHingeRef = useRef<THREE.Group>(null)
+  const leftHandleRef = useRef<THREE.Group>(null)
+  const rightHandleRef = useRef<THREE.Group>(null)
+  const portalGlowMatRef = useRef<THREE.MeshStandardMaterial>(null)
+  const statusLightMatRef = useRef<THREE.MeshStandardMaterial>(null)
+
+  const resolvedDirection: DoorOpenDirection =
+    openDirection ?? (variant === 'exit' ? 'outward' : 'inward')
+
+  const storeExitOpen = useZone1Store(
+    (s) =>
+      variant === 'exit' &&
+      s.targetRoomId === 'main-atrium' &&
+      (s.transitionPhase === 'DOOR_OPENING' || s.transitionPhase === 'TRAVERSING'),
+  )
+  const effectiveIsOpen = isOpen || storeExitOpen
+
+  const handleLatchEngage = useCallback(() => {
+    museumAudio.unlock()
+    museumAudio.playDoorLatch()
+    onHandleEngage?.()
+  }, [onHandleEngage])
+
+  const handleDoorOpenStart = useCallback(() => {
+    museumAudio.playDoorCreak(1.9)
+    museumAudio.playDoorTransition()
+    onOpenStart?.()
+  }, [onOpenStart])
+
+  const handleDoorOpenComplete = useCallback(() => {
+    museumAudio.playDoorStopThud()
+    if (onOpenComplete) {
+      onOpenComplete()
+      return
+    }
+    if (variant === 'exit') {
+      const state = useZone1Store.getState()
+      if (state.targetRoomId === 'main-atrium' && state.transitionPhase === 'DOOR_OPENING') {
+        state.setTransitionPhase('TRAVERSING')
+      }
+    }
+  }, [onOpenComplete, variant])
+
+  const handleDoorCloseComplete = useCallback(() => {
+    museumAudio.playDoorStopThud()
+    onCloseComplete?.()
+  }, [onCloseComplete])
+
+  useDoorAnimation({
+    isOpen: effectiveIsOpen,
+    config: { openDirection: resolvedDirection },
+    leftHingeRef,
+    rightHingeRef,
+    leftHandleRef,
+    rightHandleRef,
+    portalGlowMatRef,
+    statusLightMatRef,
+    onHandleEngage: handleLatchEngage,
+    onOpenStart: handleDoorOpenStart,
+    onOpenComplete: handleDoorOpenComplete,
+    onCloseComplete: handleDoorCloseComplete,
+  })
+
   const isAtrium = variant === 'atrium'
   const headerBg = isAtrium ? '#3b342d' : variant === 'exit' ? '#4a3a2f' : '#315078'
   const trimColor = isHovered ? '#C6A870' : isAtrium ? '#9e8455' : '#B2935D'
@@ -262,21 +346,31 @@ export function PortalDoor({
           <mesh position={[0, springY + 0.14, 0.14]} material={doorMats.frameWood} castShadow receiveShadow>
             <boxGeometry args={[openW + 0.56, 0.28, 0.24]} />
           </mesh>
+          {/* Garis Cahaya Status Pintu Keluar (Merah -> Hijau) & Partikel */}
+          <mesh position={[0, springY + 0.012, 0.265]}>
+            <boxGeometry args={[openW - 0.12, 0.024, 0.016]} />
+            <meshStandardMaterial
+              ref={statusLightMatRef}
+              color="#ef4444"
+              emissive="#ef4444"
+              emissiveIntensity={1.25}
+              roughness={0.25}
+            />
+          </mesh>
+          <DoorThresholdParticles active={effectiveIsOpen} />
 
           {/* Tympanum Lengkung Atas Pintu (Arch Fanlight Panel + Lis Emas) */}
-          <mesh position={[0, springY + 0.28, 0.10]} material={doorMats.frameWood} receiveShadow>
-            <cylinderGeometry args={[archR + 0.12, archR + 0.12, 0.14, 28, 1, false, 0, Math.PI]} />
+          <mesh position={[0, springY + 0.14, 0.18]} material={doorMats.frameWood}>
+            <torusGeometry args={[archR + 0.08, 0.08, 10, 28, Math.PI]} />
           </mesh>
           <mesh
-            position={[0, springY + 0.28, 0.18]}
-            rotation={[Math.PI / 2, 0, 0]}
+            position={[0, springY + 0.14, 0.22]}
             material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}
           >
             <torusGeometry args={[archR, 0.04, 10, 28, Math.PI]} />
           </mesh>
-          <mesh position={[0, springY + 0.28, 0.16]} rotation={[0, 0, 0]}>
+          <mesh position={[0, springY + 0.14, 0.16]} rotation={[0, 0, 0]} material={doorMats.clearGlass}>
             <circleGeometry args={[archR - 0.04, 28, 0, Math.PI]} />
-            <meshStandardMaterial color="#1d2f4a" roughness={0.55} metalness={0.15} />
           </mesh>
 
           {/* Ambang Bawah Marmer Gelap */}
@@ -284,47 +378,61 @@ export function PortalDoor({
             <boxGeometry args={[openW + 0.4, 0.04, 0.28]} />
           </mesh>
 
-          {/* Dua Daun Pintu Klasik (Kayu Cerah + Panel Biru Kobalt + Lis Emas + Gagang Kuningan) */}
-          {[-1, 1].map((side) => {
+          {/* Dua Daun Pintu Kaca Klasik (sama dengan pintu Aula agar luar ruangan terlihat nyata) */}
+          {([-1, 1] as const).map((side) => {
             const leafW = openW / 2 - 0.03
             const leafH = springY - 0.04
-            const leafX = side * (leafW / 2 + 0.015)
+            const hingeX = side * (leafW + 0.015)
+            const leafCenterOffsetX = -side * (leafW / 2)
+            const stileW = 0.11
+            const railH = 0.12
+            const sideLabel = side === -1 ? 'left' : 'right'
+            const hingeRef = side === -1 ? leftHingeRef : rightHingeRef
+            const handleRef = side === -1 ? leftHandleRef : rightHandleRef
             return (
-              <group key={`exit-leaf-${side}`} position={[leafX, leafH / 2 + 0.02, 0.12]}>
-                {/* Badan Daun Pintu Kayu */}
-                <mesh material={doorMats.doorLeafWood} castShadow receiveShadow>
-                  <boxGeometry args={[leafW, leafH, 0.08]} />
-                </mesh>
-
-                {/* Panel Tengah Atas (Cobalt Navy Velvet + Bingkai Emas) */}
-                <mesh position={[0, 0.55, 0.045]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
-                  <boxGeometry args={[leafW * 0.72, leafH * 0.42, 0.02]} />
-                </mesh>
-                <mesh position={[0, 0.55, 0.056]} material={doorMats.panelNavy}>
-                  <boxGeometry args={[leafW * 0.64, leafH * 0.38, 0.016]} />
-                </mesh>
-
-                {/* Panel Tengah Bawah */}
-                <mesh position={[0, -0.78, 0.045]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
-                  <boxGeometry args={[leafW * 0.72, leafH * 0.26, 0.02]} />
-                </mesh>
-                <mesh position={[0, -0.78, 0.056]} material={doorMats.panelNavy}>
-                  <boxGeometry args={[leafW * 0.64, leafH * 0.22, 0.016]} />
-                </mesh>
-
-                {/* Pelat Tendang Kuningan Bawah (Kickplate) */}
-                <mesh position={[0, -leafH / 2 + 0.14, 0.048]} material={doorMats.atriumPlaqueBrass}>
-                  <boxGeometry args={[leafW * 0.88, 0.22, 0.015]} />
-                </mesh>
-
-                {/* Gagang Pintu Kuningan (di tepi tengah pertemuan daun pintu) */}
-                <group position={[-side * (leafW / 2 - 0.14), -0.08, 0.06]}>
-                  <mesh material={doorMats.atriumPlaqueBrass}>
-                    <boxGeometry args={[0.07, 0.24, 0.02]} />
+              <group
+                key={`exit-hinge-${sideLabel}`}
+                ref={hingeRef}
+                name={`door-hinge-${sideLabel}`}
+                position={[hingeX, leafH / 2 + 0.02, 0.12]}
+              >
+                <group name={`door-leaf-${sideLabel}`} position={[leafCenterOffsetX, 0, 0]}>
+                  {/* Kaca Transparan Utama */}
+                  <mesh position={[0, 0.08, 0]} material={doorMats.clearGlass}>
+                    <planeGeometry args={[leafW - stileW * 2, leafH - railH * 3]} />
                   </mesh>
-                  <mesh position={[0, 0, 0.045]} material={doorMats.atriumPlaqueBrass}>
-                    <cylinderGeometry args={[0.016, 0.016, 0.20, 12]} />
+                  {/* Bingkai Kiri & Kanan Daun Pintu */}
+                  <mesh position={[-leafW / 2 + stileW / 2, 0, 0]} material={doorMats.frameWood}>
+                    <boxGeometry args={[stileW, leafH, 0.05]} />
                   </mesh>
+                  <mesh position={[leafW / 2 - stileW / 2, 0, 0]} material={doorMats.frameWood}>
+                    <boxGeometry args={[stileW, leafH, 0.05]} />
+                  </mesh>
+                  {/* Bingkai Atas & Bawah (Kickplate) */}
+                  <mesh position={[0, leafH / 2 - railH / 2, 0]} material={doorMats.frameWood}>
+                    <boxGeometry args={[leafW, railH, 0.05]} />
+                  </mesh>
+                  <mesh position={[0, -leafH / 2 + 0.22, 0]} material={doorMats.frameWood}>
+                    <boxGeometry args={[leafW, 0.44, 0.05]} />
+                  </mesh>
+                  <mesh position={[0, -leafH / 2 + 0.14, 0.03]} material={doorMats.atriumPlaqueBrass}>
+                    <boxGeometry args={[leafW * 0.84, 0.18, 0.015]} />
+                  </mesh>
+                  {/* Lis Kuningan Tipis Pembingkai Kaca */}
+                  <mesh position={[0, 0.18, 0.028]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
+                    <boxGeometry args={[leafW - stileW * 2, 0.03, 0.01]} />
+                  </mesh>
+
+                  {/* Gagang Pintu Kuningan (di tepi tengah pertemuan daun pintu) */}
+                  <group
+                    ref={handleRef}
+                    name={`door-handle-${sideLabel}`}
+                    position={[-side * (leafW / 2 - stileW - 0.05), -0.05, 0.045]}
+                  >
+                    <mesh material={doorMats.atriumPlaqueBrass}>
+                      <cylinderGeometry args={[0.016, 0.016, 0.32, 10]} />
+                    </mesh>
+                  </group>
                 </group>
               </group>
             )
@@ -376,6 +484,7 @@ export function PortalDoor({
           ))}
 
           {/* Interior Room Vista Bay di balik pintu kaca agar isi ruangan terlihat nyata */}
+          {!disableVistaBay && (
           <group position={[0, 0, -revealD + 0.04]}>
             {/* Lantai Ruang Interior sesuai tema ruangan */}
             <mesh
@@ -431,6 +540,7 @@ export function PortalDoor({
               geometry={vistaGeoms.vistaStrip}
             >
               <meshStandardMaterial
+                ref={portalGlowMatRef}
                 color={roomPreviewTheme.stripColor}
                 emissive={roomPreviewTheme.stripColor}
                 emissiveIntensity={1.6}
@@ -537,61 +647,92 @@ export function PortalDoor({
               </group>
             )}
           </group>
+          )}
 
-          {/* Pintu Kaca Transparan Berbingkai Kayu & Kuningan (memperlihatkan preview di baliknya) */}
+          {/* Pintu Kaca Transparan Berbingkai Kayu & Kuningan (disembunyikan saat dilihat dari dalam ruangan aktif agar tidak double-glass) */}
+          {!hideDoorLeaves && (
           <group position={[0, 0, 0.02]}>
             {/* Transom Kaca Lengkung Atas */}
             <mesh position={[0, springY, 0]}>
               <circleGeometry args={[archR - 0.04, 24, 0, Math.PI]} />
               <primitive object={doorMats.clearGlass} attach="material" />
             </mesh>
-            {/* Palang Transom Horizontal */}
+            {/* Palang Transom Horizontal + Garis Cahaya Status (Merah -> Hijau) */}
             <mesh position={[0, springY, 0]} material={doorMats.frameWood}>
               <boxGeometry args={[openW - 0.06, 0.08, 0.06]} />
             </mesh>
+            <mesh position={[0, springY - 0.045, 0.036]}>
+              <boxGeometry args={[openW - 0.14, 0.024, 0.016]} />
+              <meshStandardMaterial
+                ref={statusLightMatRef}
+                color="#ef4444"
+                emissive="#ef4444"
+                emissiveIntensity={1.25}
+                roughness={0.25}
+              />
+            </mesh>
+            <DoorThresholdParticles active={effectiveIsOpen} />
 
             {/* Dua Daun Pintu Kaca Klasik */}
-            {[-1, 1].map((side) => {
+            {([-1, 1] as const).map((side) => {
               const leafW = openW / 2 - 0.03
               const leafH = springY - 0.06
-              const leafX = side * (leafW / 2 + 0.015)
+              const hingeX = side * (leafW + 0.015)
+              const leafCenterOffsetX = -side * (leafW / 2)
               const stileW = 0.11
               const railH = 0.12
+              const sideLabel = side === -1 ? 'left' : 'right'
+              const hingeRef = side === -1 ? leftHingeRef : rightHingeRef
+              const handleRef = side === -1 ? leftHandleRef : rightHandleRef
               return (
-                <group key={`atrium-glass-leaf-${side}`} position={[leafX, leafH / 2 + 0.02, 0]}>
-                  {/* Kaca Transparan Utama */}
-                  <mesh position={[0, 0.08, 0]} material={doorMats.clearGlass}>
-                    <planeGeometry args={[leafW - stileW * 2, leafH - railH * 3]} />
-                  </mesh>
-                  {/* Bingkai Kiri & Kanan Daun Pintu */}
-                  <mesh position={[-leafW / 2 + stileW / 2, 0, 0]} material={doorMats.frameWood}>
-                    <boxGeometry args={[stileW, leafH, 0.05]} />
-                  </mesh>
-                  <mesh position={[leafW / 2 - stileW / 2, 0, 0]} material={doorMats.frameWood}>
-                    <boxGeometry args={[stileW, leafH, 0.05]} />
-                  </mesh>
-                  {/* Bingkai Atas & Bawah (Kickplate) */}
-                  <mesh position={[0, leafH / 2 - railH / 2, 0]} material={doorMats.frameWood}>
-                    <boxGeometry args={[leafW, railH, 0.05]} />
-                  </mesh>
-                  <mesh position={[0, -leafH / 2 + 0.22, 0]} material={doorMats.frameWood}>
-                    <boxGeometry args={[leafW, 0.44, 0.05]} />
-                  </mesh>
-                  <mesh position={[0, -leafH / 2 + 0.14, 0.03]} material={doorMats.atriumPlaqueBrass}>
-                    <boxGeometry args={[leafW * 0.84, 0.18, 0.015]} />
-                  </mesh>
-                  {/* Lis Kuningan Tipis Pembingkai Kaca */}
-                  <mesh position={[0, 0.18, 0.028]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
-                    <boxGeometry args={[leafW - stileW * 2, 0.03, 0.01]} />
-                  </mesh>
-                  {/* Gagang Tarik Kuningan */}
-                  <mesh position={[-side * (leafW / 2 - stileW - 0.05), -0.05, 0.045]} material={doorMats.atriumPlaqueBrass}>
-                    <cylinderGeometry args={[0.016, 0.016, 0.32, 10]} />
-                  </mesh>
+                <group
+                  key={`atrium-glass-hinge-${sideLabel}`}
+                  ref={hingeRef}
+                  name={`door-hinge-${sideLabel}`}
+                  position={[hingeX, leafH / 2 + 0.02, 0]}
+                >
+                  <group name={`door-leaf-${sideLabel}`} position={[leafCenterOffsetX, 0, 0]}>
+                    {/* Kaca Transparan Utama */}
+                    <mesh position={[0, 0.08, 0]} material={doorMats.clearGlass}>
+                      <planeGeometry args={[leafW - stileW * 2, leafH - railH * 3]} />
+                    </mesh>
+                    {/* Bingkai Kiri & Kanan Daun Pintu */}
+                    <mesh position={[-leafW / 2 + stileW / 2, 0, 0]} material={doorMats.frameWood}>
+                      <boxGeometry args={[stileW, leafH, 0.05]} />
+                    </mesh>
+                    <mesh position={[leafW / 2 - stileW / 2, 0, 0]} material={doorMats.frameWood}>
+                      <boxGeometry args={[stileW, leafH, 0.05]} />
+                    </mesh>
+                    {/* Bingkai Atas & Bawah (Kickplate) */}
+                    <mesh position={[0, leafH / 2 - railH / 2, 0]} material={doorMats.frameWood}>
+                      <boxGeometry args={[leafW, railH, 0.05]} />
+                    </mesh>
+                    <mesh position={[0, -leafH / 2 + 0.22, 0]} material={doorMats.frameWood}>
+                      <boxGeometry args={[leafW, 0.44, 0.05]} />
+                    </mesh>
+                    <mesh position={[0, -leafH / 2 + 0.14, 0.03]} material={doorMats.atriumPlaqueBrass}>
+                      <boxGeometry args={[leafW * 0.84, 0.18, 0.015]} />
+                    </mesh>
+                    {/* Lis Kuningan Tipis Pembingkai Kaca */}
+                    <mesh position={[0, 0.18, 0.028]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
+                      <boxGeometry args={[leafW - stileW * 2, 0.03, 0.01]} />
+                    </mesh>
+                    {/* Gagang Tarik Kuningan */}
+                    <group
+                      ref={handleRef}
+                      name={`door-handle-${sideLabel}`}
+                      position={[-side * (leafW / 2 - stileW - 0.05), -0.05, 0.045]}
+                    >
+                      <mesh material={doorMats.atriumPlaqueBrass}>
+                        <cylinderGeometry args={[0.016, 0.016, 0.32, 10]} />
+                      </mesh>
+                    </group>
+                  </group>
                 </group>
               )
             })}
           </group>
+          )}
         </group>
       )}
 
@@ -658,11 +799,6 @@ export function PortalDoor({
       <mesh position={[0, 5.40, 0.44]} material={isHovered ? atriumStone.trimHover : atriumStone.trimNormal}>
         <boxGeometry args={[3.4, 0.05, 0.14]} />
       </mesh>
-
-      {/* Lampu Sorot Warm Soft di Atas Gerbang Terbuka Saat Hover */}
-      {isHovered && (
-        <pointLight position={[0, 4.3, 1.25]} color="#ffe3b3" intensity={3.6} distance={6.2} decay={1.7} />
-      )}
     </group>
   )
 }

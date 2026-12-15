@@ -253,6 +253,7 @@ export function Zone1SubRoom({
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onSelectFounder={onSelectFounder}
         onSelectHistory={onSelectHistory}
         onHover={onHover}
@@ -284,6 +285,7 @@ export function Zone1SubRoom({
         selectedFounderId={selectedFounderId}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onSelectFounder={onSelectFounder}
         onSelectHistory={onSelectHistory}
         onHover={onHover}

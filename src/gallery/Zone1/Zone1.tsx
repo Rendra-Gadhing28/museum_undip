@@ -1,8 +1,9 @@
-import { Suspense, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera } from '@react-three/drei'
 import type { Founder, HistoryExhibit } from './data/exhibits'
+import type { ScriptedAvatarPose } from './types'
 import { UNDIP_LEADERSHIP_13, HISTORY_EXHIBITS } from './data/exhibits'
 import { BOUNDS, PODIUM_POS, START_POSITION } from './layout'
 import { GalleryEnvironment } from './GalleryEnvironment'
@@ -30,7 +31,20 @@ import {
   computeSubRoomDimensions,
   getRoomExhibits,
 } from './subRooms'
-import { CaptionUI, CinematicIntro } from '../cinematic'
+import {
+  CaptionUI,
+  CinematicColorGrading,
+  CinematicDirector,
+  CinematicFadeVeil,
+  CinematicIntro,
+  CinematicLetterbox,
+  CinematicLightingRig,
+  DoorTransitionController,
+  ROOM_CINEMATIC_SHOTS,
+  RoomEntryCinematicController,
+  getRoomCinematicDurationSec,
+  getShotsForRoom,
+} from '../cinematic'
 import {
   PredictivePrefetcher,
   progressiveLoader,
@@ -113,22 +127,27 @@ function Room01ShaderPreparer({
   active,
   essentialReady,
   onReady,
+  onRoomReady,
 }: {
   active: boolean
   essentialReady: boolean
   onReady: () => void
+  onRoomReady: () => void
 }) {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
     if (!active || !essentialReady) return
     let cancelled = false
     void progressiveLoader.prepareShaders('yayasan-pendiri', gl, scene, camera).then(() => {
-      if (!cancelled) onReady()
+      if (!cancelled) {
+        onReady()
+        onRoomReady()
+      }
     })
     return () => {
       cancelled = true
     }
-  }, [active, essentialReady, gl, scene, camera, onReady])
+  }, [active, essentialReady, gl, scene, camera, onReady, onRoomReady])
   return null
 }
 
@@ -174,12 +193,24 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     selectedExhibit,
     focusTarget,
     activeRoomId,
+    targetRoomId,
+    visibleRoomId,
+    transitionPhase,
     spawnPosition,
     spawnYaw,
     resetSignal,
     targetPosition,
     isNearDirectory,
     introPhase,
+    roomCinematicActive,
+    roomCinematicTargetRoom,
+    roomCinematicShotIndex,
+    setActiveRoomId,
+    setRoomCinematicShotIndex,
+    setRoomCinematicVeil,
+    setRoomCinematicTransitionState,
+    markRoomReady,
+    clearRoomReady,
     setIsNearDirectory,
     initIntroState,
     setCinematicState,
@@ -192,26 +223,82 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     handleSelectStatue,
     handleClose,
     finishIntro,
+    completeRoomCinematic,
     handleEnterRoom,
+    handleDoorOpenComplete,
+    completeDoorEntry,
+    completeDoorExit,
+    cancelDoorTransition,
     handleExitRoom,
     handlePositionChange,
   } = useZone1Actions()
 
   const isIntroActive = introPhase !== 'done'
   const isTourPlaying = introPhase === 'tour'
+  const isDoorTransitioning = transitionPhase !== 'IDLE' && transitionPhase !== 'FAILED'
+  const scriptedAvatarPoseRef = useRef<ScriptedAvatarPose | null>({
+    active: false,
+    position: [...START_POSITION],
+    yaw: Math.PI,
+    animState: 'idle',
+  })
 
   const residency = useSceneResidency()
   const room01Load = useProgressiveLoading('yayasan-pendiri')
-  const isAtriumActive = activeRoomId === null
+  const isAtriumActive = visibleRoomId === 'main-atrium'
+  const openingPortalId =
+    transitionPhase === 'DOOR_OPENING' || transitionPhase === 'TRAVERSING'
+      ? targetRoomId && targetRoomId !== 'main-atrium'
+        ? targetRoomId
+        : null
+      : null
   const room01Portal = useMemo(
     () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'yayasan-pendiri') ?? null,
     [],
   )
+  const room02Portal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'penegerian-soekarno') ?? null,
+    [],
+  )
+  const room03Portal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'rektorat-pimpinan') ?? null,
+    [],
+  )
+  const room04Portal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'pembangunan-kampus') ?? null,
+    [],
+  )
+  const room05Portal = useMemo(
+    () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'muladi-dome') ?? null,
+    [],
+  )
   const isAtriumMounted =
-    isAtriumActive || residency.scenes['main-atrium']?.state === 'RESIDENT'
+    isAtriumActive || Boolean(activeRoomId) || residency.scenes['main-atrium']?.state === 'RESIDENT'
+  const isRoom01Active = activeRoomId === 'yayasan-pendiri'
   const isRoom01Mounted =
-    activeRoomId === 'yayasan-pendiri' ||
+    isAtriumActive ||
+    isRoom01Active ||
     residency.scenes['yayasan-pendiri']?.state === 'RESIDENT'
+  const isRoom02Active = activeRoomId === 'penegerian-soekarno'
+  const isRoom02Mounted =
+    isAtriumActive ||
+    isRoom02Active ||
+    residency.scenes['penegerian-soekarno']?.state === 'RESIDENT'
+  const isRoom03Active = activeRoomId === 'rektorat-pimpinan'
+  const isRoom03Mounted =
+    isAtriumActive ||
+    isRoom03Active ||
+    residency.scenes['rektorat-pimpinan']?.state === 'RESIDENT'
+  const isRoom04Active = activeRoomId === 'pembangunan-kampus'
+  const isRoom04Mounted =
+    isAtriumActive ||
+    isRoom04Active ||
+    residency.scenes['pembangunan-kampus']?.state === 'RESIDENT'
+  const isRoom05Active = activeRoomId === 'muladi-dome'
+  const isRoom05Mounted =
+    isAtriumActive ||
+    isRoom05Active ||
+    residency.scenes['muladi-dome']?.state === 'RESIDENT'
 
   useEffect(() => {
     sceneResidencyManager.activateScene(activeRoomId ?? 'main-atrium')
@@ -222,8 +309,8 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
   }, [initIntroState, skipPreloader])
 
   useEffect(() => {
-    onIntroStateChange?.(isIntroActive)
-  }, [isIntroActive, onIntroStateChange])
+    onIntroStateChange?.(isIntroActive || roomCinematicActive)
+  }, [isIntroActive, roomCinematicActive, onIntroStateChange])
 
   useEffect(() => {
     setPanelOpen(selectedExhibit !== null || focusTarget !== null)
@@ -248,9 +335,10 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
 
   useEffect(() => {
     return () => {
+      cancelDoorTransition()
       museumAudio.stopBgm()
     }
-  }, [])
+  }, [cancelDoorTransition])
 
   const activePortal = useMemo(
     () => ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId) ?? null,
@@ -271,7 +359,73 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     selectedExhibit?.type === 'founder' ? (selectedExhibit.data as Founder).id : null
   const selectedHistoryId =
     selectedExhibit?.type === 'history' ? (selectedExhibit.data as HistoryExhibit).id : null
-  const isExpandedSubRoom = Boolean(activePortal && activePortal.id !== 'rektorat-pimpinan')
+
+  const activeRoomShots = useMemo(
+    () => (roomCinematicTargetRoom ? getShotsForRoom(roomCinematicTargetRoom) : ROOM_CINEMATIC_SHOTS),
+    [roomCinematicTargetRoom],
+  )
+
+  const handleRoomMountedReady = useMemo(() => {
+    const id = activePortal?.id
+    return () => {
+      markCanvasReady()
+      if (id) markRoomReady(id)
+    }
+  }, [activePortal?.id, markCanvasReady, markRoomReady])
+
+  useEffect(() => {
+    const id = activePortal?.id
+    if (!id || id === 'yayasan-pendiri') return
+    return () => {
+      clearRoomReady(id)
+    }
+  }, [activePortal?.id, clearRoomReady])
+
+  const atriumPreviewTransform = useMemo(() => {
+    switch (activeRoomId) {
+      case 'yayasan-pendiri':
+        return { pos: [20.0, 0, 37.22] as [number, number, number], ry: -Math.PI / 2 }
+      case 'penegerian-soekarno':
+        return { pos: [-12.0, 0, 37.22] as [number, number, number], ry: Math.PI / 2 }
+      case 'rektorat-pimpinan':
+        return { pos: [4.0, 0, 35.22] as [number, number, number], ry: -Math.PI / 2 }
+      case 'pembangunan-kampus':
+        return { pos: [4.0, 0, 37.22] as [number, number, number], ry: Math.PI / 2 }
+      case 'muladi-dome':
+        return { pos: [-18.0, -4.8, 36.72] as [number, number, number], ry: -Math.PI / 2 }
+      default:
+        return { pos: [0, 0, 0] as [number, number, number], ry: 0 }
+    }
+  }, [activeRoomId])
+
+  const previewClipPlanes = useMemo(
+    () => ({
+      r1: new THREE.Plane(new THREE.Vector3(0, 0, 1), -9.5),
+      r3: new THREE.Plane(new THREE.Vector3(0, 0, -1), 9.8),
+      r2: new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.5),
+      r4: new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.8),
+    }),
+    [],
+  )
+
+  useFrame(({ camera }) => {
+    if (!isAtriumActive) return
+    const cz = camera.position.z
+    if (cz >= 12.0) {
+      previewClipPlanes.r1.constant = -9.5
+      previewClipPlanes.r3.constant = 9.8
+    } else {
+      previewClipPlanes.r1.constant = -12.2
+      previewClipPlanes.r3.constant = 12.5
+    }
+    if (cz >= 4.0) {
+      previewClipPlanes.r2.constant = -0.5
+      previewClipPlanes.r4.constant = 0.8
+    } else {
+      previewClipPlanes.r2.constant = -7.7
+      previewClipPlanes.r4.constant = 8.0
+    }
+  })
 
   const avatarPosRef = useMemo(
     () => ({
@@ -288,12 +442,12 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
   return (
     <>
       <Zone1ExposureSync isInSubRoom={Boolean(activePortal)} isLowQuality={isLowQuality} />
-      {activePortal && <color attach="background" args={['#0e1724']} />}
+      {activePortal && <color attach="background" args={['#dfd7ca']} />}
       <fog
         attach="fog"
         args={
           activePortal
-            ? ['#0e1724', isExpandedSubRoom ? 45 : 15, isExpandedSubRoom ? 110 : 60]
+            ? ['#dfd7ca', 55, 145]
             : ['#dfd7ca', 45, 135]
         }
       />
@@ -303,17 +457,18 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         position={START_POSITION}
         fov={isMobile ? 66 : 56}
         near={0.1}
-        far={activePortal ? (isExpandedSubRoom ? 95 : 55) : 105}
+        far={activePortal ? 125 : 105}
       />
 
-      {/* Persistent Main Atrium Scene (stays RESIDENT when entering Room 01-05 if budget allows) */}
+      {/* Persistent Main Atrium Scene (stays visible behind glass exit door when inside Rooms 1-5) */}
       <ResidencySceneGroup
         sceneId="main-atrium"
         active={isAtriumActive}
+        visible={isAtriumActive || Boolean(activePortal)}
         mounted={isAtriumMounted}
       >
         <Suspense fallback={null}>
-          <group>
+          <group position={atriumPreviewTransform.pos} rotation={[0, atriumPreviewTransform.ry, 0]}>
             {/* HDRI Lingkungan Nyata (32-bit EXR) khusus Aula Utama Base Zone — halus & seimbang */}
             {!isLightMode && (
               <MuseumHDRIEnvironment
@@ -327,7 +482,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
             <AtriumSky active={isAtriumActive && !activePortal} />
 
             {/* Pipeline Post-Processing HDR / Selective Bloom Halus (khusus Base Zone Desktop High saat Atrium aktif) */}
-            {isAtriumActive && !isLowQuality && !isMediumQuality && !isMobile && (
+            {isAtriumActive && !roomCinematicActive && !isLowQuality && !isMediumQuality && !isMobile && (
               <Zone1PostProcessing />
             )}
 
@@ -353,6 +508,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               isMobile={isMobile}
               isMediumQuality={isMediumQuality}
               isLowQuality={isLowQuality}
+              isPreviewMode={!isAtriumActive}
             />
             <GalleryEnvironment
               isNearDirectory={isNearDirectory}
@@ -360,7 +516,10 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               isMobile={isMobile}
               isLowQuality={isLowQuality}
               portals={ZONE1_PORTAL_DOORS}
+              openingPortalId={openingPortalId}
+              activeRoomId={activeRoomId}
               onSelectPortal={handleEnterRoom}
+              onDoorOpenComplete={handleDoorOpenComplete}
               onHover={setHoveredId}
             />
 
@@ -415,60 +574,171 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               onStateUpdate={setCinematicState}
               onComplete={finishIntro}
             />
-            <CanvasReadyNotifier onReady={markCanvasReady} />
+            <CanvasReadyNotifier onReady={handleRoomMountedReady} />
           </group>
         </Suspense>
       </ResidencySceneGroup>
 
-      {/* Room 01 Residency Group (retained temporarily on exit when budget permits) */}
+      {/* Room 01 Residency Group (real interior visible behind Atrium glass door; zero scene duplication) */}
       {room01Portal && (
         <ResidencySceneGroup
           sceneId="yayasan-pendiri"
-          active={activeRoomId === 'yayasan-pendiri'}
+          active={isRoom01Active}
+          visible={isRoom01Active || isAtriumActive}
           mounted={isRoom01Mounted}
+          clipPlane={previewClipPlanes.r1}
         >
           <Suspense fallback={<Room01SuspenseFallback />}>
-            <Zone1SubRoom
-              portal={room01Portal}
-              selectedFounderId={selectedFounderId}
-              selectedHistoryId={selectedHistoryId}
-              hoveredId={hoveredId}
-              isMobile={isLightMode}
-              active={activeRoomId === 'yayasan-pendiri'}
-              onSelectFounder={handleSelectFounder}
-              onSelectHistory={handleSelectHistory}
-              onHover={setHoveredId}
-              onExitRoom={handleExitRoom}
-            />
+            <group
+              position={isRoom01Active ? [0, 0, 0] : [-37.22, 0, 20.0]}
+              rotation={[0, isRoom01Active ? 0 : Math.PI / 2, 0]}
+            >
+              <Zone1SubRoom
+                portal={room01Portal}
+                selectedFounderId={selectedFounderId}
+                selectedHistoryId={selectedHistoryId}
+                hoveredId={hoveredId}
+                isMobile={isLightMode}
+                active={isRoom01Active}
+                onSelectFounder={handleSelectFounder}
+                onSelectHistory={handleSelectHistory}
+                onHover={setHoveredId}
+                onExitRoom={handleExitRoom}
+              />
+            </group>
             <Room01ShaderPreparer
-              active={activeRoomId === 'yayasan-pendiri'}
+              active={isRoom01Active}
               essentialReady={room01Load.essentialReady}
               onReady={markCanvasReady}
+              onRoomReady={() => markRoomReady('yayasan-pendiri')}
             />
           </Suspense>
         </ResidencySceneGroup>
       )}
 
-      {/* Room 02-05 (loaded on-demand when active, compatible with SceneResidencyManager) */}
-      {activePortal && activePortal.id !== 'yayasan-pendiri' && (
+      {/* Room 02 Residency Group (real interior visible behind Atrium glass door; zero scene duplication) */}
+      {room02Portal && (
         <ResidencySceneGroup
-          sceneId={activePortal.id}
-          active={true}
-          mounted={true}
+          sceneId="penegerian-soekarno"
+          active={isRoom02Active}
+          visible={isRoom02Active || isAtriumActive}
+          mounted={isRoom02Mounted}
+          clipPlane={previewClipPlanes.r2}
         >
           <Suspense fallback={null}>
-            <Zone1SubRoom
-              portal={activePortal}
-              selectedFounderId={selectedFounderId}
-              selectedHistoryId={selectedHistoryId}
-              hoveredId={hoveredId}
-              isMobile={isLightMode}
-              onSelectFounder={handleSelectFounder}
-              onSelectHistory={handleSelectHistory}
-              onHover={setHoveredId}
-              onExitRoom={handleExitRoom}
-            />
-            <CanvasReadyNotifier onReady={markCanvasReady} />
+            <group
+              position={isRoom02Active ? [0, 0, 0] : [37.22, 0, 12.0]}
+              rotation={[0, isRoom02Active ? 0 : -Math.PI / 2, 0]}
+            >
+              <Zone1SubRoom
+                portal={room02Portal}
+                selectedFounderId={selectedFounderId}
+                selectedHistoryId={selectedHistoryId}
+                hoveredId={hoveredId}
+                isMobile={isLightMode}
+                active={isRoom02Active}
+                onSelectFounder={handleSelectFounder}
+                onSelectHistory={handleSelectHistory}
+                onHover={setHoveredId}
+                onExitRoom={handleExitRoom}
+              />
+            </group>
+            {isRoom02Active && <CanvasReadyNotifier onReady={handleRoomMountedReady} />}
+          </Suspense>
+        </ResidencySceneGroup>
+      )}
+
+      {/* Room 03 Residency Group (real interior visible behind Atrium glass door; zero scene duplication) */}
+      {room03Portal && (
+        <ResidencySceneGroup
+          sceneId="rektorat-pimpinan"
+          active={isRoom03Active}
+          visible={isRoom03Active || isAtriumActive}
+          mounted={isRoom03Mounted}
+          clipPlane={previewClipPlanes.r3}
+        >
+          <Suspense fallback={null}>
+            <group
+              position={isRoom03Active ? [0, 0, 0] : [-35.22, 0, 4.0]}
+              rotation={[0, isRoom03Active ? 0 : Math.PI / 2, 0]}
+            >
+              <Zone1SubRoom
+                portal={room03Portal}
+                selectedFounderId={selectedFounderId}
+                selectedHistoryId={selectedHistoryId}
+                hoveredId={hoveredId}
+                isMobile={isLightMode}
+                active={isRoom03Active}
+                onSelectFounder={handleSelectFounder}
+                onSelectHistory={handleSelectHistory}
+                onHover={setHoveredId}
+                onExitRoom={handleExitRoom}
+              />
+            </group>
+            {isRoom03Active && <CanvasReadyNotifier onReady={handleRoomMountedReady} />}
+          </Suspense>
+        </ResidencySceneGroup>
+      )}
+
+      {/* Room 04 Residency Group (real interior visible behind Atrium glass door; zero scene duplication) */}
+      {room04Portal && (
+        <ResidencySceneGroup
+          sceneId="pembangunan-kampus"
+          active={isRoom04Active}
+          visible={isRoom04Active || isAtriumActive}
+          mounted={isRoom04Mounted}
+          clipPlane={previewClipPlanes.r4}
+        >
+          <Suspense fallback={null}>
+            <group
+              position={isRoom04Active ? [0, 0, 0] : [37.22, 0, -4.0]}
+              rotation={[0, isRoom04Active ? 0 : -Math.PI / 2, 0]}
+            >
+              <Zone1SubRoom
+                portal={room04Portal}
+                selectedFounderId={selectedFounderId}
+                selectedHistoryId={selectedHistoryId}
+                hoveredId={hoveredId}
+                isMobile={isLightMode}
+                active={isRoom04Active}
+                onSelectFounder={handleSelectFounder}
+                onSelectHistory={handleSelectHistory}
+                onHover={setHoveredId}
+                onExitRoom={handleExitRoom}
+              />
+            </group>
+            {isRoom04Active && <CanvasReadyNotifier onReady={handleRoomMountedReady} />}
+          </Suspense>
+        </ResidencySceneGroup>
+      )}
+
+      {/* Room 05 Residency Group (real interior visible behind Atrium Mezzanine glass door; zero scene duplication) */}
+      {room05Portal && (
+        <ResidencySceneGroup
+          sceneId="muladi-dome"
+          active={isRoom05Active}
+          visible={isRoom05Active || isAtriumActive}
+          mounted={isRoom05Mounted}
+        >
+          <Suspense fallback={null}>
+            <group
+              position={isRoom05Active ? [0, 0, 0] : [-36.72, 4.8, -18.0]}
+              rotation={[0, isRoom05Active ? 0 : Math.PI / 2, 0]}
+            >
+              <Zone1SubRoom
+                portal={room05Portal}
+                selectedFounderId={selectedFounderId}
+                selectedHistoryId={selectedHistoryId}
+                hoveredId={hoveredId}
+                isMobile={isLightMode}
+                active={isRoom05Active}
+                onSelectFounder={handleSelectFounder}
+                onSelectHistory={handleSelectHistory}
+                onHover={setHoveredId}
+                onExitRoom={handleExitRoom}
+              />
+            </group>
+            {isRoom05Active && <CanvasReadyNotifier onReady={handleRoomMountedReady} />}
           </Suspense>
         </ResidencySceneGroup>
       )}
@@ -486,6 +756,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           draggedRef={draggedRef}
           onProximityChange={setIsNearDirectory}
           disabled={isIntroActive}
+          cinematicLocked={roomCinematicActive || isDoorTransitioning}
           isSubRoom={Boolean(activeRoomId)}
           subRoomObstacles={activeRoomDims?.obstacles}
           focusTarget={focusTarget}
@@ -493,8 +764,41 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           onFocusArrived={handleFocusArrived}
           onPositionChange={handlePositionChange}
           externalPosRef={avatarPosRef}
+          scriptedAvatarPoseRef={scriptedAvatarPoseRef}
+          isScriptedAvatarVisible={isDoorTransitioning}
         />
       </Suspense>
+
+      <DoorTransitionController
+        scriptedAvatarPoseRef={scriptedAvatarPoseRef}
+        onCompleteEntry={completeDoorEntry}
+        onCompleteExit={completeDoorExit}
+      />
+
+      <RoomEntryCinematicController />
+
+      <CinematicLightingRig active={roomCinematicActive} roomId={activeRoomId} />
+
+      <CinematicColorGrading
+        active={roomCinematicActive}
+        roomId={activeRoomId}
+        shot={activeRoomShots[roomCinematicShotIndex] ?? null}
+      />
+
+      <CinematicDirector
+        active={roomCinematicActive}
+        shots={activeRoomShots}
+        shotIndex={roomCinematicShotIndex}
+        activeRoomId={activeRoomId}
+        baseFov={isMobile ? 66 : 56}
+        roomDims={activeRoomDims}
+        obstacles={activeRoomDims?.obstacles}
+        onShotIndexChange={setRoomCinematicShotIndex}
+        onSwitchRoom={setActiveRoomId}
+        onVeilChange={setRoomCinematicVeil}
+        onTransitionStateChange={setRoomCinematicTransitionState}
+        onSequenceComplete={completeRoomCinematic}
+      />
     </>
   )
 }
@@ -512,6 +816,13 @@ export function Zone1HUD() {
     narrativeSlideIndex,
     isIntroFading,
     cinematicState,
+    roomCinematicActive,
+    roomCinematicTargetRoom,
+    roomCinematicShotIndex,
+    roomCinematicVeil,
+    transitionPhase,
+    targetRoomId,
+    transitionError,
   } = useZone1Store()
   const {
     handleSelectFounder,
@@ -521,12 +832,18 @@ export function Zone1HUD() {
     handleClose,
     handleReset,
     handleTeleport,
+    handleEnterRoom,
+    cancelDoorTransition,
     handleExitRoom,
     handleAdvancePhase,
     finishIntro,
+    stopRoomCinematic,
   } = useZone1Actions()
 
   const isIntroActive = introPhase !== 'done'
+  const isDoorTransitioning = useZone1Store(
+    (s) => s.transitionPhase !== 'IDLE' && s.transitionPhase !== 'FAILED',
+  )
   const room01Load = useProgressiveLoading('yayasan-pendiri')
   const activePortal = useMemo(
     () => ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId) ?? null,
@@ -587,7 +904,7 @@ export function Zone1HUD() {
       )}
 
       {/* Tombol Kembali ke Base Zone saat berada di dalam sub-ruangan */}
-      {!isIntroActive && activePortal && (
+      {!isIntroActive && !roomCinematicActive && !isDoorTransitioning && activePortal && (
         <div
           style={{
             position: 'fixed',
@@ -655,17 +972,17 @@ export function Zone1HUD() {
       {/* Petunjuk Wayfinding Spasial Minimalis */}
       <WayfindingHUD
         portals={ZONE1_PORTAL_DOORS}
-        visible={!isIntroActive && hasEnteredMuseum && !activePortal}
+        visible={!isIntroActive && !roomCinematicActive && hasEnteredMuseum && !activePortal}
       />
 
       {/* Tombol Efek Suara (SFX) di Pojok Kanan Atas */}
-      {!isIntroActive && <AudioToggleButton />}
+      {!isIntroActive && !roomCinematicActive && <AudioToggleButton />}
 
       {/* Subtle Desktop Hints */}
-      {!isIntroActive && !isMobile && <DesktopHints />}
+      {!isIntroActive && !roomCinematicActive && !isMobile && <DesktopHints />}
 
       {/* Mobile Touch Controls */}
-      {!isIntroActive && isMobile && (
+      {!isIntroActive && !roomCinematicActive && isMobile && (
         <MobileControls
           moveInputRef={moveInputRef}
           visible={selectedExhibit === null}
@@ -676,6 +993,121 @@ export function Zone1HUD() {
 
       {/* Information Panel: Default right sidebar, expandable to large center modal */}
       <ExhibitInformationPanel selected={selectedExhibit} onClose={handleClose} />
+
+      {/* 2.39:1 Letterbox (Active strictly during Room 1-5 Cinematic Playback) */}
+      <CinematicLetterbox active={roomCinematicActive} />
+
+      {/* Room 1-5 Cinematic Caption & Skip Control */}
+      {roomCinematicActive && (() => {
+        const hudShots = roomCinematicTargetRoom
+          ? getShotsForRoom(roomCinematicTargetRoom)
+          : ROOM_CINEMATIC_SHOTS
+        const currentShot = hudShots[roomCinematicShotIndex]
+        const roomMeta = currentShot
+          ? ZONE1_PORTAL_DOORS.find((p) => p.id === currentShot.roomId)
+          : null
+        return (
+          <div
+            className="cinematic-overlay-root"
+            role="region"
+            aria-label="Tur Sinematik Ruang 1 hingga 5"
+          >
+            <button
+              type="button"
+              className="cinematic-skip-btn"
+              onClick={stopRoomCinematic}
+              aria-label="Lewati tur sinematik ruangan"
+            >
+              <span>SKIP TUR</span>
+              <kbd>KELUAR</kbd>
+            </button>
+            {currentShot && (
+              <div className="cinematic-caption-wrap" key={currentShot.id}>
+                <div className="cinematic-caption-meta">
+                  <span className="cinematic-chapter-badge">
+                    {roomMeta
+                      ? `${roomMeta.doorNumber} • ${currentShot.lens.toUpperCase()} • ${Math.round(getRoomCinematicDurationSec(currentShot.roomId))}s`
+                      : currentShot.id}
+                  </span>
+                </div>
+                <h2 className="cinematic-caption-title">
+                  {roomMeta ? roomMeta.title : currentShot.title}
+                </h2>
+                <p className="cinematic-caption-desc">
+                  {currentShot.title} — {currentShot.focusSubject}
+                </p>
+              </div>
+            )}
+          </div>
+        )
+      })()}
+
+      {/* Fullscreen Obsidian Black Fade Veil for Safe Camera Relocation */}
+      <CinematicFadeVeil veil={roomCinematicVeil} />
+
+      {/* Transition Failure Recovery Toast */}
+      {transitionPhase === 'FAILED' && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 110,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            background: 'rgba(15, 23, 42, 0.94)',
+            border: '1px solid rgba(239, 68, 68, 0.65)',
+            borderRadius: '999px',
+            padding: '10px 18px',
+            color: '#f8fafc',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+          }}
+        >
+          <span style={{ fontSize: '0.85rem', color: '#fecaca' }}>
+            {transitionError || 'Gagal memuat ruangan tujuan.'}
+          </span>
+          {targetRoomId && targetRoomId !== 'main-atrium' && (
+            <button
+              type="button"
+              onClick={() => {
+                const retryId = targetRoomId
+                cancelDoorTransition()
+                handleEnterRoom(retryId)
+              }}
+              style={{
+                background: 'rgba(212, 175, 55, 0.22)',
+                border: '1px solid #d4af37',
+                color: '#fde68a',
+                borderRadius: '999px',
+                padding: '4px 12px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Coba Lagi
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={cancelDoorTransition}
+            style={{
+              background: 'transparent',
+              border: '1px solid rgba(148, 163, 184, 0.5)',
+              color: '#cbd5e1',
+              borderRadius: '999px',
+              padding: '4px 10px',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+            }}
+          >
+            Tutup
+          </button>
+        </div>
+      )}
     </>
   )
 }

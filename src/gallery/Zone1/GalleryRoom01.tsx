@@ -22,6 +22,7 @@ interface GalleryRoom01Props {
   selectedHistoryId: string | null
   hoveredId: string | null
   isMobile?: boolean
+  active?: boolean
   onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
   onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
@@ -48,6 +49,7 @@ export function GalleryRoom01({
   selectedHistoryId,
   hoveredId,
   isMobile = false,
+  active = true,
   onSelectFounder,
   onSelectHistory,
   onHover,
@@ -97,7 +99,13 @@ export function GalleryRoom01({
   return (
     <group>
       {/* Layered Cinematic Museum Lighting & Atmosphere (High / Medium / Low) */}
-      <Room01Lighting zFront={zFront} zBack={zBack} halfW={halfW} isMobile={isMobile} />
+      <Room01Lighting
+        zFront={zFront}
+        zBack={zBack}
+        halfW={halfW}
+        isMobile={isMobile}
+        isPreviewMode={!active}
+      />
 
       {/* ============================================================
           A. OPEN CEREMONIAL FLOOR & CENTRAL RUNNER (20m x 28m)
@@ -157,6 +165,7 @@ export function GalleryRoom01({
         zFront={zFront}
         hoveredId={hoveredId}
         isMobile={isMobile}
+        active={active}
         onExitRoom={onExitRoom}
         onHover={onHover}
       />

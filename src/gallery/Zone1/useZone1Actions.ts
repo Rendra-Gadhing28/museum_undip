@@ -46,6 +46,18 @@ export function useZone1Actions() {
     setIntroPhase,
     setNarrativeSlideIndex,
     setIsIntroFading,
+    setRoomCinematicActive,
+    setRoomCinematicTargetRoom,
+    setRoomCinematicShotIndex,
+    setRoomCinematicVeil,
+    setRoomCinematicTransitionState,
+    setRoomCinematicStatus,
+    setTargetRoomId,
+    setVisibleRoomId,
+    setTransitionPhase,
+    setTransitionError,
+    setRoomDoorTransitionPending,
+    cancelDoorTransition,
   } = useZone1Store()
 
   const openExhibitWithCameraFocus = useCallback(
@@ -175,6 +187,45 @@ export function useZone1Actions() {
     setFocusTarget(null)
   }, [draggedRef, focusTarget, selectedExhibit, setFocusTarget, setSelectedExhibit])
 
+  const completeRoomCinematic = useCallback(() => {
+    const targetRoom = useZone1Store.getState().roomCinematicTargetRoom
+    if (targetRoom) {
+      setRoomCinematicStatus(targetRoom, 'COMPLETED')
+    }
+    setRoomCinematicActive(false)
+    setRoomCinematicTargetRoom(null)
+    setRoomCinematicShotIndex(0)
+    setRoomCinematicVeil('hidden')
+    setRoomCinematicTransitionState('IDLE')
+  }, [
+    setRoomCinematicActive,
+    setRoomCinematicShotIndex,
+    setRoomCinematicStatus,
+    setRoomCinematicTargetRoom,
+    setRoomCinematicTransitionState,
+    setRoomCinematicVeil,
+  ])
+
+  const stopRoomCinematic = useCallback(() => {
+    const state = useZone1Store.getState()
+    const targetRoom = state.roomCinematicTargetRoom
+    if (targetRoom && state.roomCinematicStatus[targetRoom] !== 'COMPLETED') {
+      setRoomCinematicStatus(targetRoom, 'COMPLETED')
+    }
+    setRoomCinematicActive(false)
+    setRoomCinematicTargetRoom(null)
+    setRoomCinematicShotIndex(0)
+    setRoomCinematicVeil('hidden')
+    setRoomCinematicTransitionState('IDLE')
+  }, [
+    setRoomCinematicActive,
+    setRoomCinematicShotIndex,
+    setRoomCinematicStatus,
+    setRoomCinematicTargetRoom,
+    setRoomCinematicTransitionState,
+    setRoomCinematicVeil,
+  ])
+
   const finishIntro = useCallback(() => {
     markIntroSeen()
     touchPreloaderSession()
@@ -206,27 +257,29 @@ export function useZone1Actions() {
     [setTargetPosition],
   )
 
-  const handleEnterRoom = useCallback(
+  const completeDoorEntry = useCallback(
     (roomId: Zone1RoomId) => {
-      if (draggedRef.current) return
       const portal = ZONE1_PORTAL_DOORS.find((p) => p.id === roomId)
-      if (!portal) return
-      if (roomId === 'yayasan-pendiri') {
-        void progressiveLoader.prefetchRoom('yayasan-pendiri')
+      if (!portal) {
+        cancelDoorTransition()
+        return
       }
-      museumAudio.unlock()
-      museumAudio.playDoorTransition()
       const { founders, histories } = getRoomExhibits(portal)
       const dims = computeSubRoomDimensions(founders.length + histories.length, portal.id)
       zone1SharedRefs.pendingExhibit = null
       setFocusTarget(null)
       setSelectedExhibit(null)
       setHoveredId(null)
+      setVisibleRoomId(roomId)
       setActiveRoomId(roomId)
       useWayfindingStore.getState().enterRoom(roomId)
       setSpawnPosition(dims.spawnPosition)
       setSpawnYaw(Math.PI)
       setTargetPosition(null)
+      setRoomDoorTransitionPending(false)
+      setTransitionPhase('IDLE')
+      setTargetRoomId(null)
+      setTransitionError(null)
       savePersistedMuseumState({
         zone: 'zone1',
         zone1RoomId: roomId,
@@ -236,25 +289,74 @@ export function useZone1Actions() {
       })
     },
     [
-      draggedRef,
+      cancelDoorTransition,
       setActiveRoomId,
       setFocusTarget,
       setHoveredId,
+      setRoomDoorTransitionPending,
       setSelectedExhibit,
       setSpawnPosition,
       setSpawnYaw,
       setTargetPosition,
+      setTargetRoomId,
+      setTransitionError,
+      setTransitionPhase,
+      setVisibleRoomId,
     ],
   )
 
-  const handleExitRoom = useCallback(() => {
-    if (draggedRef.current) return
-    museumAudio.playDoorTransition()
-    const lastPortal = ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId)
+  const handleEnterRoom = useCallback(
+    (roomId: Zone1RoomId) => {
+      if (draggedRef.current) return
+      if (useZone1Store.getState().transitionPhase !== 'IDLE') return
+      const portal = ZONE1_PORTAL_DOORS.find((p) => p.id === roomId)
+      if (!portal) return
+
+      museumAudio.unlock()
+      if (roomId === 'yayasan-pendiri') {
+        void progressiveLoader.prefetchRoom('yayasan-pendiri')
+      }
+      zone1SharedRefs.pendingExhibit = null
+      setFocusTarget(null)
+      setSelectedExhibit(null)
+      setHoveredId(null)
+      setTransitionError(null)
+      setTargetRoomId(roomId)
+      setRoomDoorTransitionPending(true)
+      setTransitionPhase('PRELOADING')
+    },
+    [
+      draggedRef,
+      setFocusTarget,
+      setHoveredId,
+      setRoomDoorTransitionPending,
+      setSelectedExhibit,
+      setTargetRoomId,
+      setTransitionError,
+      setTransitionPhase,
+    ],
+  )
+
+  const handleDoorOpenComplete = useCallback(
+    (roomId: Zone1RoomId) => {
+      const state = useZone1Store.getState()
+      if (state.transitionPhase !== 'DOOR_OPENING' || state.targetRoomId !== roomId) {
+        return
+      }
+      setTransitionPhase('TRAVERSING')
+    },
+    [setTransitionPhase],
+  )
+
+  const completeDoorExit = useCallback(() => {
+    museumAudio.stopDoorCreak()
+    const currentRoom = useZone1Store.getState().activeRoomId
+    const lastPortal = ZONE1_PORTAL_DOORS.find((p) => p.id === currentRoom)
     zone1SharedRefs.pendingExhibit = null
     setFocusTarget(null)
     setSelectedExhibit(null)
     setHoveredId(null)
+    setVisibleRoomId('main-atrium')
     setActiveRoomId(null)
     useWayfindingStore.getState().exitRoom()
     const nextPos = lastPortal?.returnPosition ?? START_POSITION
@@ -262,6 +364,10 @@ export function useZone1Actions() {
     setSpawnPosition(nextPos)
     setSpawnYaw(nextYaw)
     setTargetPosition(null)
+    setRoomDoorTransitionPending(false)
+    setTransitionPhase('IDLE')
+    setTargetRoomId(null)
+    setTransitionError(null)
     savePersistedMuseumState({
       zone: 'zone1',
       zone1RoomId: null,
@@ -270,15 +376,47 @@ export function useZone1Actions() {
       introDone: true,
     })
   }, [
-    activeRoomId,
-    draggedRef,
     setActiveRoomId,
     setFocusTarget,
     setHoveredId,
+    setRoomDoorTransitionPending,
     setSelectedExhibit,
     setSpawnPosition,
     setSpawnYaw,
     setTargetPosition,
+    setTargetRoomId,
+    setTransitionError,
+    setTransitionPhase,
+    setVisibleRoomId,
+  ])
+
+  const handleExitRoom = useCallback(() => {
+    if (draggedRef.current) return
+    const state = useZone1Store.getState()
+    if (state.transitionPhase !== 'IDLE') return
+    if (!state.activeRoomId) {
+      completeDoorExit()
+      return
+    }
+    museumAudio.unlock()
+    zone1SharedRefs.pendingExhibit = null
+    setFocusTarget(null)
+    setSelectedExhibit(null)
+    setHoveredId(null)
+    setTransitionError(null)
+    setTargetRoomId('main-atrium')
+    setRoomDoorTransitionPending(true)
+    setTransitionPhase('APPROACHING')
+  }, [
+    completeDoorExit,
+    draggedRef,
+    setFocusTarget,
+    setHoveredId,
+    setRoomDoorTransitionPending,
+    setSelectedExhibit,
+    setTargetRoomId,
+    setTransitionError,
+    setTransitionPhase,
   ])
 
   const handlePositionChange = useCallback(
@@ -304,9 +442,15 @@ export function useZone1Actions() {
     handleReset,
     handleClose,
     finishIntro,
+    completeRoomCinematic,
+    stopRoomCinematic,
     handleAdvancePhase,
     handleTeleport,
     handleEnterRoom,
+    handleDoorOpenComplete,
+    completeDoorEntry,
+    completeDoorExit,
+    cancelDoorTransition,
     handleExitRoom,
     handlePositionChange,
   }

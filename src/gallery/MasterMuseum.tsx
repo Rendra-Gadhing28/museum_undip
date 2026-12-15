@@ -396,7 +396,7 @@ function MasterMuseumContent() {
                     {currentZone === 'zone1' && (
                       <Zone1Scene
                         onIntroStateChange={setIsIntroActive}
-                        skipPreloader={hasEnteredMuseum}
+                        skipPreloader={isSkipPreloader}
                       />
                     )}
                     {currentZone === 'zone2' && <Zone2Scene />}

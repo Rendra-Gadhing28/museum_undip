@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { assetCache } from '../cache'
+import { ARCHWAY_DIMENSIONS } from '../atrium/archwayLayout'
 import { createLaurelMedallionGeometry } from '../atrium/geometry/ornaments'
 import {
   createArchivoltGeometry,
@@ -53,6 +54,32 @@ export function Room01WallArchitecture({
     return {
       sideWallBack: assetCache.getGeometry('r1-p2-side-wall', () => new THREE.PlaneGeometry(roomL, roomH)),
       endWallBack: assetCache.getGeometry('r1-p2-end-wall', () => new THREE.PlaneGeometry(roomW, roomH)),
+      frontWallCutout: assetCache.getGeometry('r1-front-wall-cutout', () => {
+        const hw = roomW / 2
+        const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
+        const springY = ARCHWAY_DIMENSIONS.springingY
+        const archR = ARCHWAY_DIMENSIONS.archRadius
+        const shape = new THREE.Shape()
+        shape.moveTo(-hw, 0)
+        shape.lineTo(hw, 0)
+        shape.lineTo(hw, roomH)
+        shape.lineTo(-hw, roomH)
+        shape.closePath()
+        const hole = new THREE.Path()
+        hole.moveTo(-halfOpen, 0)
+        hole.lineTo(halfOpen, 0)
+        hole.lineTo(halfOpen, springY)
+        hole.absarc(0, springY, archR, 0, Math.PI, false)
+        hole.closePath()
+        shape.holes.push(hole)
+        const geom = new THREE.ShapeGeometry(shape, 24)
+        const uv = geom.attributes.uv
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, (uv.getX(i) + hw) / roomW, uv.getY(i) / roomH)
+        }
+        uv.needsUpdate = true
+        return geom
+      }),
       pilBase: assetCache.getGeometry('r1-p6-pil-base', () => new THREE.BoxGeometry(0.34, 0.28, 0.78)),
       pilPed: assetCache.getGeometry('r1-p6-pil-ped', () => new THREE.BoxGeometry(0.30, 0.84, 0.70)),
       pilPedCap: assetCache.getGeometry('r1-p6-pil-pcap', () => new THREE.BoxGeometry(0.36, 0.10, 0.78)),
@@ -258,9 +285,9 @@ export function Room01WallArchitecture({
         receiveShadow
       />
       <mesh
-        position={[0, roomH / 2, zFront]}
+        position={[0, 0, zFront]}
         rotation={[0, Math.PI, 0]}
-        geometry={geoms.endWallBack}
+        geometry={geoms.frontWallCutout}
         material={mats.wallField}
         receiveShadow
       />

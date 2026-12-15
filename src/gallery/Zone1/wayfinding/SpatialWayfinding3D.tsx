@@ -3,7 +3,14 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { Zone1PortalDoor } from '../subRooms'
+import { ZONE1_PORTAL_DOORS } from '../subRooms'
 import { COLUMN_CIRCLE_OBSTACLES } from '../atrium/atriumLayout'
+import { BOUNDS } from '../layout'
+import {
+  GridWayfindingEngine,
+  type CircleObstacle2D,
+  type RectObstacle2D,
+} from './gridWayfinding'
 import {
   getCurrentTargetRoomId,
   useWayfindingStore,
@@ -17,21 +24,8 @@ const RIBBON_SEGMENTS = 84
 const RIBBON_WIDTH = 0.92
 const MAX_WAYPOINTS = 8
 
-interface RectObstacle {
-  minX: number
-  maxX: number
-  minZ: number
-  maxZ: number
-}
-
-interface CircleObstacle {
-  x: number
-  z: number
-  r: number
-}
-
 // Rintangan fisik Lantai 1 (dengan margin aman 0.75m untuk pita cahaya)
-const FLOOR1_RECT_OBSTACLES: RectObstacle[] = [
+const FLOOR1_RECT_OBSTACLES: RectObstacle2D[] = [
   // Pedestal Patung Diponegoro Sentral
   { minX: -2.15, maxX: 2.15, minZ: -10.5, maxZ: -5.4 },
   // Papan Direktori Museum
@@ -43,185 +37,75 @@ const FLOOR1_RECT_OBSTACLES: RectObstacle[] = [
   { minX: 2.4, maxX: 5.6, minZ: -10.8, maxZ: -8.8 },
 ]
 
-const FLOOR1_CIRCLE_OBSTACLES: CircleObstacle[] = COLUMN_CIRCLE_OBSTACLES
-
-// Titik koridor aman di Lantai 1 untuk routing bebas tabrakan
-const FLOOR1_WAYGRAPH_NODES: [number, number][] = [
-  [0, 11.8],    // 0: Depan entrance
-  [-3.2, 9.2],  // 1: Koridor depan kiri
-  [2.2, 6.2],   // 2: Tengah sebelum patung
-  [-8.5, 6.8],  // 3: Koridor kiri depan
-  [8.5, 6.8],   // 4: Koridor kanan depan
-  [-14.6, 4.0], // 5: Depan Ruang 01
-  [14.6, 4.0],  // 6: Depan Ruang 03
-  [-8.5, 0.0],  // 7: Tengah kiri
-  [8.5, 0.0],   // 8: Tengah kanan
-  [-14.6, -4.0],// 9: Depan Ruang 02
-  [14.6, -4.0], // 10: Depan Ruang 04
-  [-3.4, -4.2], // 11: Tengah belakang-kiri patung
-  [3.4, -4.2],  // 12: Tengah belakang-kanan patung
-  [0.0, -4.2],  // 13: Tengah depan patung
-  [-6.5, -5.5], // 14: Mulut tangga kiri
-  [6.5, -5.5],  // 15: Mulut tangga kanan
-]
-
-function segmentHitsRect(
-  ax: number,
-  az: number,
-  bx: number,
-  bz: number,
-  rect: RectObstacle,
-): boolean {
-  // Slab intersection test in XZ
-  const dx = bx - ax
-  const dz = bz - az
-  let tMin = 0
-  let tMax = 1
-
-  if (Math.abs(dx) < 1e-6) {
-    if (ax < rect.minX || ax > rect.maxX) return false
-  } else {
-    const invDx = 1 / dx
-    let t1 = (rect.minX - ax) * invDx
-    let t2 = (rect.maxX - ax) * invDx
-    if (t1 > t2) [t1, t2] = [t2, t1]
-    tMin = Math.max(tMin, t1)
-    tMax = Math.min(tMax, t2)
-    if (tMin > tMax) return false
-  }
-
-  if (Math.abs(dz) < 1e-6) {
-    if (az < rect.minZ || az > rect.maxZ) return false
-  } else {
-    const invDz = 1 / dz
-    let t1 = (rect.minZ - az) * invDz
-    let t2 = (rect.maxZ - az) * invDz
-    if (t1 > t2) [t1, t2] = [t2, t1]
-    tMin = Math.max(tMin, t1)
-    tMax = Math.min(tMax, t2)
-    if (tMin > tMax) return false
-  }
-
-  return true
-}
-
-function segmentHitsCircle(
-  ax: number,
-  az: number,
-  bx: number,
-  bz: number,
-  c: CircleObstacle,
-): boolean {
-  const dx = bx - ax
-  const dz = bz - az
-  const lenSq = dx * dx + dz * dz
-  if (lenSq < 1e-6) {
-    return Math.hypot(ax - c.x, az - c.z) < c.r
-  }
-  const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / lenSq))
-  const px = ax + t * dx
-  const pz = az + t * dz
-  return Math.hypot(px - c.x, pz - c.z) < c.r
-}
-
-function isFloor1SegmentClear(ax: number, az: number, bx: number, bz: number): boolean {
-  for (const r of FLOOR1_RECT_OBSTACLES) {
-    if (segmentHitsRect(ax, az, bx, bz, r)) return false
-  }
-  for (const c of FLOOR1_CIRCLE_OBSTACLES) {
-    if (segmentHitsCircle(ax, az, bx, bz, c)) return false
-  }
-  return true
-}
+const FLOOR1_CIRCLE_OBSTACLES: CircleObstacle2D[] = COLUMN_CIRCLE_OBSTACLES
 
 /**
- * Mencari jalur 2D terpendek di Lantai 1 dengan menghindari patung, papan direktori, kolom, & tangga.
+ * Engine wayfinding berbasis grid untuk Lantai 1:
+ * Distance field per pintu dihitung sekali dan di-cache sampai layout/goal berubah.
+ */
+const floor1WayfindingEngine = (() => {
+  const engine = new GridWayfindingEngine(
+    {
+      minX: BOUNDS.minX,
+      maxX: BOUNDS.maxX,
+      minZ: BOUNDS.minZ,
+      maxZ: BOUNDS.maxZ,
+    },
+    FLOOR1_RECT_OBSTACLES,
+    FLOOR1_CIRCLE_OBSTACLES,
+  )
+
+  for (const portal of ZONE1_PORTAL_DOORS) {
+    if (portal.id === 'muladi-dome') continue
+    const offsetX = portal.wall === 'left' ? 1.55 : -1.55
+    engine.registerDoor({
+      id: portal.id,
+      center: { x: portal.position[0] + offsetX, z: portal.position[2] },
+      spanAxis: { x: 0, z: 1 },
+      halfWidth: 1.4,
+    })
+  }
+
+  engine.registerDoor({
+    id: 'stair-left',
+    center: { x: -6.5, z: -5.6 },
+    spanAxis: { x: 1, z: 0 },
+    halfWidth: 1.0,
+  })
+  engine.registerDoor({
+    id: 'stair-right',
+    center: { x: 6.5, z: -5.6 },
+    spanAxis: { x: 1, z: 0 },
+    halfWidth: 1.0,
+  })
+
+  return engine
+})()
+
+/**
+ * Mencari jalur 2D terpendek di Lantai 1 memakai Distance Field multi-titik pintu + string pulling.
  */
 function findFloor1PathXZ(
   startX: number,
   startZ: number,
   endX: number,
   endZ: number,
+  doorId?: string,
 ): [number, number][] {
-  if (isFloor1SegmentClear(startX, startZ, endX, endZ)) {
-    return [
-      [startX, startZ],
-      [endX, endZ],
-    ]
+  if (doorId) {
+    const { path } = floor1WayfindingEngine.findPathToDoor(
+      { x: startX, z: startZ },
+      doorId,
+      true,
+    )
+    return path.map((p) => [p.x, p.z])
   }
 
-  // Dijkstra ringan atas start + graph nodes + end (total 18 simpul)
-  const pts: [number, number][] = [
-    [startX, startZ],
-    ...FLOOR1_WAYGRAPH_NODES,
-    [endX, endZ],
-  ]
-  const n = pts.length
-  const endIdx = n - 1
-  const dist = new Float64Array(n).fill(Infinity)
-  const prev = new Int16Array(n).fill(-1)
-  const visited = new Uint8Array(n)
-  dist[0] = 0
-
-  for (let iter = 0; iter < n; iter++) {
-    let u = -1
-    let best = Infinity
-    for (let i = 0; i < n; i++) {
-      if (!visited[i] && dist[i] < best) {
-        best = dist[i]
-        u = i
-      }
-    }
-    if (u === -1 || u === endIdx) break
-    visited[u] = 1
-
-    const [ux, uz] = pts[u]
-    for (let v = 0; v < n; v++) {
-      if (visited[v]) continue
-      const [vx, vz] = pts[v]
-      if (!isFloor1SegmentClear(ux, uz, vx, vz)) continue
-      const w = Math.hypot(vx - ux, vz - uz)
-      if (dist[u] + w < dist[v]) {
-        dist[v] = dist[u] + w
-        prev[v] = u
-      }
-    }
-  }
-
-  if (prev[endIdx] === -1) {
-    // Fallback aman bila start berada tepat di pinggir rintangan
-    const midX = (startX + endX) * 0.5
-    const midZ = startZ > 0 ? 4.0 : -4.0
-    return [
-      [startX, startZ],
-      [midX, midZ],
-      [endX, endZ],
-    ]
-  }
-
-  const raw: [number, number][] = []
-  let cur = endIdx
-  while (cur !== -1) {
-    raw.push(pts[cur])
-    cur = prev[cur]
-  }
-  raw.reverse()
-
-  // String-pulling agar jalur lurus & ramping tanpa belokan kaku
-  const pulled: [number, number][] = [raw[0]]
-  let i = 0
-  while (i < raw.length - 1) {
-    let furthest = i + 1
-    for (let j = raw.length - 1; j > i + 1; j--) {
-      if (isFloor1SegmentClear(raw[i][0], raw[i][1], raw[j][0], raw[j][1])) {
-        furthest = j
-        break
-      }
-    }
-    pulled.push(raw[furthest])
-    i = furthest
-  }
-  return pulled
+  const astarPath = floor1WayfindingEngine.findPathAStar(
+    { x: startX, z: startZ },
+    { x: endX, z: endZ },
+  )
+  return floor1WayfindingEngine.smoothPath(astarPath).map((p) => [p.x, p.z])
 }
 
 function stairPoint(
@@ -305,7 +189,8 @@ function buildDynamicControlPoints(
       const side: 1 | -1 = ax < -2.8 ? -1 : ax > 2.8 ? 1 : doorSide
       const stairEntryX = side * 6.5
       const stairEntryZ = -5.6
-      const f1 = findFloor1PathXZ(ax, az, stairEntryX, stairEntryZ)
+      const stairDoorId = side === -1 ? 'stair-left' : 'stair-right'
+      const f1 = findFloor1PathXZ(ax, az, stairEntryX, stairEntryZ, stairDoorId)
       for (const [x, z] of f1) {
         pushUnique([x, 0.042, z])
       }
@@ -331,7 +216,7 @@ function buildDynamicControlPoints(
       for (const stepT of [0.98, 0.76, 0.52, 0.28, 0.05]) {
         pushUnique(stairPoint(stepT, side))
       }
-      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2])
+      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2], portal.id)
       for (const [x, z] of f1) {
         pushUnique([x, 0.042, z])
       }
@@ -345,13 +230,13 @@ function buildDynamicControlPoints(
           pushUnique(stairPoint(stepT, side))
         }
       }
-      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2])
+      const f1 = findFloor1PathXZ(side * 6.5, -5.6, target[0], target[2], portal.id)
       for (const [x, z] of f1) {
         pushUnique([x, 0.042, z])
       }
     } else {
       // Avatar & Target sama-sama di Lantai 1
-      const f1 = findFloor1PathXZ(ax, az, target[0], target[2])
+      const f1 = findFloor1PathXZ(ax, az, target[0], target[2], portal.id)
       for (const [x, z] of f1) {
         pushUnique([x, 0.042, z])
       }

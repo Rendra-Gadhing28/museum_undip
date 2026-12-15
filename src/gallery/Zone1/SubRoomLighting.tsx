@@ -4,6 +4,7 @@ interface SubRoomLightingProps {
   roomWidth?: number
   roomLength?: number
   isMobile?: boolean
+  isPreviewMode?: boolean
 }
 
 /**
@@ -17,6 +18,7 @@ export function SubRoomLighting({
   roomWidth = 15,
   roomLength = 18,
   isMobile = false,
+  isPreviewMode = false,
 }: SubRoomLightingProps) {
   const isBrightIvory = variant === 'bright-ivory'
 
@@ -32,9 +34,13 @@ export function SubRoomLighting({
 
   return (
     <group>
-      <ambientLight color="#fff9f0" intensity={ambientIntensity} />
-      <hemisphereLight args={[hemiSky, hemiGround, hemiIntensity]} />
-      <directionalLight position={[5, 11, 6]} color="#fff3dc" intensity={dirIntensity} />
+      {!isPreviewMode && (
+        <>
+          <ambientLight color="#fff9f0" intensity={ambientIntensity} />
+          <hemisphereLight args={[hemiSky, hemiGround, hemiIntensity]} />
+          <directionalLight position={[5, 11, 6]} color="#fff3dc" intensity={dirIntensity} />
+        </>
+      )}
 
       {!isMobile &&
         zOffsets.map((lz, idx) => (

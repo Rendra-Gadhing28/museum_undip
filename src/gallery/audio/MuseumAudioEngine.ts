@@ -28,6 +28,14 @@ class MuseumAudioEngine {
   private lastJumpTime = 0
   private lastZoomTime = 0
   private lastDoorTime = 0
+  private lastLatchTime = 0
+  private lastCreakTime = 0
+  private lastThudTime = 0
+  private activeCreak: {
+    osc: OscillatorNode
+    lfo: OscillatorNode
+    gain: GainNode
+  } | null = null
 
   private sfxBuffers = new Map<SfxKey, AudioBuffer>()
   private sfxLoading = new Map<SfxKey, Promise<AudioBuffer | null>>()
@@ -312,6 +320,160 @@ class MuseumAudioEngine {
         this.playOneShotBuffer('zoom', 0.45)
       })
     }
+  }
+
+  /** SFX: Kait/gagang pintu terlepas sebelum daun pintu berayun (bunyi klek ganda yang jelas) */
+  public playDoorLatch(): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastLatchTime < 180) return
+    this.lastLatchTime = nowMs
+
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return
+
+    const now = ctx.currentTime
+    // Ketukan 1: gagang diputar; Ketukan 2: lidah kunci terlepas
+    const taps = [
+      { offset: 0, startFreq: 420, endFreq: 180, peak: 0.11, dur: 0.05 },
+      { offset: 0.075, startFreq: 680, endFreq: 240, peak: 0.09, dur: 0.055 },
+    ]
+    for (const tap of taps) {
+      const start = now + tap.offset
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(tap.startFreq, start)
+      osc.frequency.exponentialRampToValueAtTime(tap.endFreq, start + tap.dur)
+
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.linearRampToValueAtTime(tap.peak, start + 0.006)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + tap.dur + 0.015)
+
+      osc.connect(gain)
+      gain.connect(this.masterGain)
+      osc.start(start)
+      osc.stop(start + tap.dur + 0.025)
+    }
+  }
+
+  /** Hentikan derit pintu secara halus saat transisi dibatalkan */
+  public stopDoorCreak(): void {
+    if (!this.activeCreak) return
+    const { osc, lfo, gain } = this.activeCreak
+    this.activeCreak = null
+    const ctx = this.ctx
+    if (ctx) {
+      const now = ctx.currentTime
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08)
+      window.setTimeout(() => {
+        try {
+          osc.stop()
+          lfo.stop()
+          osc.disconnect()
+          lfo.disconnect()
+          gain.disconnect()
+        } catch {
+          // ignore already stopped
+        }
+      }, 95)
+    } else {
+      try {
+        osc.stop()
+        lfo.stop()
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /** SFX: Derit kayu & engsel kuningan saat daun pintu berat berayun perlahan */
+  public playDoorCreak(durationSec = 1.85): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastCreakTime < 300) return
+    this.lastCreakTime = nowMs
+
+    this.stopDoorCreak()
+
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return
+
+    const now = ctx.currentTime
+    const dur = Math.max(0.4, durationSec)
+
+    const osc = ctx.createOscillator()
+    osc.type = 'sawtooth'
+    osc.frequency.setValueAtTime(108, now)
+    osc.frequency.linearRampToValueAtTime(142, now + dur * 0.42)
+    osc.frequency.linearRampToValueAtTime(96, now + dur)
+
+    // Modulasi LFO pelan untuk tekstur derit engsel organik
+    const lfo = ctx.createOscillator()
+    const lfoGain = ctx.createGain()
+    lfo.type = 'sine'
+    lfo.frequency.setValueAtTime(6.5, now)
+    lfoGain.gain.setValueAtTime(14, now)
+    lfo.connect(lfoGain)
+    lfoGain.connect(osc.frequency)
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(380, now)
+    filter.frequency.linearRampToValueAtTime(520, now + dur * 0.5)
+    filter.frequency.linearRampToValueAtTime(320, now + dur)
+    filter.Q.value = 3.2
+
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.linearRampToValueAtTime(0.042, now + 0.18)
+    gain.gain.setValueAtTime(0.036, now + dur * 0.72)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+
+    osc.connect(filter)
+    filter.connect(gain)
+    gain.connect(this.masterGain)
+
+    osc.start(now)
+    lfo.start(now)
+    osc.stop(now + dur + 0.04)
+    lfo.stop(now + dur + 0.04)
+
+    this.activeCreak = { osc, lfo, gain }
+    window.setTimeout(() => {
+      if (this.activeCreak?.osc === osc) {
+        this.activeCreak = null
+      }
+    }, (dur + 0.08) * 1000)
+  }
+
+  /** SFX: Dentum lembut berbobot saat daun pintu selesai terbuka penuh atau tertutup */
+  public playDoorStopThud(): void {
+    const nowMs = performance.now()
+    if (nowMs - this.lastThudTime < 180) return
+    this.lastThudTime = nowMs
+
+    this.stopDoorCreak()
+
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return
+
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(115, now)
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.16)
+
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
+
+    osc.connect(gain)
+    gain.connect(this.masterGain)
+    osc.start(now)
+    osc.stop(now + 0.24)
   }
 
   /** SFX: Masuk atau keluar pintu ruangan sub-bab */

@@ -69,6 +69,13 @@ export interface StatueProps {
   onHover?: (id: string | null) => void
 }
 
+export interface ScriptedAvatarPose {
+  active: boolean
+  position: [number, number, number]
+  yaw: number
+  animState: 'idle' | 'walk' | 'run'
+}
+
 export interface ThirdPersonControlsProps {
   resetSignal: number
   targetPosition?: [number, number, number] | null
@@ -81,6 +88,7 @@ export interface ThirdPersonControlsProps {
   draggedRef: RefObject<boolean>
   onProximityChange?: (isNearDirectory: boolean) => void
   disabled?: boolean
+  cinematicLocked?: boolean
   isSubRoom?: boolean
   subRoomObstacles?: Array<{
     minX: number
@@ -94,6 +102,8 @@ export interface ThirdPersonControlsProps {
   onFocusArrived?: () => void
   onPositionChange?: (pos: [number, number, number], yaw: number) => void
   externalPosRef?: React.MutableRefObject<[number, number, number]>
+  scriptedAvatarPoseRef?: RefObject<ScriptedAvatarPose | null>
+  isScriptedAvatarVisible?: boolean
   avatarId?: 'male' | 'female'
 }
 

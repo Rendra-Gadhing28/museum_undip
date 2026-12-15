@@ -17,31 +17,17 @@ interface RoomIntroCopy {
   subtitle: string
 }
 
+const UNIFIED_INTRO_COPY: RoomIntroCopy = {
+  title: 'Wiyata Hangreksa Gapuraning Nagara',
+  subtitle: 'Lembaga Pendidikan yang Menjaga Martabat Bangsa.',
+}
+
 const ROOM_INTRO_COPY: Record<Zone1RoomId, RoomIntroCopy> = {
-  'yayasan-pendiri': {
-    title: 'Wiyata Hangreksa Gapuraning Nagara',
-    subtitle: 'Lembaga Pendidikan yang Menjaga Martabat Bangsa.',
-  },
-  'penegerian-soekarno': {
-    title: 'Ruang Patriotisme Diponegoro',
-    subtitle:
-      'Teladan kejujuran, keberanian, dan keadilan Pangeran Diponegoro beserta amanat Presiden Soekarno pada penganugerahan nama Undip (1960).',
-  },
-  'rektorat-pimpinan': {
-    title: 'Ruang Dharma Kepemimpinan',
-    subtitle:
-      'Lintasan pengabdian para pemimpin Universitas Diponegoro dari masa perintisan 1957 hingga jajaran Rektor masa kini.',
-  },
-  'pembangunan-kampus': {
-    title: 'Ruang Widya Puraya',
-    subtitle:
-      'Rekam jejak transformasi tata ruang kampus dari kawasan bersejarah Pleburan menuju kampus terpadu Tembalang.',
-  },
-  'muladi-dome': {
-    title: 'Ruang Puncak Jaya Wijaya',
-    subtitle:
-      'Etalase pencapaian puncak, rekognisi akademik, serta prestasi membanggakan Universitas Diponegoro di kancah nasional dan internasional.',
-  },
+  'yayasan-pendiri': UNIFIED_INTRO_COPY,
+  'penegerian-soekarno': UNIFIED_INTRO_COPY,
+  'rektorat-pimpinan': UNIFIED_INTRO_COPY,
+  'pembangunan-kampus': UNIFIED_INTRO_COPY,
+  'muladi-dome': UNIFIED_INTRO_COPY,
 }
 
 interface ThemeStyle {

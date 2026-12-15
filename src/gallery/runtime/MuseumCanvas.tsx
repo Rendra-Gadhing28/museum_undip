@@ -71,6 +71,7 @@ export function MuseumCanvas({ sceneContent, overlayContent }: MuseumCanvasProps
         }}
         style={{ width: '100%', height: '100%', position: 'absolute', inset: 0 }}
         onCreated={({ gl }) => {
+          gl.localClippingEnabled = true
           registerRendererInit(gl)
         }}
         onPointerDown={() => {

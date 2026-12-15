@@ -13,6 +13,7 @@ interface Room01LightingProps {
   zBack: number
   halfW: number
   isMobile?: boolean
+  isPreviewMode?: boolean
 }
 
 function applyMatrices(mesh: THREE.InstancedMesh | null, list: THREE.Matrix4[]) {
@@ -34,6 +35,7 @@ export function Room01Lighting({
   zBack,
   halfW,
   isMobile = false,
+  isPreviewMode = false,
 }: Room01LightingProps) {
   const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const isLowTier = isLowQuality || isMobile
@@ -157,38 +159,42 @@ export function Room01Lighting({
       <object3D ref={rearTargetRef} position={[0, 2.95, zBack + 0.24]} />
       <object3D ref={prasastiTargetRef} position={[halfW - 0.46, 3.2, 0]} />
 
-      {/* ================================================================
-          LAYER 1: NEUTRAL-WARM AMBIENT & HEMISPHERE FILL (3800K–4200K)
-          ================================================================ */}
-      <ambientLight
-        color="#faf6ee"
-        intensity={isLowTier ? 3.10 : isMediumQuality ? 2.80 : 2.65}
-      />
-      <hemisphereLight
-        args={['#fffdf8', '#6e7480', isLowTier ? 1.55 : isMediumQuality ? 1.50 : 1.45]}
-      />
+      {!isPreviewMode && (
+        <>
+          {/* ================================================================
+              LAYER 1: NEUTRAL-WARM AMBIENT & HEMISPHERE FILL (3800K–4200K)
+              ================================================================ */}
+          <ambientLight
+            color="#faf6ee"
+            intensity={isLowTier ? 3.10 : isMediumQuality ? 2.80 : 2.65}
+          />
+          <hemisphereLight
+            args={['#fffdf8', '#6e7480', isLowTier ? 1.55 : isMediumQuality ? 1.50 : 1.45]}
+          />
 
-      {/* ================================================================
-          LAYER 2: ARCHITECTURAL KEY & COUNTER-FILL (3500K)
-          ================================================================ */}
-      <directionalLight
-        key={`r1-key-${dirShadowSize[0]}-${isLowTier}`}
-        ref={keyDirRef}
-        position={[6, 12, 8]}
-        color="#fff8ec"
-        intensity={isLowTier ? 1.50 : isMediumQuality ? 1.60 : 1.65}
-        castShadow={!isLowTier}
-        shadow-mapSize={dirShadowSize}
-        shadow-camera-near={1}
-        shadow-camera-far={34}
-        shadow-camera-left={-14}
-        shadow-camera-right={14}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.02}
-      />
-      <directionalLight position={[-6, 10, -8]} color="#f2f6fc" intensity={0.95} />
+          {/* ================================================================
+              LAYER 2: ARCHITECTURAL KEY & COUNTER-FILL (3500K)
+              ================================================================ */}
+          <directionalLight
+            key={`r1-key-${dirShadowSize[0]}-${isLowTier}-${isPreviewMode}`}
+            ref={keyDirRef}
+            position={[6, 12, 8]}
+            color="#fff8ec"
+            intensity={isLowTier ? 1.50 : isMediumQuality ? 1.60 : 1.65}
+            castShadow={!isLowTier && !isPreviewMode}
+            shadow-mapSize={dirShadowSize}
+            shadow-camera-near={1}
+            shadow-camera-far={34}
+            shadow-camera-left={-14}
+            shadow-camera-right={14}
+            shadow-camera-top={16}
+            shadow-camera-bottom={-16}
+            shadow-bias={-0.00025}
+            shadow-normalBias={0.02}
+          />
+          <directionalLight position={[-6, 10, -8]} color="#f2f6fc" intensity={0.95} />
+        </>
+      )}
 
       {/* ================================================================
           LAYER 3: INSTANCED CHANDELIERS, COVES & WALL-WASH PRACTICALS
@@ -256,7 +262,7 @@ export function Room01Lighting({
             penumbra={0.72}
             distance={20}
             decay={1.3}
-            castShadow={isHighTier}
+            castShadow={isHighTier && !isPreviewMode}
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0002}
           />

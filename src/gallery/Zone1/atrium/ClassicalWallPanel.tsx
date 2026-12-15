@@ -152,8 +152,18 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
               </group>
             ))}
 
-            {/* Varied Entrance & Front Gallery Recessed Wall Bays (z = 28, 20) */}
-            {sideRecessBayZs.map((bz) => (
+            {/* Varied Entrance & Front Gallery Recessed Wall Bays (skip any bay occupied by a ground-level portal on this wall) */}
+            {sideRecessBayZs
+              .filter(
+                (bz) =>
+                  !ZONE1_PORTAL_DOORS.some(
+                    (p) =>
+                      p.wall === (side === -1 ? 'left' : 'right') &&
+                      p.position[1] <= 0.01 &&
+                      Math.abs(p.position[2] - bz) < 4.0,
+                  ),
+              )
+              .map((bz) => (
               <group key={`side-bay-${side}-${bz}`} position={[wallX + inward * 0.03, 0, bz]}>
                 {/* Wainscot recessed panel (offset inward to avoid coplanar Z-fighting) */}
                 <mesh position={[inward * 0.035, 0.65, 0]} material={mats.wainscotInset}>
