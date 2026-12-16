@@ -97,10 +97,10 @@ export const CINEMATIC_LIGHTING_PROFILES: Record<Zone1RoomId, CinematicLightingP
     roomId: 'pembangunan-kampus',
     label: 'Warm Soft — Architectural Daylight Study',
     ambientColor: '#fbf7ef',
-    ambientIntensity: 0.1,
+    ambientIntensity: 0.02,
     hemiSkyColor: '#fffcf5',
     hemiGroundColor: '#6b6862',
-    hemiIntensity: 0.16,
+    hemiIntensity: 0.02,
     keyPosition: [5.5, 6.0, 5.5],
     keyTarget: [0, 1.2, 0],
     keyColor: '#fff8ec',
@@ -111,7 +111,7 @@ export const CINEMATIC_LIGHTING_PROFILES: Record<Zone1RoomId, CinematicLightingP
     accentIntensity: 3.4,
     accentAngle: 0.5,
     accentPenumbra: 0.88,
-    exposureDelta: -0.05, // Protects #fafafa maquettes & glass from overexposure
+    exposureDelta: 0,
   },
   'muladi-dome': {
     roomId: 'muladi-dome',

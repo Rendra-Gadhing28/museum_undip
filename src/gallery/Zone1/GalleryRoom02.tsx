@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
@@ -7,9 +7,16 @@ import { PortalDoor } from './PortalDoor'
 import { DiponegoroStatue } from './DiponegoroStatue'
 import { RoomIntroBoard } from './RoomIntroBoard'
 import { SubRoomLighting } from './SubRoomLighting'
-import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
+import { ROOM02_ENVELOPE, ROOM02_FOOTPRINTS } from './room02Layout'
+import {
+  ArchitecturalDisplayFrame,
+  type ArchitecturalFrameSpec,
+} from './ArchitecturalDisplayFrame'
+import { CircularOculusCeiling } from './CircularOculusCeiling'
+import { CentralCircularExhibition } from './CentralCircularExhibition'
+import { SuspendedRadialPanels } from './SuspendedRadialPanels'
 
 interface GalleryRoom02Props {
   histories: HistoryExhibit[]
@@ -50,6 +57,7 @@ function GabledArchivalVitrine({
   length = 5.6,
   width = 1.3,
   height = 0.9,
+  focusSide = 'left',
   onSelect,
   onHover,
 }: {
@@ -57,35 +65,52 @@ function GabledArchivalVitrine({
   length?: number
   width?: number
   height?: number
-  onSelect?: () => void
+  focusSide?: 'left' | 'right'
+  onSelect?: (event: ThreeEvent<MouseEvent>) => void
   onHover?: (id: string | null) => void
 }) {
   const mats = useMemo(() => {
     return {
-      walnut: assetCache.getPBRMaterial('shared-wood-dark', 'wood-dark', { color: C.walnut, repeat: [2, 1], roughness: 0.5 }),
-      navyBase: assetCache.getMaterial('r2-vit-navy', () => new THREE.MeshStandardMaterial({ color: C.navy, roughness: 0.8 })),
-      goldTrim: assetCache.getMaterial('r2-vit-gold', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.35, metalness: 0.85 })),
+      matteCharcoal: assetCache.getPBRMaterial('r2-hero-matte-charcoal', 'subroom-concrete-charcoal', {
+        color: '#2b2927',
+        repeat: [2, 2],
+        roughness: 0.88,
+        metalness: 0.04,
+        normalScale: 0.28,
+        envMapIntensity: 0.22,
+      }),
+      darkBronze: assetCache.getPBRMaterial('r2-hero-dark-bronze', 'atrium-bronze-dark', {
+        color: '#3b3026',
+        repeat: [1, 1],
+        roughness: 0.48,
+        metalness: 0.72,
+        normalScale: 0.25,
+        envMapIntensity: 0.42,
+      }),
+      champagneBronze: assetCache.getPBRMaterial('r2-hero-champagne-bronze', 'subroom-brass-antique', {
+        color: '#c4ab82',
+        repeat: [1, 1],
+        roughness: 0.38,
+        metalness: 0.78,
+        normalScale: 0.2,
+        envMapIntensity: 0.48,
+      }),
       glass: assetCache.getMaterial('r2-vit-glass', () => new THREE.MeshStandardMaterial({
         color: C.glass,
         transparent: true,
-        opacity: 0.28,
-        roughness: 0.05,
-        metalness: 0.1,
+        opacity: 0.24,
+        roughness: 0.1,
+        metalness: 0.08,
       })),
       internalBed: assetCache.getMaterial('r2-vit-bed', () => new THREE.MeshStandardMaterial({
         color: '#f8f4e6',
         emissive: '#fffae8',
-        emissiveIntensity: 0.8,
+        emissiveIntensity: 0.72,
         roughness: 0.9,
       })),
       documentParchment: assetCache.getMaterial('r2-vit-doc', () => new THREE.MeshStandardMaterial({
         color: '#ede3cf',
         roughness: 0.85,
-      })),
-      darkBronzeFrame: assetCache.getMaterial('r2-vit-bronze', () => new THREE.MeshStandardMaterial({
-        color: '#221e1a',
-        roughness: 0.4,
-        metalness: 0.7,
       })),
     }
   }, [])
@@ -107,9 +132,13 @@ function GabledArchivalVitrine({
   return (
     <group
       position={position}
+      userData={{
+        focusLocalOffset: [focusSide === 'left' ? 2.6 : -2.6, 1.25, 0],
+        focusLookAtOffset: [0, 0.2, 0],
+      }}
       onClick={(e) => {
         e.stopPropagation()
-        onSelect?.()
+        onSelect?.(e)
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
@@ -117,14 +146,14 @@ function GabledArchivalVitrine({
       }}
       onPointerOut={() => onHover?.(null)}
     >
-      {/* 1. Base Plinth Walnut */}
-      <mesh position={[0, 0.08, 0]} material={mats.walnut} geometry={geoms.plinth} />
+      {/* 1. Base Plinth Matte Charcoal */}
+      <mesh position={[0, 0.08, 0]} material={mats.matteCharcoal} geometry={geoms.plinth} />
 
-      {/* 2. Badan Kabinet Utama Navy */}
-      <mesh position={[0, height / 2 + 0.08, 0]} material={mats.navyBase} geometry={geoms.cabinet} />
+      {/* 2. Badan Kabinet Utama Dark Warm Bronze */}
+      <mesh position={[0, height / 2 + 0.08, 0]} material={mats.darkBronze} geometry={geoms.cabinet} />
 
-      {/* 3. Lis Profil Emas Antik */}
-      <mesh position={[0, height + 0.01, 0]} material={mats.goldTrim} geometry={geoms.goldTrim} />
+      {/* 3. Lis Profil Satin Champagne Bronze */}
+      <mesh position={[0, height + 0.01, 0]} material={mats.champagneBronze} geometry={geoms.goldTrim} />
 
       {/* 4. Lapisan Pameran Dalam Bercahaya Lembut */}
       <mesh position={[0, height + 0.03, 0]} material={mats.internalBed} geometry={geoms.bed} />
@@ -156,8 +185,8 @@ function GabledArchivalVitrine({
           geometry={geoms.glassSlope}
         />
 
-        {/* Tulang Bubungan Kaca Atas Perunggu */}
-        <mesh position={[0, 0.44, 0]} material={mats.darkBronzeFrame} geometry={geoms.ridge} />
+        {/* Tulang Bubungan Kaca Atas Dark Warm Bronze */}
+        <mesh position={[0, 0.44, 0]} material={mats.darkBronze} geometry={geoms.ridge} />
 
         {/* Kaca Tutup Ujung Depan & Belakang */}
         <mesh position={[0, 0.22, length / 2]} material={mats.glass} geometry={geoms.glassEnd} />
@@ -183,23 +212,45 @@ function InteractiveAudiovisualKiosk({
   rotationY?: number
   isSelected?: boolean
   isHovered?: boolean
-  onClick?: () => void
+  onClick?: (event: ThreeEvent<MouseEvent>) => void
   onHover?: (id: string | null) => void
 }) {
   const mats = useMemo(() => {
     return {
-      walnut: assetCache.getMaterial('kiosk-walnut', () => new THREE.MeshStandardMaterial({ color: C.walnut, roughness: 0.65 })),
-      goldTrim: assetCache.getMaterial('kiosk-gold', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.3, metalness: 0.85 })),
+      matteCharcoal: assetCache.getPBRMaterial('r2-hero-matte-charcoal', 'subroom-concrete-charcoal', {
+        color: '#2b2927',
+        repeat: [2, 2],
+        roughness: 0.88,
+        metalness: 0.04,
+        normalScale: 0.28,
+        envMapIntensity: 0.22,
+      }),
+      darkBronze: assetCache.getPBRMaterial('r2-hero-dark-bronze', 'atrium-bronze-dark', {
+        color: '#3b3026',
+        repeat: [1, 1],
+        roughness: 0.48,
+        metalness: 0.72,
+        normalScale: 0.25,
+        envMapIntensity: 0.42,
+      }),
+      champagneBronze: assetCache.getPBRMaterial('r2-hero-champagne-bronze', 'subroom-brass-antique', {
+        color: '#c4ab82',
+        repeat: [1, 1],
+        roughness: 0.38,
+        metalness: 0.78,
+        normalScale: 0.2,
+        envMapIntensity: 0.48,
+      }),
       screenGlow: assetCache.getMaterial('kiosk-screen', () => new THREE.MeshStandardMaterial({
-        color: '#16283d',
-        emissive: '#1a3350',
-        emissiveIntensity: 0.8,
-        roughness: 0.2,
+        color: '#1e1c19',
+        emissive: '#26231e',
+        emissiveIntensity: 0.65,
+        roughness: 0.35,
       })),
       accentLight: assetCache.getMaterial('kiosk-accent', () => new THREE.MeshStandardMaterial({
-        color: '#ffd56b',
-        emissive: '#ffbe3b',
-        emissiveIntensity: 2.2,
+        color: '#e5cf9e',
+        emissive: '#d4b475',
+        emissiveIntensity: 1.4,
       })),
     }
   }, [])
@@ -221,7 +272,7 @@ function InteractiveAudiovisualKiosk({
       rotation={[0, rotationY, 0]}
       onClick={(e) => {
         e.stopPropagation()
-        onClick?.()
+        onClick?.(e)
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
@@ -229,22 +280,22 @@ function InteractiveAudiovisualKiosk({
       }}
       onPointerOut={() => onHover?.(null)}
     >
-      {/* 1. Kaki Pedestal Kayu Walnut */}
-      <mesh position={[0, 0.5, 0]} material={mats.walnut} geometry={geoms.pedestal} />
-      {/* Ring Emas */}
-      <mesh position={[0, 0.98, 0]} material={mats.goldTrim} geometry={geoms.ring} />
+      {/* 1. Struktur Penyangga Dark Warm Bronze */}
+      <mesh position={[0, 0.5, 0]} material={mats.darkBronze} geometry={geoms.pedestal} />
+      {/* Ring Detail Tepi Satin Champagne Bronze */}
+      <mesh position={[0, 0.98, 0]} material={mats.champagneBronze} geometry={geoms.ring} />
 
-      {/* 2. Layar Konsol Miring */}
+      {/* 2. Layar Konsol Miring (Casing Matte Charcoal) */}
       <group position={[0, 1.1, 0.05]} rotation={[-0.45, 0, 0]}>
-        <mesh material={mats.walnut} geometry={geoms.screenBody} />
-        <mesh position={[0, 0, 0.045]} material={mats.goldTrim} geometry={geoms.screenBorder} />
+        <mesh material={mats.matteCharcoal} geometry={geoms.screenBody} />
+        <mesh position={[0, 0, 0.045]} material={mats.champagneBronze} geometry={geoms.screenBorder} />
         <mesh position={[0, 0, 0.056]} material={mats.screenGlow} geometry={geoms.screenPlane} />
 
         {/* Tipografi Layar Audiovisual */}
-        <Text position={[0, 0.24, 0.06]} fontSize={0.065} color={C.gold} anchorX="center" anchorY="middle">
+        <Text position={[0, 0.24, 0.06]} fontSize={0.065} color="#c4ab82" anchorX="center" anchorY="middle">
           ARSIP AUDIOVISUAL PIDATO BUNG KARNO (1960)
         </Text>
-        <Text position={[0, 0.12, 0.06]} fontSize={0.045} color={C.ivory} anchorX="center" anchorY="middle">
+        <Text position={[0, 0.12, 0.06]} fontSize={0.045} color={C.warmIvory} anchorX="center" anchorY="middle">
           "Penganugerahan Nama Universitas Diponegoro (9 Januari 1960)"
         </Text>
         <Text position={[0, -0.04, 0.06]} fontSize={0.042} color="#ffffff" maxWidth={1.15} textAlign="center" anchorX="center" anchorY="middle">
@@ -253,8 +304,8 @@ function InteractiveAudiovisualKiosk({
 
         {/* Tombol Interaktif Play Audio / Baca Transkrip */}
         <group position={[0, -0.22, 0.06]}>
-          <mesh material={isSelected || isHovered ? mats.accentLight : mats.goldTrim} geometry={geoms.button} />
-          <Text position={[0, 0, 0.015]} fontSize={0.042} color={C.deepNavy} anchorX="center" anchorY="middle">
+          <mesh material={isSelected || isHovered ? mats.accentLight : mats.champagneBronze} geometry={geoms.button} />
+          <Text position={[0, 0, 0.015]} fontSize={0.042} color="#1f1c18" anchorX="center" anchorY="middle">
             {isHovered ? 'KLIK UNTUK MEMBUKA ARSIP' : '▶ BUKA TRANSKRIP DOKUMEN'}
           </Text>
         </group>
@@ -264,16 +315,15 @@ function InteractiveAudiovisualKiosk({
 }
 
 /**
- * MonumentalRecessedPortal: Fitur Arsitektur Monumental di Ujung Ruang 02
- * Membingkai patung Diponegoro / lukisan induk monumental penegerian:
- * - Dinding navy megah berpigmen Prussian Blue
- * - Kusen bertingkat lengkung klasik Warm Ivory & Antique Gold
- * - Patung Pangeran Diponegoro di atas pedestal marmer
- * - Plakat perunggu keemasan berisi amanat Presiden Soekarno 9 Januari 1960
+ * MonumentalHeroWall: Komposisi Aksial Arsitektur Kontemporer Monumental (Phase 02.2)
+ * - Permukaan utama Warm Ivory Sculpted Limestone & Soft Neutral Stone
+ * - Aksen Dark Warm Bronze, Satin Champagne Bronze, dan relung Matte Charcoal
+ * - Terintegrasi dengan DiponegoroStatue (hero foreground) & RoomIntroBoard (header niche)
  */
-function MonumentalRecessedPortal({
-  length,
+function MonumentalHeroWall({
   halfWidth,
+  roomHeight,
+  active,
   diponegoroExhibit,
   selectedHistoryId,
   hoveredId,
@@ -281,8 +331,9 @@ function MonumentalRecessedPortal({
   onSelectHistory,
   onHover,
 }: {
-  length: number
   halfWidth: number
+  roomHeight: number
+  active: boolean
   diponegoroExhibit?: HistoryExhibit
   selectedHistoryId: string | null
   hoveredId: string | null
@@ -290,90 +341,343 @@ function MonumentalRecessedPortal({
   onSelectHistory: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
 }) {
-  const zBack = -length / 2 + 0.15
+  const zBack = ROOM02_ENVELOPE.heroWallZ
+  const spotRef = useRef<THREE.SpotLight>(null)
+  const spotTargetRef = useRef<THREE.Object3D>(null)
+
+  useEffect(() => {
+    if (spotRef.current && spotTargetRef.current) {
+      spotRef.current.target = spotTargetRef.current
+    }
+  }, [active, isMobile])
 
   const mats = useMemo(() => {
     return {
-      navyWall: assetCache.getPBRMaterial('mon-navy-wall-velvet', 'fabric-velvet', {
-        color: C.deepNavy,
-        repeat: [4, 2],
-        roughness: 0.85,
-        metalness: 0.04,
-        normalScale: 0.45,
+      mineralSage: assetCache.getPBRMaterial('r2-wall-mineral-sage', 'atrium-plaster', {
+        color: '#AEBDB5',
+        repeat: [3, 1.5],
+        roughness: 0.88,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.25,
       }),
-      ivoryArch: assetCache.getMaterial('mon-ivory-arch', () => new THREE.MeshStandardMaterial({ color: C.warmIvory, roughness: 0.65 })),
-      walnutArch: assetCache.getMaterial('mon-walnut-arch', () => new THREE.MeshStandardMaterial({ color: C.walnut, roughness: 0.7 })),
-      goldTrim: assetCache.getMaterial('mon-gold-trim', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.3, metalness: 0.85 })),
-      marblePedestal: assetCache.getMaterial('mon-marble', () => new THREE.MeshStandardMaterial({ color: '#eee7d8', roughness: 0.3, metalness: 0.1 })),
-      plaqueBrass: assetCache.getMaterial('mon-brass', () => new THREE.MeshStandardMaterial({ color: '#cf9e38', roughness: 0.35, metalness: 0.85 })),
+      softGrey: assetCache.getPBRMaterial('r2-wall-soft-grey', 'atrium-plaster', {
+        color: '#D0D2CD',
+        repeat: [2, 2],
+        roughness: 0.84,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.28,
+      }),
+      darkBronze: assetCache.getPBRMaterial('r2-wall-dark-bronze', 'atrium-bronze-dark', {
+        color: '#66503A',
+        repeat: [1, 1],
+        roughness: 0.44,
+        metalness: 0.72,
+        normalScale: 0.18,
+        envMapIntensity: 0.36,
+      }),
+      mutedPetrol: assetCache.getMaterial('r2-wall-muted-petrol', () =>
+        new THREE.MeshStandardMaterial({
+          color: '#344D50',
+          roughness: 0.86,
+          metalness: 0.02,
+        }),
+      ),
+      neutralStone: assetCache.getPBRMaterial('r2-hero-neutral-stone', 'atrium-travertine-secondary', {
+        color: '#ded5c7',
+        repeat: [3, 2],
+        roughness: 0.85,
+        metalness: 0.0,
+        roughnessMap: false,
+        normalScale: 0.3,
+        envMapIntensity: 0.32,
+      }),
+      champagneBronze: assetCache.getPBRMaterial('r2-hero-champagne-bronze', 'subroom-brass-antique', {
+        color: '#c4ab82',
+        repeat: [1, 1],
+        roughness: 0.38,
+        metalness: 0.78,
+        normalScale: 0.2,
+        envMapIntensity: 0.48,
+      }),
+      warmCoveGlow: assetCache.getMaterial('r2-hero-glow-warm', () => new THREE.MeshStandardMaterial({
+        color: '#fff2e0',
+        emissive: '#ffdfba',
+        emissiveIntensity: 1.1,
+        roughness: 0.35,
+      })),
     }
   }, [])
 
   const geoms = useMemo(() => {
+    const fullW = halfWidth * 2
     return {
-      wallPlane: assetCache.getGeometry(`r2-mon-wall-${halfWidth}-6.8`, () => new THREE.PlaneGeometry(halfWidth * 2, 6.8)),
-      pillar: assetCache.getGeometry('r2-mon-pillar', () => new THREE.BoxGeometry(0.7, 5.6, 0.35)),
-      architrave: assetCache.getGeometry('r2-mon-architrave', () => new THREE.BoxGeometry(7.9, 0.65, 0.4)),
-      trimLower: assetCache.getGeometry('r2-mon-trim-lower', () => new THREE.BoxGeometry(7.8, 0.06, 0.05)),
-      trimUpper: assetCache.getGeometry('r2-mon-trim-upper', () => new THREE.BoxGeometry(8.0, 0.08, 0.05)),
-      walnutSide: assetCache.getGeometry('r2-mon-walnut-side', () => new THREE.BoxGeometry(0.25, 4.8, 0.2)),
-      walnutTop: assetCache.getGeometry('r2-mon-walnut-top', () => new THREE.BoxGeometry(6.35, 0.25, 0.2)),
-      niche: assetCache.getGeometry('r2-mon-niche', () => new THREE.BoxGeometry(6.0, 4.6, 0.08)),
-      pedestalBase: assetCache.getGeometry('r2-mon-pedestal-base', () => new THREE.BoxGeometry(1.8, 0.9, 1.4)),
-      pedestalTrim: assetCache.getGeometry('r2-mon-pedestal-trim', () => new THREE.BoxGeometry(1.86, 0.04, 1.46)),
-      plaque: assetCache.getGeometry('r2-mon-plaque', () => new THREE.BoxGeometry(1.4, 0.55, 0.02)),
+      backPlane: assetCache.getGeometry(`r2-hw-back-${fullW}-${roomHeight}`, () => new THREE.PlaneGeometry(fullW, roomHeight)),
+      basePlinth: assetCache.getGeometry(`r2-hw-base-${fullW}`, () => new THREE.BoxGeometry(fullW, 0.38, 0.45)),
+      baseTrim: assetCache.getGeometry(`r2-hw-base-trim-${fullW}`, () => new THREE.BoxGeometry(fullW, 0.04, 0.47)),
+      statueApron: assetCache.getGeometry('r2-hw-statue-apron', () => new THREE.BoxGeometry(6.4, 0.06, 3.85)),
+      statueApronInlay: assetCache.getGeometry('r2-hw-statue-apron-inlay', () => new THREE.BoxGeometry(6.48, 0.02, 3.91)),
+      centralPier: assetCache.getGeometry('r2-hw-central-pier', () => new THREE.BoxGeometry(1.2, 6.42, 0.48)),
+      centralHeader: assetCache.getGeometry('r2-hw-central-header', () => new THREE.BoxGeometry(8.8, 1.15, 0.52)),
+      centralHeaderTrim: assetCache.getGeometry('r2-hw-central-header-trim', () => new THREE.BoxGeometry(8.84, 0.04, 0.54)),
+      centralNiche: assetCache.getGeometry('r2-hw-central-niche', () => new THREE.BoxGeometry(6.4, 5.26, 0.08)),
+      nicheRevealV: assetCache.getGeometry('r2-hw-niche-reveal-v', () => new THREE.BoxGeometry(0.08, 5.26, 0.14)),
+      coveStripV: assetCache.getGeometry('r2-hw-cove-v', () => new THREE.BoxGeometry(0.03, 5.1, 0.03)),
+      coveStripBase: assetCache.getGeometry('r2-hw-cove-base', () => new THREE.BoxGeometry(6.2, 0.025, 0.03)),
+      sideBay: assetCache.getGeometry('r2-hw-side-bay', () => new THREE.BoxGeometry(5.6, 5.6, 0.12)),
+      sideRevealV: assetCache.getGeometry('r2-hw-side-reveal-v', () => new THREE.BoxGeometry(0.06, 5.6, 0.16)),
+      sideHeader: assetCache.getGeometry('r2-hw-side-header', () => new THREE.BoxGeometry(5.8, 0.24, 0.22)),
     }
-  }, [halfWidth])
+  }, [halfWidth, roomHeight])
+
+  const statuePos = ROOM02_FOOTPRINTS.existingExhibits.statueRelativeToHeroWall
+  const boardPos = ROOM02_FOOTPRINTS.existingExhibits.introBoardRelativeToHeroWall
 
   return (
     <group position={[0, 0, zBack]}>
-      {/* 1. Dinding Belakang Navy Monumental */}
-      <mesh position={[0, 3.4, 0]} material={mats.navyWall} geometry={geoms.wallPlane} />
+      {/* 1. Dinding Utama Cool Mineral Sage (#AEBDB5) */}
+      <mesh position={[0, roomHeight / 2, 0]} material={mats.mineralSage} geometry={geoms.backPlane} receiveShadow />
 
-      {/* 2. Portal Lengkung Klasik Berlapis (Layered Monumental Portal) */}
-      <group position={[0, 0, 0.05]}>
-        {/* Pilar Luar Kiri & Kanan Ivory */}
-        <mesh position={[-3.6, 2.9, 0]} material={mats.ivoryArch} geometry={geoms.pillar} />
-        <mesh position={[3.6, 2.9, 0]} material={mats.ivoryArch} geometry={geoms.pillar} />
+      {/* 2. Monumental Base & Statue Apron (Soft Architectural Grey + Dark Warm Bronze) */}
+      <mesh position={[0, 0.19, 0.225]} material={mats.softGrey} geometry={geoms.basePlinth} receiveShadow />
+      <mesh position={[0, 0.39, 0.235]} material={mats.darkBronze} geometry={geoms.baseTrim} />
+      <mesh position={[0, 0.03, 1.95]} material={mats.neutralStone} geometry={geoms.statueApron} receiveShadow />
+      <mesh position={[0, 0.012, 1.95]} material={mats.champagneBronze} geometry={geoms.statueApronInlay} />
 
-        {/* Balok Architrave Atas Ivory */}
-        <mesh position={[0, 5.2, 0]} material={mats.ivoryArch} geometry={geoms.architrave} />
+      {/* 3. Central Monumental Feature (Soft Architectural Grey Portal + Muted Petrol Niche #344D50) */}
+      <mesh position={[-3.8, 3.59, 0.24]} material={mats.softGrey} geometry={geoms.centralPier} castShadow receiveShadow />
+      <mesh position={[3.8, 3.59, 0.24]} material={mats.softGrey} geometry={geoms.centralPier} castShadow receiveShadow />
+      <mesh position={[0, 6.225, 0.26]} material={mats.softGrey} geometry={geoms.centralHeader} castShadow receiveShadow />
+      <mesh position={[0, 5.64, 0.27]} material={mats.darkBronze} geometry={geoms.centralHeaderTrim} />
 
-        {/* Bingkai Dalam Kayu Walnut & Lis Emas */}
-        <mesh position={[-3.05, 2.7, 0.08]} material={mats.walnutArch} geometry={geoms.walnutSide} />
-        <mesh position={[3.05, 2.7, 0.08]} material={mats.walnutArch} geometry={geoms.walnutSide} />
-        <mesh position={[0, 4.6, 0.08]} material={mats.walnutArch} geometry={geoms.walnutTop} />
+      <mesh position={[0, 3.02, 0.05]} material={mats.mutedPetrol} geometry={geoms.centralNiche} receiveShadow />
+      <mesh position={[-3.24, 3.02, 0.09]} material={mats.darkBronze} geometry={geoms.nicheRevealV} />
+      <mesh position={[3.24, 3.02, 0.09]} material={mats.darkBronze} geometry={geoms.nicheRevealV} />
 
-        {/* Niche Relung Dinding Tersembunyi (Recessed Niche) */}
-        <mesh position={[0, 2.7, 0.02]} material={mats.navyWall} geometry={geoms.niche} />
-      </group>
+      {/* Pencahayaan Arsitektural Emissive Halus di Relung & Base */}
+      <mesh position={[-3.16, 3.02, 0.07]} material={mats.warmCoveGlow} geometry={geoms.coveStripV} />
+      <mesh position={[3.16, 3.02, 0.07]} material={mats.warmCoveGlow} geometry={geoms.coveStripV} />
+      <mesh position={[0, 0.42, 0.09]} material={mats.warmCoveGlow} geometry={geoms.coveStripBase} />
 
-      {/* 3. Papan Persegi Panjang Menempel Dinding Belakang Portal */}
+      {/* 4. Architectural Side Composition (Soft Architectural Grey + Dark Warm Bronze) */}
+      {[-1, 1].map((side) => (
+        <group key={`hw-side-${side}`}>
+          <mesh position={[side * 7.4, 3.2, 0.07]} material={mats.softGrey} geometry={geoms.sideBay} receiveShadow />
+          <mesh position={[side * 4.55, 3.2, 0.09]} material={mats.darkBronze} geometry={geoms.sideRevealV} />
+          <mesh position={[side * 10.25, 3.2, 0.09]} material={mats.darkBronze} geometry={geoms.sideRevealV} />
+          <mesh position={[side * 7.4, 6.12, 0.12]} material={mats.softGrey} geometry={geoms.sideHeader} />
+        </group>
+      ))}
+
+      {/* 5. Integrated RoomIntroBoard di Bagian Atas Relung Tengah */}
       <RoomIntroBoard
         roomId="penegerian-soekarno"
-        position={[0, 3.55, 0.16]}
+        position={boardPos}
         width={5.5}
         height={1.42}
         wallTheme="prussian-regal"
         isMobile={isMobile}
       />
 
-      {/* 4. Patung Pangeran Diponegoro langsung di atas lantai tanpa blok tambahan */}
-      <group position={[0, 0, 1.2]}>
-        {/* Patung Monumental Diponegoro */}
+      {/* 6. DiponegoroStatue sebagai Focal Point Utama */}
+      <group position={[statuePos[0], 0.06, statuePos[2]]}>
         <DiponegoroStatue
           position={[0, 0, 0]}
           rotationY={0}
           scale={0.95}
           isSelected={selectedHistoryId === 'artwork-diponegoro-center'}
           isHovered={hoveredId === 'subroom-statue'}
-          onSelect={() => {
-            if (diponegoroExhibit) onSelectHistory(diponegoroExhibit)
+          onSelectEvent={(e) => {
+            if (diponegoroExhibit) onSelectHistory(diponegoroExhibit, e)
           }}
           onHover={onHover}
         />
       </group>
 
+      {/* 7. Focused Museum SpotLight untuk DiponegoroStatue (Non-Mobile, Zero Extra Shadow Map) */}
+      <object3D ref={spotTargetRef} position={[0, 1.8, statuePos[2]]} />
+      {active && !isMobile && (
+        <spotLight
+          ref={spotRef}
+          position={[0, 5.8, statuePos[2] + 4.15]}
+          color="#fff1d8"
+          intensity={12.0}
+          angle={0.48}
+          penumbra={0.85}
+          distance={16}
+          decay={1.5}
+          castShadow={false}
+        />
+      )}
+    </group>
+  )
+}
+
+/**
+ * SymmetricalMineralSageWalls:
+ * Dinding kiri & kanan halus Cool Mineral Sage (#AEBDB5) dengan komposisi
+ * Symmetrical Recessed Panels (Soft Architectural Grey #D0D2CD + Dark Warm Bronze #66503A)
+ * serta Negative Space yang terjaga luas.
+ */
+function SymmetricalMineralSageWalls({
+  halfWidth,
+  roomLength,
+  roomHeight,
+}: {
+  halfWidth: number
+  roomLength: number
+  roomHeight: number
+}) {
+  const mats = useMemo(() => {
+    return {
+      mineralSage: assetCache.getPBRMaterial('r2-wall-mineral-sage', 'atrium-plaster', {
+        color: '#AEBDB5',
+        repeat: [3, 1.5],
+        roughness: 0.88,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.25,
+      }),
+      softGrey: assetCache.getPBRMaterial('r2-wall-soft-grey', 'atrium-plaster', {
+        color: '#D0D2CD',
+        repeat: [2, 2],
+        roughness: 0.84,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.28,
+      }),
+      darkBronze: assetCache.getPBRMaterial('r2-wall-dark-bronze', 'atrium-bronze-dark', {
+        color: '#66503A',
+        repeat: [1, 1],
+        roughness: 0.44,
+        metalness: 0.72,
+        normalScale: 0.18,
+        envMapIntensity: 0.36,
+      }),
+      edgeGlowPrimary: assetCache.getMaterial('r2-wall-edge-primary', () =>
+        new THREE.MeshStandardMaterial({
+          color: '#fff2e0',
+          emissive: '#ffdfba',
+          emissiveIntensity: 0.95,
+          roughness: 0.35,
+        }),
+      ),
+      edgeGlowSupporting: assetCache.getMaterial('r2-wall-edge-supporting', () =>
+        new THREE.MeshStandardMaterial({
+          color: '#fff2e0',
+          emissive: '#ffdfba',
+          emissiveIntensity: 0.58,
+          roughness: 0.35,
+        }),
+      ),
+    }
+  }, [])
+
+  const geoms = useMemo(() => {
+    return {
+      wallPlane: assetCache.getGeometry(`r2-sage-wall-${roomLength}-${roomHeight}`, () =>
+        new THREE.PlaneGeometry(roomLength, roomHeight),
+      ),
+      plinthBase: assetCache.getGeometry(`r2-sage-plinth-${roomLength}`, () =>
+        new THREE.BoxGeometry(0.08, 0.34, roomLength),
+      ),
+      friezeTop: assetCache.getGeometry(`r2-sage-frieze-${roomLength}`, () =>
+        new THREE.BoxGeometry(0.08, 0.32, roomLength),
+      ),
+      pilaster: assetCache.getGeometry('r2-sage-pilaster', () =>
+        new THREE.BoxGeometry(0.11, 6.14, 0.24),
+      ),
+      primaryHeader: assetCache.getGeometry('r2-sage-header-p', () =>
+        new THREE.BoxGeometry(0.11, 0.24, 3.60),
+      ),
+      supportingHeader: assetCache.getGeometry('r2-sage-header-s', () =>
+        new THREE.BoxGeometry(0.11, 0.24, 2.80),
+      ),
+      primaryBronzeReveal: assetCache.getGeometry('r2-sage-reveal-p', () =>
+        new THREE.BoxGeometry(0.04, 0.03, 3.16),
+      ),
+      supportingBronzeReveal: assetCache.getGeometry('r2-sage-reveal-s', () =>
+        new THREE.BoxGeometry(0.04, 0.03, 2.36),
+      ),
+      primaryEdgeLight: assetCache.getGeometry('r2-sage-light-p', () =>
+        new THREE.BoxGeometry(0.025, 0.02, 2.80),
+      ),
+      supportingEdgeLight: assetCache.getGeometry('r2-sage-light-s', () =>
+        new THREE.BoxGeometry(0.025, 0.02, 2.00),
+      ),
+    }
+  }, [roomLength, roomHeight])
+
+  return (
+    <group>
+      {/* Dinding Utama Smooth Mineral Sage (#AEBDB5) */}
+      <mesh
+        position={[-halfWidth, roomHeight / 2, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        geometry={geoms.wallPlane}
+        material={mats.mineralSage}
+        receiveShadow
+      />
+      <mesh
+        position={[halfWidth, roomHeight / 2, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        geometry={geoms.wallPlane}
+        material={mats.mineralSage}
+        receiveShadow
+      />
+
+      {/* Plinth Bawah & Frieze Atas Soft Architectural Grey (#D0D2CD) */}
+      {[-1, 1].map((side) => (
+        <group key={`sage-trim-${side}`}>
+          <mesh
+            position={[side * (halfWidth - 0.04), 0.17, 0]}
+            geometry={geoms.plinthBase}
+            material={mats.softGrey}
+            receiveShadow
+          />
+          <mesh
+            position={[side * (halfWidth - 0.04), roomHeight - 0.16, 0]}
+            geometry={geoms.friezeTop}
+            material={mats.softGrey}
+            receiveShadow
+          />
+        </group>
+      ))}
+
+      {/* Enam Symmetrical Recessed Panel Bays (Primary Z=0.0, Supporting Z=±7.2) */}
+      {ROOM02_FOOTPRINTS.localFlatBays.map((bay) => {
+        const isPrimary = bay.tier === 'primary'
+        const bayHalfW = isPrimary ? 1.69 : 1.29
+        const xPilaster = bay.side * (halfWidth - 0.055)
+        const xReveal = bay.side * (halfWidth - 0.095)
+        return (
+          <group key={`sage-bay-${bay.id}`}>
+            <mesh position={[xPilaster, 3.41, bay.z - bayHalfW]} geometry={geoms.pilaster} material={mats.softGrey} castShadow receiveShadow />
+            <mesh position={[xPilaster, 3.41, bay.z + bayHalfW]} geometry={geoms.pilaster} material={mats.softGrey} castShadow receiveShadow />
+            <mesh
+              position={[xPilaster, 6.36, bay.z]}
+              geometry={isPrimary ? geoms.primaryHeader : geoms.supportingHeader}
+              material={mats.softGrey}
+            />
+            <mesh
+              position={[xReveal, 6.22, bay.z]}
+              geometry={isPrimary ? geoms.primaryBronzeReveal : geoms.supportingBronzeReveal}
+              material={mats.darkBronze}
+            />
+            <mesh
+              position={[xReveal, 0.355, bay.z]}
+              geometry={isPrimary ? geoms.primaryBronzeReveal : geoms.supportingBronzeReveal}
+              material={mats.darkBronze}
+            />
+            <mesh
+              position={[xReveal, 6.19, bay.z]}
+              geometry={isPrimary ? geoms.primaryEdgeLight : geoms.supportingEdgeLight}
+              material={isPrimary ? mats.edgeGlowPrimary : mats.edgeGlowSupporting}
+            />
+          </group>
+        )
+      })}
     </group>
   )
 }
@@ -399,11 +703,11 @@ export function GalleryRoom02({
   onHover,
   onExitRoom,
 }: GalleryRoom02Props) {
-  const roomW = 22.0
-  const roomL = 28.0
-  const roomH = 6.8
-  const halfW = roomW / 2
-  const zFront = roomL / 2
+  const roomW = ROOM02_ENVELOPE.width
+  const roomL = ROOM02_ENVELOPE.length
+  const roomH = ROOM02_ENVELOPE.height
+  const halfW = ROOM02_ENVELOPE.halfWidth
+  const zFront = ROOM02_ENVELOPE.zFront
 
   // Ambil data spesifik koleksi Ruang 02
   const dipoExhibit = useMemo(
@@ -417,31 +721,67 @@ export function GalleryRoom02({
 
   const mats = useMemo(() => {
     return {
-      navyWall: assetCache.getPBRMaterial('r2-navy-wall-velvet-22x28', 'fabric-velvet', {
-        color: C.navy,
-        repeat: [12, 4],
+      // FIX-01: Warm Neutral Honed Stone floor & shared contemporary heritage palette
+      honedStoneFloor: assetCache.getPBRMaterial('r2-floor-honed-stone', 'atrium-travertine-secondary', {
+        color: '#e0d8cb',
+        repeat: [7, 9],
+        roughness: 0.84,
+        metalness: 0.0,
+        roughnessMap: false,
+        normalScale: 0.22,
+        envMapIntensity: 0.28,
+        ao: true,
+        aoMapIntensity: 0.22,
+      }),
+      mineralSageWall: assetCache.getPBRMaterial('r2-wall-mineral-sage', 'atrium-plaster', {
+        color: '#AEBDB5',
+        repeat: [3, 1.5],
         roughness: 0.88,
-        metalness: 0.04,
-        normalScale: 0.45,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.25,
       }),
-      ivoryTrim: assetCache.getPBRMaterial('shared-plaster-ivory', 'plaster-white', { color: C.ivory, roughness: 0.7 }),
-      goldTrim: assetCache.getMaterial('r2-gold-trim', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.35, metalness: 0.85 })),
-      walnutWainscot: assetCache.getPBRMaterial('shared-wood-dark-28', 'wood-dark', { color: C.walnut, repeat: [7, 1], roughness: 0.5 }),
-      parquetFloor: assetCache.getPBRMaterial('shared-marble-dark-22x28', 'marble-light', {
-        color: '#505866',
-        repeat: [12, 15],
-        roughness: 0.52,
-        metalness: 0.04,
+      softGreyWall: assetCache.getPBRMaterial('r2-wall-soft-grey', 'atrium-plaster', {
+        color: '#D0D2CD',
+        repeat: [2, 2],
+        roughness: 0.84,
+        metalness: 0.0,
+        normalScale: 0.14,
+        envMapIntensity: 0.28,
+      }),
+      wallDarkBronze: assetCache.getPBRMaterial('r2-wall-dark-bronze', 'atrium-bronze-dark', {
+        color: '#66503A',
+        repeat: [1, 1],
+        roughness: 0.44,
+        metalness: 0.72,
+        normalScale: 0.18,
+        envMapIntensity: 0.36,
+      }),
+      neutralStone: assetCache.getPBRMaterial('r2-hero-neutral-stone', 'atrium-travertine-secondary', {
+        color: '#ded5c7',
+        repeat: [3, 2],
+        roughness: 0.85,
+        metalness: 0.0,
+        roughnessMap: false,
+        normalScale: 0.3,
+        envMapIntensity: 0.32,
+      }),
+      darkBronze: assetCache.getPBRMaterial('r2-hero-dark-bronze', 'atrium-bronze-dark', {
+        color: '#3b3026',
+        repeat: [1, 1],
+        roughness: 0.48,
+        metalness: 0.72,
         normalScale: 0.25,
-        envMapIntensity: 0.5,
+        envMapIntensity: 0.42,
       }),
-      carpetCrimson: assetCache.getMaterial('r2-carpet-crimson', () => new THREE.MeshStandardMaterial({ color: '#5b1e28', roughness: 0.92 })),
-      benchVelvet: assetCache.getPBRMaterial('r2-bench-velvet', 'fabric-velvet', { color: '#1b2f4a', repeat: [3, 2], roughness: 0.84 }),
-      boiserieBg: assetCache.getMaterial('r2-boiserie-bg', () => new THREE.MeshStandardMaterial({ color: '#182b45', roughness: 0.78 })),
-      ceilingRib: assetCache.getMaterial('r2-ceiling-rib', () => new THREE.MeshStandardMaterial({ color: C.warmIvory, roughness: 0.85 })),
-      coveGold: assetCache.getMaterial('r2-cove-gold', () => new THREE.MeshStandardMaterial({ color: '#fff8ea', emissive: '#ffdf9e', emissiveIntensity: 2.1 })),
-      canisterDark: assetCache.getMaterial('r2-canister-dark', () => new THREE.MeshStandardMaterial({ color: '#1a1917', roughness: 0.4, metalness: 0.7 })),
-      lensGlow: assetCache.getMaterial('r2-lens-glow', () => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6e0', emissiveIntensity: 5.0 })),
+      champagneBronze: assetCache.getPBRMaterial('r2-hero-champagne-bronze', 'subroom-brass-antique', {
+        color: '#c4ab82',
+        repeat: [1, 1],
+        roughness: 0.38,
+        metalness: 0.78,
+        normalScale: 0.2,
+        envMapIntensity: 0.48,
+      }),
     }
   }, [])
 
@@ -451,8 +791,6 @@ export function GalleryRoom02({
     const frontSideW = halfW - halfOpen
     return {
       borderTravertine: assetCache.getGeometry(`r2-border-trav-${dimKey}`, () => new THREE.BoxGeometry(0.35, 0.02, roomL)),
-      wainscotL: assetCache.getGeometry(`r2-wainscot-l-${dimKey}`, () => new THREE.BoxGeometry(roomL, 1.2, 0.06)),
-      goldTrimL: assetCache.getGeometry(`r2-gold-trim-l-${dimKey}`, () => new THREE.BoxGeometry(roomL, 0.04, 0.03)),
       wainscotFrontSide: assetCache.getGeometry(`r2-wainscot-fside-${dimKey}`, () => new THREE.BoxGeometry(frontSideW, 1.2, 0.06)),
       goldTrimFrontSide: assetCache.getGeometry(`r2-gold-trim-fside-${dimKey}`, () => new THREE.BoxGeometry(frontSideW, 0.04, 0.03)),
       frontWallCutout: assetCache.getGeometry(`r2-front-wall-cutout-${dimKey}`, () => {
@@ -474,186 +812,164 @@ export function GalleryRoom02({
         const geom = new THREE.ShapeGeometry(shape, 24)
         const uv = geom.attributes.uv
         for (let i = 0; i < uv.count; i++) {
-          uv.setXY(i, (uv.getX(i) + halfW) / roomW, uv.getY(i) / roomH)
+          uv.setXY(i, (uv.getX(i) + halfW) / roomW, (uv.getY(i) / roomH))
         }
         uv.needsUpdate = true
         return geom
       }),
-      cornice: assetCache.getGeometry(`r2-cornice-${dimKey}`, () => new THREE.BoxGeometry(0.75, 0.4, roomL)),
-      coveStrip: assetCache.getGeometry(`r2-cove-strip-${dimKey}`, () => new THREE.BoxGeometry(0.05, 0.04, roomL - 1.4)),
-      rib: assetCache.getGeometry(`r2-rib-${dimKey}`, () => new THREE.BoxGeometry(roomW - 1.5, 0.3, 0.38)),
-      ribTrim: assetCache.getGeometry(`r2-rib-trim-${dimKey}`, () => new THREE.BoxGeometry(roomW - 1.5, 0.02, 0.42)),
-      trackRod: assetCache.getGeometry(`r2-track-rod-${dimKey}`, () => new THREE.BoxGeometry(0.06, 0.06, roomL - 6)),
-      canister: assetCache.getGeometry('r2-canister-cyl', () => new THREE.CylinderGeometry(0.06, 0.07, 0.16, 16)),
-      canisterLens: assetCache.getGeometry('r2-canister-lens', () => new THREE.CircleGeometry(0.055, 16)),
-      pilaster: assetCache.getGeometry(`r2-pilaster-${dimKey}`, () => new THREE.BoxGeometry(0.32, roomH - 1.4, 0.16)),
-      pilasterTrim: assetCache.getGeometry('r2-pilaster-trim', () => new THREE.BoxGeometry(0.36, 0.08, 0.18)),
-      boiserieFrame: assetCache.getGeometry('r2-boiserie-frame', () => new THREE.BoxGeometry(3.4, 2.35, 0.05)),
-      boiserieInner: assetCache.getGeometry('r2-boiserie-inner', () => new THREE.BoxGeometry(3.18, 2.12, 0.03)),
-      carpetPlane: assetCache.getGeometry(`r2-carpet-${dimKey}`, () => new THREE.PlaneGeometry(3.4, 22.5)),
-      carpetBorder: assetCache.getGeometry(`r2-carpet-border-${dimKey}`, () => new THREE.PlaneGeometry(0.08, 22.5)),
+      inlayFrontStone: assetCache.getGeometry(`r2-inlay-front-stone-${dimKey}`, () => new THREE.PlaneGeometry(3.0, 10.95)),
+      inlayFrontBronze: assetCache.getGeometry(`r2-inlay-front-bronze-${dimKey}`, () => new THREE.PlaneGeometry(0.06, 10.95)),
+      inlayFrontChampagne: assetCache.getGeometry(`r2-inlay-front-champagne-${dimKey}`, () => new THREE.PlaneGeometry(0.018, 10.95)),
+      inlayRearStone: assetCache.getGeometry(`r2-inlay-rear-stone-${dimKey}`, () => new THREE.PlaneGeometry(3.0, 7.33)),
+      inlayRearBronze: assetCache.getGeometry(`r2-inlay-rear-bronze-${dimKey}`, () => new THREE.PlaneGeometry(0.06, 7.33)),
+      inlayRearChampagne: assetCache.getGeometry(`r2-inlay-rear-champagne-${dimKey}`, () => new THREE.PlaneGeometry(0.018, 7.33)),
       benchBase: assetCache.getGeometry('r2-bench-base', () => new THREE.BoxGeometry(0.75, 0.34, 2.4)),
       benchSeat: assetCache.getGeometry('r2-bench-seat', () => new THREE.BoxGeometry(0.95, 0.14, 2.7)),
     }
   }, [roomL, roomW, roomH, halfW])
 
-  const sideValuePanels = [
-    {
-      side: -1,
-      z: -4.8,
-      title: 'KEJUJURAN & KEBERANIAN',
-      body: 'Keteladanan Pangeran Diponegoro dalam menjunjung integritas, kebenaran, dan keberanian membela rakyat.',
-    },
-    {
-      side: -1,
-      z: 4.8,
-      title: 'KEADILAN & PENGABDIAN',
-      body: 'Nilai luhur kepahlawanan yang menjadi kompas moral sivitas akademika Universitas Diponegoro.',
-    },
-    {
-      side: 1,
-      z: -4.8,
-      title: 'AMANAT 9 JANUARI 1960',
-      body: 'Presiden Ir. Soekarno menganugerahkan nama Universitas Diponegoro di Semarang sebagai benteng patriotisme.',
-    },
-    {
-      side: 1,
-      z: 4.8,
-      title: 'PENEGERIAN 1960–1961',
-      body: 'Dikukuhkan melalui SK Mendikbud No. 101247/UU (1960) dan PP No. 7 Tahun 1961.',
-    },
-  ]
+  const frameSpecs = useMemo<ArchitecturalFrameSpec[]>(() => {
+    const copyByBayId: Record<
+      string,
+      { exhibitKey: 'diponegoro' | 'soekarno'; kicker: string; title: string; body: string }
+    > = {
+      'bay-left-1': {
+        exhibitKey: 'diponegoro',
+        kicker: 'Nilai Dasar • Sisi Kiri',
+        title: 'Kejujuran & Keberanian',
+        body: 'Keteladanan Pangeran Diponegoro dalam menjunjung integritas, kebenaran, dan keberanian membela rakyat.',
+      },
+      'bay-left-2': {
+        exhibitKey: 'soekarno',
+        kicker: 'Arsip Utama • 9 Januari 1960',
+        title: 'Amanat Presiden Soekarno: Penganugerahan Nama Undip',
+        body: 'Kepala Negara menganugerahkan nama Universitas Diponegoro di Semarang sebagai benteng kecerdasan dan patriotisme.',
+      },
+      'bay-left-3': {
+        exhibitKey: 'soekarno',
+        kicker: 'Landasan Hukum • 1960–1961',
+        title: 'Pengukuhan Status Negeri',
+        body: 'Ditetapkan melalui SK Mendikbud No. 101247/UU tanggal 3 Desember 1960 dan dikukuhkan lewat PP No. 7 Tahun 1961.',
+      },
+      'bay-right-1': {
+        exhibitKey: 'diponegoro',
+        kicker: 'Teladan Kepahlawanan • 1825–1830',
+        title: 'Api Perjuangan Pangeran Diponegoro',
+        body: 'Kepemimpinan yang pantang menyerah dan berakar kuat pada nilai spiritual serta kepedulian sosial bangsa.',
+      },
+      'bay-right-2': {
+        exhibitKey: 'soekarno',
+        kicker: 'Deklarasi Utama • 1960',
+        title: 'Benteng Kecerdasan & Patriotisme Bangsa',
+        body: '"Jadikanlah Universitas Diponegoro ini benteng kecerdasan dan nyala api patriotisme bangsa!" — Ir. Soekarno.',
+      },
+      'bay-right-3': {
+        exhibitKey: 'diponegoro',
+        kicker: 'Kompas Moral • Sivitas',
+        title: 'Keadilan & Pengabdian',
+        body: 'Nilai luhur kepahlawanan Diponegoro yang menjadi pedoman pengabdian seluruh sivitas akademika Universitas Diponegoro.',
+      },
+    }
+
+    return ROOM02_FOOTPRINTS.localFlatBays.map((bay) => ({
+      id: bay.id,
+      side: bay.side,
+      z: bay.z,
+      x: bay.x,
+      tier: bay.tier,
+      ...copyByBayId[bay.id],
+    }))
+  }, [])
 
   return (
     <group>
-      {/* 1. Lantai Kayu Parket Gelap Mewah + Karpet Kehormatan Lurus ke Patung Diponegoro */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={mats.parquetFloor}>
+      {/* 1. Lantai Warm Neutral Honed Stone + Architectural Bronze-Stone Axial Inlay */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={mats.honedStoneFloor} receiveShadow>
         <planeGeometry args={[roomW, roomL]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0.5]} material={mats.carpetCrimson} geometry={ceilGeoms.carpetPlane} />
-      {[-1.74, 1.74].map((bx) => (
-        <mesh key={`r2-cb-${bx}`} rotation={[-Math.PI / 2, 0, 0]} position={[bx, 0.015, 0.5]} material={mats.goldTrim} geometry={ceilGeoms.carpetBorder} />
+
+      {/* Segmen Inlay Depan (Entrance -> Central Circular Exhibition, Z: +2.65..+13.60) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 8.125]} material={mats.neutralStone} geometry={ceilGeoms.inlayFrontStone} receiveShadow />
+      {[-1.53, 1.53].map((bx) => (
+        <mesh key={`r2-inlay-fb-${bx}`} rotation={[-Math.PI / 2, 0, 0]} position={[bx, 0.004, 8.125]} material={mats.darkBronze} geometry={ceilGeoms.inlayFrontBronze} />
+      ))}
+      {[-1.47, 1.47].map((bx) => (
+        <mesh key={`r2-inlay-fc-${bx}`} rotation={[-Math.PI / 2, 0, 0]} position={[bx, 0.005, 8.125]} material={mats.champagneBronze} geometry={ceilGeoms.inlayFrontChampagne} />
       ))}
 
-      {/* Lis Tepi Marmer Travertine Pembatas Lantai */}
-      <mesh position={[-halfW + 0.18, 0.01, 0]} material={mats.ivoryTrim} geometry={ceilGeoms.borderTravertine} />
-      <mesh position={[halfW - 0.18, 0.01, 0]} material={mats.ivoryTrim} geometry={ceilGeoms.borderTravertine} />
-
-      {/* 2. Dinding Utama Navy Prussian Blue (Kiri, Kanan, Depan) + Pilaster & Sconce Paralel */}
-      {/* Dinding Kiri */}
-      <mesh position={[-halfW, roomH / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.navyWall}>
-        <planeGeometry args={[roomL, roomH]} />
-      </mesh>
-      {/* Wainscoting Bawah Kayu Walnut Dinding Kiri */}
-      <mesh position={[-halfW + 0.04, 0.6, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.wainscotL} />
-      <mesh position={[-halfW + 0.08, 1.22, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.goldTrim} geometry={ceilGeoms.goldTrimL} />
-
-      {/* Dinding Kanan */}
-      <mesh position={[halfW, roomH / 2, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.navyWall}>
-        <planeGeometry args={[roomL, roomH]} />
-      </mesh>
-      {/* Wainscoting Bawah Kayu Walnut Dinding Kanan */}
-      <mesh position={[halfW - 0.04, 0.6, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.wainscotL} />
-      <mesh position={[halfW - 0.08, 1.22, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.goldTrim} geometry={ceilGeoms.goldTrimL} />
-
-      {/* Ritme 6 Pilaster Klasik & Sconce Kuningan Paralel pada Dinding Kiri & Kanan */}
-      {[-1, 1].map((side) =>
-        [-12.0, -7.2, -2.4, 2.4, 7.2, 12.0].map((pz) => (
-          <group
-            key={`r2-pil-${side}-${pz}`}
-            position={[side * (halfW - 0.08), roomH / 2 + 0.45, pz]}
-            rotation={[0, side === -1 ? Math.PI / 2 : -Math.PI / 2, 0]}
-          >
-            <mesh geometry={ceilGeoms.pilaster} material={mats.ivoryTrim} />
-            <mesh position={[0, (roomH - 1.4) / 2 - 0.04, 0]} geometry={ceilGeoms.pilasterTrim} material={mats.goldTrim} />
-            <mesh position={[0, -(roomH - 1.4) / 2 + 0.04, 0]} geometry={ceilGeoms.pilasterTrim} material={mats.goldTrim} />
-            <HeritageWallSconce position={[0, -0.35, 0.09]} variant="classic" isMobile={isMobile} />
-          </group>
-        )),
-      )}
-
-      {/* 4 Panel Boiserie Nilai Kepahlawanan & Amanat Soekarno di Dinding Kiri & Kanan */}
-      {sideValuePanels.map((panel) => (
-        <group
-          key={`r2-panel-${panel.side}-${panel.z}`}
-          position={[panel.side * (halfW - 0.08), 3.15, panel.z]}
-          rotation={[0, panel.side === -1 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        >
-          <mesh geometry={ceilGeoms.boiserieFrame} material={mats.goldTrim} />
-          <mesh position={[0, 0, 0.025]} geometry={ceilGeoms.boiserieInner} material={mats.boiserieBg} />
-          <Text position={[0, 0.42, 0.05]} fontSize={0.2} maxWidth={2.75} textAlign="center" color={C.gold} anchorX="center" anchorY="middle">
-            {panel.title}
-          </Text>
-          <Text position={[0, -0.18, 0.05]} fontSize={0.13} maxWidth={2.75} textAlign="center" color={C.ivory} anchorX="center" anchorY="middle">
-            {panel.body}
-          </Text>
-        </group>
+      {/* Segmen Inlay Belakang (Central Circular Exhibition -> Statue Apron, Z: -9.98..-2.65) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, -6.315]} material={mats.neutralStone} geometry={ceilGeoms.inlayRearStone} receiveShadow />
+      {[-1.53, 1.53].map((bx) => (
+        <mesh key={`r2-inlay-rb-${bx}`} rotation={[-Math.PI / 2, 0, 0]} position={[bx, 0.004, -6.315]} material={mats.darkBronze} geometry={ceilGeoms.inlayRearBronze} />
+      ))}
+      {[-1.47, 1.47].map((bx) => (
+        <mesh key={`r2-inlay-rc-${bx}`} rotation={[-Math.PI / 2, 0, 0]} position={[bx, 0.005, -6.315]} material={mats.champagneBronze} geometry={ceilGeoms.inlayRearChampagne} />
       ))}
 
-      {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
-      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.navyWall} geometry={ceilGeoms.frontWallCutout} />
+      {/* Lis Tepi Warm Neutral Stone Pembatas Lantai */}
+      <mesh position={[-halfW + 0.18, 0.01, 0]} material={mats.neutralStone} geometry={ceilGeoms.borderTravertine} receiveShadow />
+      <mesh position={[halfW - 0.18, 0.01, 0]} material={mats.neutralStone} geometry={ceilGeoms.borderTravertine} receiveShadow />
+
+      {/* 2. Dinding Kiri & Kanan Cool Mineral Sage (#AEBDB5) + Symmetrical Recessed Panels */}
+      <SymmetricalMineralSageWalls halfWidth={halfW} roomLength={roomL} roomHeight={roomH} />
+
+      {/* 2B. Enam Architectural Frames pada Local Flat Bays (Phase 02.4) */}
+      {frameSpecs.map((spec) => {
+        const targetExhibit = spec.exhibitKey === 'diponegoro' ? dipoExhibit : soekarnoExhibit
+        return (
+          <ArchitecturalDisplayFrame
+            key={spec.id}
+            spec={spec}
+            centerY={1.85}
+            isHovered={hoveredId === spec.id}
+            isSelected={Boolean(targetExhibit && selectedHistoryId === targetExhibit.id)}
+            onSelect={(e) => {
+              if (targetExhibit) onSelectHistory(targetExhibit, e)
+            }}
+            onHover={onHover}
+          />
+        )
+      })}
+
+      {/* Dinding Depan (Cool Mineral Sage #AEBDB5 + Soft Architectural Grey #D0D2CD + Dark Warm Bronze #66503A) */}
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.mineralSageWall} geometry={ceilGeoms.frontWallCutout} receiveShadow />
       {[-1, 1].map((side) => {
         const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
         const sideW = halfW - halfOpen
         const sideX = side * (halfOpen + sideW / 2)
         return (
           <group key={`r2-front-trim-${side}`}>
-            <mesh position={[sideX, 0.6, zFront - 0.04]} rotation={[0, Math.PI, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.wainscotFrontSide} />
-            <mesh position={[sideX, 1.22, zFront - 0.08]} rotation={[0, Math.PI, 0]} material={mats.goldTrim} geometry={ceilGeoms.goldTrimFrontSide} />
+            <mesh position={[sideX, 0.6, zFront - 0.03]} rotation={[0, Math.PI, 0]} material={mats.softGreyWall} geometry={ceilGeoms.wainscotFrontSide} receiveShadow />
+            <mesh position={[sideX, 1.22, zFront - 0.06]} rotation={[0, Math.PI, 0]} material={mats.wallDarkBronze} geometry={ceilGeoms.goldTrimFrontSide} />
           </group>
         )
       })}
 
-      {/* 3. Plafon Kubah Berusuk Lengkung Klasik & Balok Cornice + Cove Gold */}
-      <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingRib}>
-        <planeGeometry args={[roomW, roomL]} />
-      </mesh>
-      <mesh position={[-halfW + 0.38, roomH - 0.2, 0]} material={mats.ivoryTrim} geometry={ceilGeoms.cornice} />
-      <mesh position={[halfW - 0.38, roomH - 0.2, 0]} material={mats.ivoryTrim} geometry={ceilGeoms.cornice} />
-      <mesh position={[-halfW + 0.78, roomH - 0.08, 0]} material={mats.coveGold} geometry={ceilGeoms.coveStrip} />
-      <mesh position={[halfW - 0.78, roomH - 0.08, 0]} material={mats.coveGold} geometry={ceilGeoms.coveStrip} />
-      {/* Rusuk Melintang Plafon Ivory (7 Bentang Classical Ribs) */}
-      {[-10.5, -7.0, -3.5, 0, 3.5, 7.0, 10.5].map((rz) => (
-        <group key={rz} position={[0, roomH - 0.15, rz]}>
-          <mesh material={mats.ceilingRib} geometry={ceilGeoms.rib} />
-          <mesh position={[0, -0.15, 0]} material={mats.goldTrim} geometry={ceilGeoms.ribTrim} />
-        </group>
-      ))}
+      {/* 3. Sculpted Contemporary Circular Oculus Ceiling (Phase 02.5) */}
+      <CircularOculusCeiling roomWidth={roomW} roomLength={roomL} roomHeight={roomH} />
 
-      {/* 4. Suspended Track Lighting di Koridor Tengah + Rangkaian Lampu Hias Regal Lantern Paralel */}
-      <group position={[0, roomH - 0.85, 0]}>
-        <mesh material={mats.canisterDark} geometry={ceilGeoms.trackRod} />
-        {[-9.6, -7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2, 9.6].map((zPos) => (
-          <group key={zPos} position={[0, -0.1, zPos]}>
-            <mesh material={mats.canisterDark} geometry={ceilGeoms.canister} />
-            <mesh position={[0, -0.09, 0]} material={mats.lensGlow} geometry={ceilGeoms.canisterLens} />
-          </group>
-        ))}
-      </group>
+      {/* 3C. Enam Suspended Radial Panels (Phase 02.7) */}
+      <SuspendedRadialPanels />
 
-      <ParallelDecorativeLights
-        variant="regal-lantern"
-        roomWidth={roomW}
-        roomLength={roomL}
-        ceilingY={roomH}
-        isMobile={isMobile}
-        active={active}
-      />
+      {/* 3B. Central Circular Exhibition Island (Phase 02.6) */}
+      <CentralCircularExhibition />
 
       {/* 4B. Diorama Sayap Koridor (Etalase Kaca Prisma, Kios Pidato Soekarno, & Bangku Rendah) */}
       <GabledArchivalVitrine
         position={[-6.2, 0, -2.0]}
         length={5.6}
-        onSelect={() => {
-          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit)
+        focusSide="left"
+        onSelect={(e) => {
+          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit, e)
         }}
         onHover={onHover}
       />
       <GabledArchivalVitrine
         position={[6.2, 0, -2.0]}
         length={5.6}
-        onSelect={() => {
-          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit)
+        focusSide="right"
+        onSelect={(e) => {
+          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit, e)
         }}
         onHover={onHover}
       />
@@ -662,8 +978,8 @@ export function GalleryRoom02({
         rotationY={-Math.PI / 5}
         isSelected={selectedHistoryId === 'archives-soekarno-1960'}
         isHovered={hoveredId === 'kiosk-soekarno'}
-        onClick={() => {
-          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit)
+        onClick={(e) => {
+          if (soekarnoExhibit) onSelectHistory(soekarnoExhibit, e)
         }}
         onHover={onHover}
       />
@@ -672,15 +988,16 @@ export function GalleryRoom02({
         [-6.2, -8.6],
       ].map(([bx, bz], i) => (
         <group key={`r2-bench-${i}`} position={[bx, 0, bz]}>
-          <mesh position={[0, 0.17, 0]} material={mats.walnutWainscot} geometry={ceilGeoms.benchBase} />
-          <mesh position={[0, 0.41, 0]} material={mats.benchVelvet} geometry={ceilGeoms.benchSeat} />
+          <mesh position={[0, 0.17, 0]} material={mats.darkBronze} geometry={ceilGeoms.benchBase} />
+          <mesh position={[0, 0.41, 0]} material={mats.neutralStone} geometry={ceilGeoms.benchSeat} receiveShadow />
         </group>
       ))}
 
-      {/* 5. DINDING BELAKANG MONUMENTAL: Recessed Portal Diponegoro & Amanat Penegerian */}
-      <MonumentalRecessedPortal
-        length={roomL}
+      {/* 5. DINDING BELAKANG MONUMENTAL: Monumental Axial Heritage Wall */}
+      <MonumentalHeroWall
         halfWidth={halfW}
+        roomHeight={roomH}
+        active={active}
         diponegoroExhibit={dipoExhibit}
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
@@ -704,9 +1021,9 @@ export function GalleryRoom02({
         />
       )}
 
-      {/* 8. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
+      {/* 8. Pencahayaan Arsitektural Berlapis Ruangan Museum (FIX-03: Calibrated for Limestone & Bronze) */}
       <SubRoomLighting
-        variant="slate-gallery"
+        variant="contemporary-heritage"
         ceilingY={6.2}
         roomWidth={roomW}
         roomLength={roomL}

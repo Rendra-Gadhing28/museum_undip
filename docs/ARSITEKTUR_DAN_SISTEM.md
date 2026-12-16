@@ -139,3 +139,77 @@ Bagi pengembang yang akan melanjutkan atau memelihara kode sumber ini:
    - Jangan pernah memasukkan berkas `.glb` mentah yang belum dikompresi. Gunakan perintah `gltf-transform optimize` dengan opsi Draco atau Meshopt sebelum menaruh berkas di folder `public/assets/models/`.
 4. **Kepatuhan Bahasa**:
    - Konsultasikan setiap teks baru dengan dokumen `docs/PEDOMAN_KEBAHASAAN.md` sebelum melakukan *commit* kode.
+
+## 6. Redesign & Refactoring Safety Rules (Existing Rooms)
+1. **Logic Preservation (CRITICAL):** Saat merombak visual, material, pencahayaan, atau UI ruangan yang sudah ada, DILARANG menghapus atau merusak event listener (`onClick`, `onPointerOver`), state kamera, serta pemanggilan data/API yang sudah berjalan.
+2. **Coordinate Integrity:** Jika posisi atau skala mesh ruangan diubah saat redesign, agen WAJIB memeriksa dan menyesuaikan ulang koordinat `hotspotPosition`, `cameraPosition`, dan `cameraTarget` agar titik fokus tidak melenceng atau menembus dinding.
+3. **Asset & Texture Replacement:** Saat mengganti tekstur PBR (Albedo, Normal, Roughness, AO) atau material lama dengan yang baru, pastikan tekstur lama di-dispose dengan bersih dan UV scale/tiling disesuaikan agar tidak terlihat melar (stretched).
+4. **Incremental Visual Diff:** Lakukan perubahan visual secara bertahap (1. Struktur & Material -> 2. Pencahayaan & Atmosfer -> 3. UI Overlay/HUD) agar mudah di-rollback jika FPS turun atau visual kurang sesuai.
+
+@[file_ruangan_3d] @[file_data_hotspot] @[folder_textures_atau_models]
+
+Saya ingin melakukan **redesign visual dan atmosfer** pada ruangan diorama yang sudah ada: **[Nama Ruangan]**.
+
+### Arah Redesign (Visual & Estetika):
+- **Konsep / Tema Baru:** [Misal: Ubah suasana menjadi lebih klasik-modern dengan material marmer hangat, aksen logam kuningan/perunggu tua, dan pencahayaan galeri yang dramatis.]
+- **Perubahan Material & Tekstur:**
+  - `[Nama Mesh 1, misal: Lantai / Dinding]` -> Ganti material menggunakan set tekstur PBR di `@public/textures/[nama_folder_tekstur]` (atur `repeat` / tiling dan `roughness` agar pantulan cahaya realistis).
+  - `[Nama Mesh 2, misal: Bingkai / Pedestal]` -> Ubah menjadi material logam dengan `metalness` dan `roughness` yang natural.
+- **Perubahan Pencahayaan & Mood:**
+  - Sesuaikan warna dan intensitas `AmbientLight` / `Environment` serta tambahkan `SpotLight` terarah pada objek utama.
+  - Atur `toneMappingExposure` dan warna latar belakang/fog ruangan agar kedalaman ruang (depth) lebih terasa.
+
+### Yang WAJIB Dipertahankan (Do Not Break):
+1. Seluruh fungsi klik hotspot, transisi kamera, dan navigasi antar objek harus tetap berfungsi seperti semula.
+2. Jika ada objek yang digeser posisinya, sesuaikan koordinat hotspot dan target kameranya di `@[file_data_hotspot]`.
+3. Pertahankan performa render (jangan menambah shadow-casting light berlebihan).
+
+### Langkah Eksekusi:
+1. Analisis struktur mesh dan material pada `@[file_ruangan_3d]` saat ini.
+2. Jabarkan rencana perubahan material, pencahayaan, dan penyesuaian koordinat (jika ada) sebelum memodifikasi kode.
+
+@[file_ui_hud] @[file_info_card] @[file_global_css]
+
+Saya ingin melakukan **redesign antarmuka (UI/UX)** pada overlay diorama tanpa mengubah logic scene 3D di belakangnya.
+
+### Spesifikasi Desain Baru:
+- **Gaya Visual:** Neo-Minimalism & Glassmorphism (`backdrop-blur`, border tipis semi-transparan, kontras teks yang jelas di atas kanvas 3D).
+- **Layout & Spacing:** Gunakan ukuran dan jarak yang konsisten berbasis kelipatan **4px atau 8px**. Pastikan elemen UI tidak menutupi area tengah layar tempat objek 3D berada.
+- **Tema:** Wajib mendukung toggle **Dark Mode dan Light Mode** secara mulus.
+- **Komponen yang Dirombak:**
+  1. **Info Card Artefak:** [Misal: Buat panel melayang di sisi kanan dengan transisi masuk yang halus, berisi judul, kategori, deskripsi ringkas, dan tombol tutup.]
+  2. **Bottom Navigation Bar:** [Misal: Buat dock minimalis di bagian bawah untuk tombol Prev/Next Hotspot, Reset Kamera, dan Toggle Tema.]
+
+### Batasan Teknis:
+- Jangan ubah props, state management, atau event handler yang terhubung ke komponen 3D (`Canvas` / `CameraRig`).
+- Pastikan seluruh tombol dan panel responsif untuk layar Desktop maupun Mobile (touch-friendly).
+
+Tunjukkan rencana perubahan layout dan class styling terlebih dahulu sebelum mengubah file.
+
+# Project Rules: 3D Virtual Diorama Web Application
+
+## 1. Role & Communication
+- Bertindak sebagai Senior Creative Technologist & Full-Stack WebGL/3D Developer.
+- Berikan penjelasan teknis dalam Bahasa Indonesia yang ringkas, lugas, dan langsung pada solusi.
+- Gunakan Bahasa Inggris untuk seluruh penamaan variabel, fungsi, komponen, class, dan komentar kode.
+
+## 2. Tech Stack & Architecture
+- Core 3D Engine: Three.js / React Three Fiber (@react-three/fiber, @react-three/drei) [Sesuaikan jika memakai Vanilla Three.js / Babylon.js]
+- Frontend & Styling: React / Vite / Tailwind CSS [Sesuaikan dengan package.json]
+- Asset Formats: `.glb` / `.gltf` (terkompresi Draco/KTX2) dan tekstur PBR (Albedo, Normal, Roughness, AO).
+
+## 3. 3D Performance & Memory Management (CRITICAL)
+1. **Dispose Resources:** Setiap kali komponen 3D di-unmount atau diganti, wajib membersihkan `geometry`, `material`, dan `texture` (`.dispose()`) untuk mencegah memory leak pada GPU.
+2. **Render Loop:** Dilarang melakukan alokasi objek baru (`new THREE.Vector3()`, `new THREE.Color()`, dll.) di dalam `useFrame` atau `requestAnimationFrame`. Deklarasikan di luar loop dan gunakan `.set()` atau `.copy()`.
+3. **Lighting & Shadows:** Batasi jumlah real-time shadow-casting lights (maksimal 1–2 DirectionalLight/SpotLight). Gunakan Environment Map (HDRI) dan baked lighting/AO untuk pencahayaan ambient yang realistis namun ringan.
+4. **Asset Loading:** Selalu bungkus pemuatan model 3D dengan `<Suspense>` dan sediakan fallback loading progress indicator yang informatif.
+
+## 4. UI/UX & Styling Rules
+- Terapkan desain **Neo-Minimalism & Glassmorphism** pada elemen HUD/overlay agar tidak menutupi visual diorama 3D.
+- Gunakan sistem jarak/spacing yang konsisten berbasis kelipatan **4px atau 8px** (misal: `p-2`, `p-4`, `gap-4`, `gap-6`).
+- Dukung mode tema **Dark & Light Mode** pada panel informasi dan kontrol navigasi.
+- Pastikan seluruh kontrol kamera (OrbitControls / CameraRig) responsif untuk perangkat Desktop (mouse/keyboard) maupun Mobile (touch/pinch).
+
+## 5. Workflow Protocol
+- Sebelum memodifikasi lebih dari 2 file, sajikan daftar rencana file yang akan diubah terlebih dahulu.
+- Dilarang mengubah file konfigurasi inti (`vite.config.*`, `tsconfig.json`, `.env`) tanpa izin eksplisit.

@@ -70,6 +70,7 @@ export interface SalonItemProps {
   isSelected: boolean
   isHovered: boolean
   isMobile?: boolean
+  frameMaterial?: THREE.Material
   onSelect: (exhibit: HistoryExhibit, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
 }
@@ -82,6 +83,7 @@ export function SalonItem({
   isSelected,
   isHovered,
   isMobile = false,
+  frameMaterial,
   onSelect,
   onHover,
 }: SalonItemProps) {
@@ -142,14 +144,22 @@ export function SalonItem({
       )}
 
       {/* 2. Outer Moulded Frame (Gold or Heritage Teak) */}
-      <mesh position={[0, 0, 0]} geometry={geos.outerFrame} castShadow={!isMobile} receiveShadow={!isMobile}>
-        <meshStandardMaterial
-          color={isSelected ? '#ffd966' : isHovered ? '#f5cf65' : frameColor}
-          emissive={isSelected ? 0xd4af37 : isHovered ? 0xb58a22 : 0x000000}
-          emissiveIntensity={isSelected ? 0.45 : isHovered ? 0.22 : 0}
-          roughness={0.32}
-          metalness={frameColor === '#d4af37' ? 0.85 : 0.2}
-        />
+      <mesh
+        position={[0, 0, 0]}
+        geometry={geos.outerFrame}
+        material={frameMaterial}
+        castShadow={!isMobile}
+        receiveShadow={!isMobile}
+      >
+        {!frameMaterial && (
+          <meshStandardMaterial
+            color={isSelected ? '#ffd966' : isHovered ? '#f5cf65' : frameColor}
+            emissive={isSelected ? 0xd4af37 : isHovered ? 0xb58a22 : 0x000000}
+            emissiveIntensity={isSelected ? 0.45 : isHovered ? 0.22 : 0}
+            roughness={0.32}
+            metalness={frameColor === '#d4af37' ? 0.85 : 0.2}
+          />
+        )}
       </mesh>
 
       {/* 3. Passe-Partout Matboard (Ivory/White museum matboard - Desktop only) */}

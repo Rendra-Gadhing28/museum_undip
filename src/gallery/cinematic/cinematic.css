@@ -37,7 +37,18 @@
 }
 
 .cinematic-title-screen {
-  background: radial-gradient(circle at 50% 45%, rgba(18, 14, 10, 0.48) 0%, rgba(7, 7, 10, 0.78) 68%, rgba(4, 4, 6, 0.92) 100%);
+  background: radial-gradient(circle at 50% 45%, rgba(6, 8, 12, 0.76) 0%, rgba(5, 6, 10, 0.88) 68%, rgba(3, 4, 7, 0.96) 100%);
+}
+
+.cinematic-title-screen.cin-phase-statement {
+  background: radial-gradient(circle at 50% 45%, rgba(6, 8, 12, 0.84) 0%, rgba(5, 6, 10, 0.92) 68%, rgba(3, 4, 7, 0.97) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.cinematic-statement-content,
+.cinematic-statement-actions {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
 }
 
 .cinematic-statement-screen {

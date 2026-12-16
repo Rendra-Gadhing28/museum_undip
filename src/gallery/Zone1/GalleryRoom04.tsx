@@ -1,15 +1,34 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { ThreeEvent } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import type { HistoryExhibit } from './data/exhibits'
 import { SalonItem } from './HistoryArchivesWing'
 import { PortalDoor } from './PortalDoor'
 import { RoomIntroBoard } from './RoomIntroBoard'
-import { SubRoomLighting } from './SubRoomLighting'
-import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
+import { HeritageWallSconce } from './ParallelDecorativeLights'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
+import { useGraphicsQuality } from '../graphics'
+import { Room04Architecture } from './Room04Architecture'
+import { Room04Atmosphere } from './Room04Atmosphere'
+import { Room04FloorReflection } from './Room04FloorReflection'
+import { Room04Lighting } from './Room04Lighting'
+import {
+  COLONNADE_Z_POSITIONS,
+  ROOM_HALF_WIDTH,
+  ROOM_HEIGHT,
+  ROOM_LENGTH,
+  ROOM_WIDTH,
+  ROOM_Z_BACK,
+  ROOM_Z_FRONT,
+} from './room04Dimensions'
+import {
+  createRoom04EnvMap,
+  createRoom04Materials,
+  disposeRoom04Materials,
+  setRoom04EnvIntensity,
+} from './room04Materials'
 
 interface GalleryRoom04Props {
   histories: HistoryExhibit[]
@@ -52,6 +71,7 @@ function ArchitecturalMaquettePedestal({
   title,
   subtitle,
   modelType = 'widya-puraya',
+  goldMaterial,
   isSelected = false,
   isHovered = false,
   onClick,
@@ -62,6 +82,7 @@ function ArchitecturalMaquettePedestal({
   title: string
   subtitle: string
   modelType?: 'pleburan' | 'widya-puraya' | 'rsnd-waduk'
+  goldMaterial: THREE.Material
   isSelected?: boolean
   isHovered?: boolean
   onClick?: () => void
@@ -74,11 +95,6 @@ function ArchitecturalMaquettePedestal({
         repeat: [2, 2],
         roughness: 0.85,
       }),
-      goldTrim: assetCache.getMaterial('r4-plinth-gold', () => new THREE.MeshStandardMaterial({
-        color: C.gold,
-        roughness: 0.35,
-        metalness: 0.85,
-      })),
       glass: assetCache.getMaterial('r4-vit-glass', () => new THREE.MeshStandardMaterial({
         color: C.glass,
         transparent: true,
@@ -151,7 +167,7 @@ function ArchitecturalMaquettePedestal({
       {/* 1. Pedestal Hitam Minimalis */}
       <mesh position={[0, 0.42, 0]} material={mats.blackPlinth} geometry={geos.plinth} />
       {/* Garis Aksen Emas Bawah */}
-      <mesh position={[0, 0.845, 0]} material={mats.goldTrim} geometry={geos.goldTrim} />
+      <mesh position={[0, 0.845, 0]} material={goldMaterial} geometry={geos.goldTrim} />
 
       {/* 2. Pelat Dasar Maket Arsitektur */}
       <mesh position={[0, 0.865, 0]} material={mats.modelBase} geometry={geos.modelBase} />
@@ -182,7 +198,7 @@ function ArchitecturalMaquettePedestal({
             {/* Menara Jam Pusat Ikonik Widya Puraya */}
             <mesh position={[0, 0.38, 0]} material={mats.modelWhite} geometry={geos.wpTower} />
             {/* Atap Limas Emas Khas Widya Puraya */}
-            <mesh position={[0, 0.58, 0]} rotation={[0, Math.PI / 4, 0]} material={mats.goldTrim} geometry={geos.wpRoof} />
+            <mesh position={[0, 0.58, 0]} rotation={[0, Math.PI / 4, 0]} material={goldMaterial} geometry={geos.wpRoof} />
           </group>
         )}
 
@@ -243,12 +259,12 @@ export function GalleryRoom04({
   onHover,
   onExitRoom,
 }: GalleryRoom04Props) {
-  const roomW = 23.0
-  const roomL = 28.0
-  const roomH = 6.6
-  const halfW = roomW / 2
-  const zFront = roomL / 2
-  const zBack = -roomL / 2
+  const roomW = ROOM_WIDTH
+  const roomL = ROOM_LENGTH
+  const roomH = ROOM_HEIGHT
+  const halfW = ROOM_HALF_WIDTH
+  const zFront = ROOM_Z_FRONT
+  const zBack = ROOM_Z_BACK
 
   // Pengelompokan 6 Koleksi Sejarah Transformasi Fisik (kronologis kiri ke kanan)
   const leftExhibits = useMemo(() => {
@@ -262,21 +278,46 @@ export function GalleryRoom04({
     [histories],
   )
 
+  const { gl } = useThree()
+  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
+  const usePlanarReflection = active && !isMobile && !isLowQuality && !isMediumQuality
+
+  const room04Mats = useMemo(() => createRoom04Materials(), [])
+  useEffect(() => {
+    return () => {
+      disposeRoom04Materials(room04Mats)
+    }
+  }, [room04Mats])
+
+  useEffect(() => {
+    const envTarget = createRoom04EnvMap(gl)
+    const envMats = [
+      room04Mats.goldPatina,
+      room04Mats.goldPlain,
+      room04Mats.goldFloorInlay,
+      room04Mats.floorBlack,
+    ]
+    for (const mat of envMats) {
+      mat.envMap = envTarget.texture
+      mat.envMapIntensity = 0
+      mat.needsUpdate = true
+    }
+    return () => {
+      for (const mat of envMats) {
+        mat.envMap = null
+        mat.envMapIntensity = 1
+      }
+      envTarget.dispose()
+    }
+  }, [gl, room04Mats])
+
+  useEffect(() => {
+    setRoom04EnvIntensity(room04Mats, active)
+  }, [active, room04Mats])
+
   const mats = useMemo(() => {
     return {
-      lightWall: assetCache.getPBRMaterial('shared-plaster-ivory-23x28', 'plaster-white', { color: C.lightWall, repeat: [6, 4], roughness: 0.88 }),
-      greigePanel: assetCache.getMaterial('r4-greige-panel', () => new THREE.MeshStandardMaterial({ color: C.greige, roughness: 0.85 })),
-      floorOak: assetCache.getPBRMaterial('shared-floor-light-23x28', 'marble-light', {
-        color: '#f5f0e6',
-        repeat: [14, 17],
-        roughness: 0.18,
-        metalness: 0.08,
-        normalScale: 0.35,
-      }),
-      gridCeiling: assetCache.getMaterial('r4-grid-ceiling', () => new THREE.MeshStandardMaterial({ color: C.gridBlack, roughness: 0.95, wireframe: true })),
-      ceilingBack: assetCache.getMaterial('r4-ceiling-back', () => new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.9 })),
       blueprintRibbon: assetCache.getMaterial('r4-blueprint-ribbon', () => new THREE.MeshStandardMaterial({ color: '#f7f4ed', roughness: 0.7 })),
-      goldTrim: assetCache.getMaterial('r4-gold-trim', () => new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.35, metalness: 0.85 })),
       navyRibbon: assetCache.getMaterial('r4-navy-ribbon', () => new THREE.MeshStandardMaterial({ color: '#12233d', roughness: 0.72 })),
       finDark: assetCache.getMaterial('r4-fin-dark', () => new THREE.MeshStandardMaterial({ color: '#1a1d24', roughness: 0.45, metalness: 0.65 })),
       benchSeat: assetCache.getMaterial('r4-bench-seat', () => new THREE.MeshStandardMaterial({ color: '#273447', roughness: 0.78 })),
@@ -316,26 +357,26 @@ export function GalleryRoom04({
       }),
       blueprintRibbon: assetCache.getGeometry(`r4-bp-ribbon-${dimKey}`, () => new THREE.BoxGeometry(roomL - 4.0, 2.35, 0.04)),
       navyRibbon: assetCache.getGeometry(`r4-navy-ribbon-geo-${dimKey}`, () => new THREE.BoxGeometry(roomL - 4.4, 0.56, 0.06)),
-      wallFin: assetCache.getGeometry(`r4-wall-fin-${dimKey}`, () => new THREE.BoxGeometry(0.18, roomH - 0.6, 0.28)),
-      wallFinTrim: assetCache.getGeometry(`r4-wall-fin-trim-${dimKey}`, () => new THREE.BoxGeometry(0.03, roomH - 0.6, 0.04)),
       floorInlayLong: assetCache.getGeometry(`r4-inlay-long-${dimKey}`, () => new THREE.PlaneGeometry(0.06, 21.5)),
       floorInlayCross: assetCache.getGeometry(`r4-inlay-cross-${dimKey}`, () => new THREE.PlaneGeometry(6.4, 0.06)),
       benchBase: assetCache.getGeometry('r4-bench-base', () => new THREE.BoxGeometry(0.75, 0.34, 2.2)),
       benchSeat: assetCache.getGeometry('r4-bench-seat-geo', () => new THREE.BoxGeometry(0.92, 0.12, 2.4)),
-      ceiling: assetCache.getGeometry(`r4-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
-      gridCeiling: assetCache.getGeometry(`r4-grid-ceiling-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL, 28, 32)),
     }
   }, [roomW, roomL, roomH, halfW])
 
   return (
     <group>
-      {/* 1. Lantai Kayu Ek Terang Bersih + Inlay Garis Kuningan Promenade */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={mats.floorOak} geometry={geos.floor} />
+      {/* 1. Lantai Obsidian (+ Pantulan Planar khusus Desktop High saat aktif) + Inlay Garis Emas Promenade */}
+      {usePlanarReflection ? (
+        <Room04FloorReflection />
+      ) : (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={room04Mats.floorBlack} geometry={geos.floor} />
+      )}
       {[-3.2, 3.2].map((ix) => (
-        <mesh key={`r4-inlay-l-${ix}`} rotation={[-Math.PI / 2, 0, 0]} position={[ix, 0.006, 0]} material={mats.goldTrim} geometry={geos.floorInlayLong} />
+        <mesh key={`r4-inlay-l-${ix}`} rotation={[-Math.PI / 2, 0, 0]} position={[ix, 0.006, 0]} material={room04Mats.goldPlain} geometry={geos.floorInlayLong} />
       ))}
       {[-10.75, 10.75].map((iz) => (
-        <mesh key={`r4-inlay-c-${iz}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, iz]} material={mats.goldTrim} geometry={geos.floorInlayCross} />
+        <mesh key={`r4-inlay-c-${iz}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, iz]} material={room04Mats.goldPlain} geometry={geos.floorInlayCross} />
       ))}
 
       {/* 4 Bangku Galeri Kontemporer Rendah di Sayap Koridor */}
@@ -348,32 +389,30 @@ export function GalleryRoom04({
         )),
       )}
 
-      {/* 2. Dinding Galeri Kontemporer Warm Greige & Ivory */}
+      {/* 2. Dinding Galeri Klasik (#26323E) */}
       {/* Dinding Kiri */}
-      <mesh position={[-halfW, roomH / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.lightWall} geometry={geos.sideWall} />
+      <mesh position={[-halfW, roomH / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={room04Mats.wall} geometry={geos.sideWall} />
       {/* Dinding Kanan */}
-      <mesh position={[halfW, roomH / 2, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.lightWall} geometry={geos.sideWall} />
+      <mesh position={[halfW, roomH / 2, 0]} rotation={[0, -Math.PI / 2, 0]} material={room04Mats.wall} geometry={geos.sideWall} />
       {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
-      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.lightWall} geometry={geos.frontWallCutout} />
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={room04Mats.wall} geometry={geos.frontWallCutout} />
 
-      {/* Sirip Arsitektural & Sconce Modern Paralel di Dinding Kiri & Kanan */}
+      {/* Sconce Modern Paralel di Dinding Kiri & Kanan */}
       {[-1, 1].map((side) =>
-        [-12.0, -4.0, 4.0, 12.0].map((fz) => (
-          <group
-            key={`r4-fin-${side}-${fz}`}
-            position={[side * (halfW - 0.14), roomH / 2, fz]}
-            rotation={[0, side === -1 ? Math.PI / 2 : -Math.PI / 2, 0]}
-          >
-            <mesh material={mats.finDark} geometry={geos.wallFin} />
-            <mesh position={[0, 0, 0.15]} material={mats.goldTrim} geometry={geos.wallFinTrim} />
-            <HeritageWallSconce position={[0, -0.35, 0.16]} variant="modern" isMobile={isMobile} />
-          </group>
+        COLONNADE_Z_POSITIONS.map((fz) => (
+          <HeritageWallSconce
+            key={`r4-sconce-${side}-${fz}`}
+            position={[side * (halfW - 0.02), 2.95, fz]}
+            rotationY={side === -1 ? Math.PI / 2 : -Math.PI / 2}
+            variant="modern"
+            isMobile={isMobile}
+          />
         )),
       )}
 
       {/* 3. DINDING BELAKANG: Papan Persegi Panjang Menempel Dinding Ruang Widya Puraya */}
       <group position={[0, 0, zBack]}>
-        <mesh position={[0, roomH / 2, 0]} material={mats.greigePanel} geometry={geos.frontWall} />
+        <mesh position={[0, roomH / 2, 0]} material={room04Mats.wall} geometry={geos.frontWall} />
 
         <RoomIntroBoard
           roomId="pembangunan-kampus"
@@ -417,6 +456,7 @@ export function GalleryRoom04({
                 isSelected={selectedHistoryId === item.id}
                 isHovered={hoveredId === item.id}
                 isMobile={isMobile}
+                frameMaterial={room04Mats.goldPlain}
                 onSelect={onSelectHistory}
                 onHover={onHover}
               />
@@ -453,6 +493,7 @@ export function GalleryRoom04({
                 isSelected={selectedHistoryId === item.id}
                 isHovered={hoveredId === item.id}
                 isMobile={isMobile}
+                frameMaterial={room04Mats.goldPlain}
                 onSelect={onSelectHistory}
                 onHover={onHover}
               />
@@ -469,6 +510,7 @@ export function GalleryRoom04({
           title="MAKET KAMPUS PLEBURAN (1969)"
           subtitle="Cikal Bakal Kampus Awal Fakultas & Rektorat Lama"
           modelType="pleburan"
+          goldMaterial={room04Mats.goldPlain}
           isSelected={selectedHistoryId === 'early-campus-pleburan'}
           isHovered={hoveredId === 'MAKET KAMPUS PLEBURAN (1969)'}
           onClick={() => {
@@ -486,6 +528,7 @@ export function GalleryRoom04({
           title="MAKET IKONIK: WIDYA PURAYA (1993)"
           subtitle="Ikon Menara Jam & Pusat Administrasi Kampus Tembalang"
           modelType="widya-puraya"
+          goldMaterial={room04Mats.goldPlain}
           isSelected={selectedHistoryId === 'history-widya-puraya'}
           isHovered={hoveredId === 'MAKET IKONIK: WIDYA PURAYA (1993)'}
           onClick={() => {
@@ -503,6 +546,7 @@ export function GalleryRoom04({
           title="MAKET RSND & WADUK KONSERVASI"
           subtitle="Fasilitas Kesehatan Modern & Sabuk Hijau Eco-Campus"
           modelType="rsnd-waduk"
+          goldMaterial={room04Mats.goldPlain}
           isSelected={selectedHistoryId === 'history-rsnd'}
           isHovered={hoveredId === 'MAKET RSND & WADUK KONSERVASI'}
           onClick={() => {
@@ -513,18 +557,8 @@ export function GalleryRoom04({
         />
       </group>
 
-      {/* 8. Plafon Kisi-Kisi Industri Hitam Modern & Lampu Hias Architectural Halo Paralel */}
-      <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingBack} geometry={geos.ceiling} />
-      <mesh position={[0, roomH - 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.gridCeiling} geometry={geos.gridCeiling} />
-
-      <ParallelDecorativeLights
-        variant="architectural-halo"
-        roomWidth={roomW}
-        roomLength={roomL}
-        ceilingY={roomH}
-        isMobile={isMobile}
-        active={active}
-      />
+      {/* 8. Arsitektur Klasik Ruang 4 (Colonnade, Entablatur, Drum, Plafon Berlubang, Kubah & Oculus, Cincin Lantai, Baseboard) */}
+      <Room04Architecture materials={room04Mats} />
 
       {/* 9. Pintu Keluar ke Base Zone (disembunyikan saat preview Atrium agar daun pintu tidak menghalangi kaca) */}
       {active && (
@@ -541,15 +575,9 @@ export function GalleryRoom04({
         />
       )}
 
-      {/* 10. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
-      <SubRoomLighting
-        variant="bright-ivory"
-        ceilingY={6.0}
-        roomWidth={roomW}
-        roomLength={roomL}
-        isMobile={isMobile}
-        isPreviewMode={!active}
-      />
+      {/* 10. Pencahayaan & Atmosfer Ruang 4 (aktif hanya saat berada di dalam Ruang 4) */}
+      <Room04Lighting active={active} isMobile={isMobile} />
+      <Room04Atmosphere active={active} isMobile={isMobile} />
     </group>
   )
 }
