@@ -8,6 +8,11 @@ export const QUALITY = {
     microDetailBump: false,
     particles: 1.0,
     shadows: false,
+    sunShadowMapSize: 2048,
+    spotShadowMapSize: 1024,
+    textureScale: 1.0,
+    anisotropy: 8,
+    maxDynamicLights: 16,
   },
 }
 

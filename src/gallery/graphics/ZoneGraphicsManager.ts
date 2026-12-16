@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import {
   ZONE_GFX,
+  getQualityPreset,
   type GFXMode,
   type ZoneId,
 } from './zoneGfxConfig'
@@ -168,14 +169,14 @@ class ZoneGraphicsManagerClass {
     const cfg = ZONE_GFX[zoneId]
 
     const isLow = this.qualityMode === 'low'
-    const isMed = this.qualityMode === 'medium'
+    const preset = getQualityPreset(this.qualityMode)
 
     // 1. Konfigurasi Renderer Utama (Khusus Zona 1: high-fidelity HDR ACES Filmic + pixel ratio tajam)
     gl.outputColorSpace = THREE.SRGBColorSpace
     gl.toneMapping = zoneId === 'zone1' ? THREE.ACESFilmicToneMapping : cfg.toneMapping
     gl.toneMappingExposure = zoneId === 'zone1' && !isLow ? 0.92 : 1.0
     gl.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, isLow ? 1.0 : isMed ? 1.25 : zoneId === 'zone1' ? 1.5 : 1.25),
+      Math.min(window.devicePixelRatio || 1, zoneId === 'zone1' ? preset.pixelRatioMax : Math.min(preset.pixelRatioMax, 1.25)),
     )
 
     // 2. Aktifkan PCFShadowMap saat High, matikan sepenuhnya saat Low.
@@ -201,7 +202,7 @@ class ZoneGraphicsManagerClass {
       lightCount: counts.lights,
       shadowCastersCount: counts.shadowCasters,
       shadowReceiversCount: counts.shadowReceivers,
-      shadowMapSize: isLow ? 0 : isMed ? 2048 : zoneId === 'zone1' ? 2048 : cfg.shadowMapSize,
+      shadowMapSize: !preset.shadows ? 0 : zoneId === 'zone1' ? preset.sunShadowMapSize : Math.min(preset.sunShadowMapSize, cfg.shadowMapSize),
       shadowFilterType: isLow ? 'None (Off)' : zoneId === 'zone1' ? 'PCF' : 'PCFSoft',
       pbrMaterialsCount: 0,
       textureCount: gl.info.memory.textures,

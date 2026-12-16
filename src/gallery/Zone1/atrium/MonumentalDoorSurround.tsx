@@ -8,6 +8,7 @@ import { createLaurelMedallionGeometry } from './geometry/ornaments'
 import { createFlutedShaftGeometry, getAtticBaseProfile } from './geometry/profiles'
 import { applyWorldBoxUVs } from './geometry/uvUtils'
 import { WorldUVBox } from './geometry/WorldUVBox'
+import { StaticMergeGroup } from './geometry/StaticMergeGroup'
 import { createArchivoltGeometry, createKeystoneGeometry } from '../room01/room01Geometry'
 import { getAtriumPBRMaterials } from './materials'
 
@@ -261,13 +262,13 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
             <instancedMesh
               ref={dentilInstRef}
               args={[geoms.dentilBlock, mats.frieze, columnMatrices.dentilMats.length]}
-              castShadow
               receiveShadow
             />
           )}
         </group>
       )}
 
+      <StaticMergeGroup name="MonumentalDoorSurroundMerged" chunkSize={16}>
       {portals.map((portal) => {
         const isTriangular = portal.id === 'yayasan-pendiri' || portal.id === 'rektorat-pimpinan'
         const isMezzanine = portal.id === 'muladi-dome'
@@ -281,7 +282,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
             {/* 1. Open Semicircular Archway Jambs, Recessed Moldings, Impost Blocks, Layered Archivolts & Keystone */}
             {[-1.63, 1.63].map((jx) => (
               <group key={`jamb-${jx}`}>
-                <mesh position={[jx, 1.625, 0.14]} castShadow receiveShadow material={mats.stone}>
+                <mesh position={[jx, 1.625, 0.14]} receiveShadow material={mats.stone}>
                   <WorldUVBox args={[0.18, 3.25, 0.24]} metersPerTile={2.0} />
                 </mesh>
                 {/* Sculpted Vertical Jamb Panel Bead */}
@@ -293,10 +294,10 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
                   <WorldUVBox args={[0.24, 0.28, 0.28]} metersPerTile={2.0} />
                 </mesh>
                 {/* Molded Impost Block at springing line (y = 3.25m) */}
-                <mesh position={[jx, 3.22, 0.16]} castShadow receiveShadow material={mats.frieze}>
+                <mesh position={[jx, 3.22, 0.16]} receiveShadow material={mats.frieze}>
                   <WorldUVBox args={[0.32, 0.12, 0.30]} metersPerTile={2.0} />
                 </mesh>
-                <mesh position={[jx, 3.31, 0.17]} castShadow receiveShadow material={mats.stone}>
+                <mesh position={[jx, 3.31, 0.17]} receiveShadow material={mats.stone}>
                   <WorldUVBox args={[0.36, 0.08, 0.34]} metersPerTile={2.0} />
                 </mesh>
               </group>
@@ -389,7 +390,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
               <group position={[0, 6.30, 0.26]}>
                 <mesh geometry={geoms.triPediment} material={mats.stone} castShadow receiveShadow />
                 {!isLowQuality && (
-                  <mesh position={[0, 0.42, 0.26]} geometry={geoms.medallion} material={mats.stoneDark} castShadow />
+                  <mesh position={[0, 0.42, 0.26]} geometry={geoms.medallion} material={mats.stoneDark} />
                 )}
               </group>
             )}
@@ -415,7 +416,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
                 <mesh position={[0, 0.25, 0]} castShadow material={mats.stoneDark}>
                   <WorldUVBox args={[0.68, 0.5, 0.44]} metersPerTile={2.0} />
                 </mesh>
-                <mesh position={[0, 0.72, 0]} castShadow material={mats.bronze}>
+                <mesh position={[0, 0.72, 0]} material={mats.bronze}>
                   <sphereGeometry args={[0.24, 14, 10]} />
                 </mesh>
               </group>
@@ -423,6 +424,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
           </group>
         )
       })}
+      </StaticMergeGroup>
     </group>
   )
 }

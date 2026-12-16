@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { getQualityPreset } from '../../graphics/zoneGfxConfig'
 
 interface AtriumLightingProps {
   castShadows?: boolean
@@ -30,7 +31,11 @@ export function AtriumLighting({
   const sunTargetRef = useRef<THREE.Object3D>(null)
   const statueKeyTargetRef = useRef<THREE.Object3D>(null)
 
-  const sunShadowSize: [number, number] = isMobile ? [1024, 1024] : [2048, 2048]
+  const preset = getQualityPreset(isLowQuality ? 'low' : isMediumQuality ? 'medium' : 'high')
+  const sunDim = isMobile ? Math.min(preset.sunShadowMapSize, 1024) : preset.sunShadowMapSize
+  const spotDim = isMobile ? Math.min(preset.spotShadowMapSize, 512) : preset.spotShadowMapSize
+  const sunShadowSize: [number, number] = [sunDim, sunDim]
+  const spotShadowSize: [number, number] = [spotDim, spotDim]
   const fillScale = isLowQuality ? 0 : isMediumQuality || isMobile ? 0.9 : 1.0
 
   useEffect(() => {
@@ -63,12 +68,12 @@ export function AtriumLighting({
             intensity={isLowQuality ? 1.55 : 1.85}
             castShadow={castShadows && !isLowQuality}
             shadow-mapSize={sunShadowSize}
-            shadow-camera-near={5.0}
-            shadow-camera-far={75.0}
-            shadow-camera-left={-28}
-            shadow-camera-right={28}
-            shadow-camera-top={36}
-            shadow-camera-bottom={-30}
+            shadow-camera-near={10.0}
+            shadow-camera-far={66.0}
+            shadow-camera-left={-24}
+            shadow-camera-right={24}
+            shadow-camera-top={34}
+            shadow-camera-bottom={-24}
             shadow-bias={-0.00018}
             shadow-normalBias={0.024}
           />
@@ -89,7 +94,7 @@ export function AtriumLighting({
         penumbra={0.65}
         decay={1.5}
         castShadow={castShadows && !isLowQuality}
-        shadow-mapSize={isMediumQuality || isMobile ? [512, 512] : [1024, 1024]}
+        shadow-mapSize={spotShadowSize}
         shadow-bias={-0.0002}
       />
 

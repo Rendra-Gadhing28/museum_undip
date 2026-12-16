@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { assetCache } from './cache'
+import { useGraphicsQuality } from '../graphics'
 
 interface ChandelierDef {
   pos: [number, number, number]
@@ -21,6 +22,7 @@ const CHANDELIER_DEFS: ChandelierDef[] = [
  * - Point light dinamis dikonsolidasikan menjadi 1 lampu sentral hangat.
  */
 export function AtriumChandeliers({ isMobile }: { isMobile?: boolean }) {
+  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const mats = useMemo(() => {
     return {
       brass: assetCache.getMaterial('chan-brass', () => new THREE.MeshStandardMaterial({
@@ -177,8 +179,8 @@ export function AtriumChandeliers({ isMobile }: { isMobile?: boolean }) {
         frustumCulled={false}
       />
 
-      {/* 5. Satu Cahaya Sentral Warm Amber Chandelier Teroptimasi */}
-      {!isMobile && (
+      {/* 5. Satu Cahaya Sentral Warm Amber Chandelier Teroptimasi (hanya HIGH desktop) */}
+      {!isMobile && !isLowQuality && !isMediumQuality && (
         <pointLight
           position={[0, 10.0, -1.0]}
           color="#fff2ce"

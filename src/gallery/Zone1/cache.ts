@@ -163,7 +163,7 @@ class AssetCache {
 
       const finalizeTexture = (tex: THREE.Texture) => {
         tex.colorSpace = item.isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
-        tex.anisotropy = QUALITY.current.pixelRatioMax >= 1.4 ? 8 : QUALITY.current.pixelRatioMax >= 1.15 ? 4 : 2
+        tex.anisotropy = QUALITY.current.anisotropy
         if (item.repeat) {
           tex.wrapS = THREE.RepeatWrapping
           tex.wrapT = THREE.RepeatWrapping

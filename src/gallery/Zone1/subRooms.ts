@@ -1,6 +1,20 @@
 import type { Founder, HistoryExhibit } from './data/exhibits'
 import { HISTORY_EXHIBITS, UNDIP_FOUNDERS_5, UNDIP_LEADERSHIP_13 } from './data/exhibits'
 import { EYE_HEIGHT, HALL } from './layout'
+import { ROOM02_ENVELOPE, ROOM02_PLANNED_OBSTACLES } from './room02Layout'
+import {
+  BENCH_HALF_X,
+  BENCH_HALF_Z,
+  BENCH_X_POSITIONS,
+  BENCH_Z_POSITIONS,
+  COLONNADE_X,
+  COLONNADE_Z_POSITIONS,
+  COLUMN_OBSTACLE_HALF,
+  COLUMN_TOTAL_HEIGHT,
+  PEDESTAL_BASE_HALF_X,
+  PEDESTAL_BASE_HALF_Z,
+  ROOM04_PEDESTAL_SPECS,
+} from './room04Dimensions'
 
 export type Zone1RoomId =
   | 'yayasan-pendiri'
@@ -154,6 +168,8 @@ export interface SubRoomDimensions {
  * Menghitung dimensi ruangan sub-bab secara dinamis menyesuaikan ID ruang atau jumlah konten/arsip.
  * Khusus Ruang 01 (yayasan-pendiri) memakai proporsi Immersive Historical Exhibition Gallery (20m x 28m x 8.2m).
  */
+export const ROOM05_COLUMN_Z_POSITIONS = [-11.4, -1.8, 9.1, 11.6] as const
+
 export function computeSubRoomDimensions(
   totalItems: number,
   roomId?: Zone1RoomId,
@@ -181,24 +197,15 @@ export function computeSubRoomDimensions(
   }
 
   if (roomId === 'penegerian-soekarno') {
-    const halfWidth = 11.0
-    const length = 28.0
-    const height = 6.8
-    const zFront = length / 2
-    const zBack = -length / 2
     return {
-      halfWidth,
-      length,
-      height,
-      zFront,
-      zBack,
-      spawnPosition: [0, EYE_HEIGHT, zFront - 2.4],
-      bounds: {
-        minX: -(halfWidth - 0.9),
-        maxX: halfWidth - 0.9,
-        minZ: zBack + 0.9,
-        maxZ: zFront - 0.9,
-      },
+      halfWidth: ROOM02_ENVELOPE.halfWidth,
+      length: ROOM02_ENVELOPE.length,
+      height: ROOM02_ENVELOPE.height,
+      zFront: ROOM02_ENVELOPE.zFront,
+      zBack: ROOM02_ENVELOPE.zBack,
+      spawnPosition: ROOM02_ENVELOPE.spawnPosition,
+      bounds: { ...ROOM02_ENVELOPE.bounds },
+      obstacles: ROOM02_PLANNED_OBSTACLES,
     }
   }
 
@@ -230,6 +237,36 @@ export function computeSubRoomDimensions(
     const height = 6.6
     const zFront = length / 2
     const zBack = -length / 2
+    const obstacles: SubRoomObstacle[] = [
+      // 8 Kolom Korintus
+      ...[-1, 1].flatMap((side) =>
+        COLONNADE_Z_POSITIONS.map((cz) => ({
+          minX: side * COLONNADE_X - COLUMN_OBSTACLE_HALF,
+          maxX: side * COLONNADE_X + COLUMN_OBSTACLE_HALF,
+          minZ: cz - COLUMN_OBSTACLE_HALF,
+          maxZ: cz + COLUMN_OBSTACLE_HALF,
+          maxY: COLUMN_TOTAL_HEIGHT,
+        })),
+      ),
+      // 3 Pedestal Maket
+      ...ROOM04_PEDESTAL_SPECS.map((p) => ({
+        minX: -(PEDESTAL_BASE_HALF_X * p.scale),
+        maxX: PEDESTAL_BASE_HALF_X * p.scale,
+        minZ: p.z - PEDESTAL_BASE_HALF_Z * p.scale,
+        maxZ: p.z + PEDESTAL_BASE_HALF_Z * p.scale,
+        maxY: p.maxY,
+      })),
+      // 4 Bangku Galeri
+      ...BENCH_X_POSITIONS.flatMap((bx) =>
+        BENCH_Z_POSITIONS.map((bz) => ({
+          minX: bx - BENCH_HALF_X,
+          maxX: bx + BENCH_HALF_X,
+          minZ: bz - BENCH_HALF_Z,
+          maxZ: bz + BENCH_HALF_Z,
+          maxY: 1.2,
+        })),
+      ),
+    ]
     return {
       halfWidth,
       length,
@@ -243,6 +280,7 @@ export function computeSubRoomDimensions(
         minZ: zBack + 0.9,
         maxZ: zFront - 0.9,
       },
+      obstacles,
     }
   }
 
@@ -252,6 +290,28 @@ export function computeSubRoomDimensions(
     const height = 6.6
     const zFront = length / 2
     const zBack = -length / 2
+    const obstacles: SubRoomObstacle[] = [
+      // 1. Vitrine & Pedestal Tengah Muladi Dome ([0, 0, -1.2], 3.56m x 3.16m)
+      { minX: -1.85, maxX: 1.85, minZ: -2.85, maxZ: 0.45, maxY: 2.2 },
+      // 2. Sepasang Totem Informasi Sirkular ([±5.8, 0, 7.4], radius plinth ~1.36m)
+      { minX: -7.2, maxX: -4.4, minZ: 6.0, maxZ: 8.8, maxY: 4.8 },
+      { minX: 4.4, maxX: 7.2, minZ: 6.0, maxZ: 8.8, maxY: 4.8 },
+      // 3. Empat Bangku Galeri ([±4.8, 0, -1.2] & [±4.8, 0, 4.2])
+      { minX: -5.3, maxX: -4.3, minZ: -3.45, maxZ: 1.05, maxY: 1.2 },
+      { minX: -5.3, maxX: -4.3, minZ: 1.95, maxZ: 6.45, maxY: 1.2 },
+      { minX: 4.3, maxX: 5.3, minZ: -3.45, maxZ: 1.05, maxY: 1.2 },
+      { minX: 4.3, maxX: 5.3, minZ: 1.95, maxZ: 6.45, maxY: 1.2 },
+      // 4. Delapan Kolom Batu Semi-Menempel di Dinding Panjang (X = ±10.82)
+      ...[-1, 1].flatMap((side) =>
+        ROOM05_COLUMN_Z_POSITIONS.map((cz) => ({
+          minX: side < 0 ? -11.0 : 10.55,
+          maxX: side < 0 ? -10.55 : 11.0,
+          minZ: cz - 0.35,
+          maxZ: cz + 0.35,
+          maxY: 5.8,
+        })),
+      ),
+    ]
     return {
       halfWidth,
       length,
@@ -265,6 +325,7 @@ export function computeSubRoomDimensions(
         minZ: zBack + 0.9,
         maxZ: zFront - 0.9,
       },
+      obstacles,
     }
   }
 

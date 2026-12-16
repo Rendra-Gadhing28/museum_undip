@@ -1,5 +1,5 @@
 interface SubRoomLightingProps {
-  variant?: 'bright-ivory' | 'slate-gallery'
+  variant?: 'bright-ivory' | 'slate-gallery' | 'contemporary-heritage'
   ceilingY?: number
   roomWidth?: number
   roomLength?: number
@@ -20,6 +20,54 @@ export function SubRoomLighting({
   isMobile = false,
   isPreviewMode = false,
 }: SubRoomLightingProps) {
+  if (variant === 'contemporary-heritage') {
+    return (
+      <group>
+        {!isPreviewMode && (
+          <>
+            <ambientLight color="#fff6ea" intensity={1.0} />
+            <hemisphereLight args={['#fff8ee', '#8f8b82', 0.58]} />
+            <directionalLight
+              position={[6.5, 10.5, 5.5]}
+              color="#fff2e0"
+              intensity={1.1}
+              castShadow={false}
+            />
+          </>
+        )}
+
+        {!isPreviewMode && !isMobile && (
+          <>
+            {/* Central Circular Exhibition & Oculus Focal Accent */}
+            <pointLight
+              position={[0, Math.min(ceilingY, 5.8), 0]}
+              color="#ffefd6"
+              intensity={4.2}
+              distance={16}
+              decay={1.6}
+            />
+            {/* Rear Hero Wall Plaza Fill */}
+            <pointLight
+              position={[0, Math.min(ceilingY, 5.6), -9.2]}
+              color="#fff0d6"
+              intensity={3.6}
+              distance={18}
+              decay={1.6}
+            />
+            {/* Forward Entrance Approach Fill */}
+            <pointLight
+              position={[0, Math.min(ceilingY, 5.6), 8.2]}
+              color="#ffefd8"
+              intensity={2.6}
+              distance={16}
+              decay={1.7}
+            />
+          </>
+        )}
+      </group>
+    )
+  }
+
   const isBrightIvory = variant === 'bright-ivory'
 
   const ambientIntensity = isBrightIvory ? 3.55 : 3.35
@@ -42,7 +90,7 @@ export function SubRoomLighting({
         </>
       )}
 
-      {!isMobile &&
+      {!isPreviewMode && !isMobile &&
         zOffsets.map((lz, idx) => (
           <pointLight
             key={`srl-pt-${idx}`}

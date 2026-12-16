@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react'
 import * as THREE from 'three'
 import { Detailed, useGLTF, Text } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { StatueProps } from './types'
 import { assetCache } from './cache'
 import { createOfficialUndipLogoTexture } from './textures'
@@ -9,6 +9,7 @@ import { assetLoaderPipeline, PILOT_ASSET_CATALOG } from '../runtime'
 
 interface ExtendedStatueProps extends StatueProps {
   scale?: number
+  onSelectEvent?: (event: ThreeEvent<MouseEvent>) => void
 }
 
 /**
@@ -124,6 +125,7 @@ export function DiponegoroStatue({
   isSelected = false,
   isHovered = false,
   onSelect,
+  onSelectEvent,
   onHover,
 }: ExtendedStatueProps) {
   const officialLogoTexture = useMemo(() => createOfficialUndipLogoTexture(), [])
@@ -200,6 +202,7 @@ export function DiponegoroStatue({
       onClick={(e) => {
         e.stopPropagation()
         onSelect?.()
+        onSelectEvent?.(e)
       }}
     >
       {/* ============================================================
@@ -237,17 +240,17 @@ export function DiponegoroStatue({
       ].map(([sx, sz], si) => (
         <group key={`post-${si}`} position={[sx, 0.36, sz]}>
           {/* Heavy Brass Base */}
-          <mesh castShadow>
+          <mesh>
             <cylinderGeometry args={[0.08, 0.11, 0.04, 16]} />
             <primitive object={materials.goldAccent} attach="material" />
           </mesh>
           {/* Polished Brass Stem */}
-          <mesh position={[0, 0.42, 0]} castShadow>
+          <mesh position={[0, 0.42, 0]}>
             <cylinderGeometry args={[0.022, 0.022, 0.8, 14]} />
             <primitive object={materials.goldAccent} attach="material" />
           </mesh>
           {/* Crown Spherical Finial */}
-          <mesh position={[0, 0.84, 0]} castShadow>
+          <mesh position={[0, 0.84, 0]}>
             <sphereGeometry args={[0.045, 16, 16]} />
             <primitive object={materials.goldBright} attach="material" />
           </mesh>
@@ -434,15 +437,15 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
       <group position={[0, 0.42 + letterHeight / 2, 0.02]}>
         {/* Letter 'U' */}
         <group position={[-1.32, 0, 0]}>
-          <mesh position={[-0.18, 0.06, 0]} castShadow>
+          <mesh position={[-0.18, 0.06, 0]}>
             <boxGeometry args={[0.13, letterHeight - 0.12, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.18, 0.06, 0]} castShadow>
+          <mesh position={[0.18, 0.06, 0]}>
             <boxGeometry args={[0.13, letterHeight - 0.12, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0, -letterHeight / 2 + 0.09, 0]} castShadow>
+          <mesh position={[0, -letterHeight / 2 + 0.09, 0]}>
             <boxGeometry args={[0.49, 0.14, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
@@ -450,15 +453,15 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 
         {/* Letter 'N' */}
         <group position={[-0.66, 0, 0]}>
-          <mesh position={[-0.18, 0, 0]} castShadow>
+          <mesh position={[-0.18, 0, 0]}>
             <boxGeometry args={[0.13, letterHeight, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.18, 0, 0]} castShadow>
+          <mesh position={[0.18, 0, 0]}>
             <boxGeometry args={[0.13, letterHeight, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0, 0, 0]} rotation={[0, 0, 0.44]} castShadow>
+          <mesh position={[0, 0, 0]} rotation={[0, 0, 0.44]}>
             <boxGeometry args={[0.12, letterHeight * 1.06, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
@@ -466,19 +469,19 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 
         {/* Letter 'D' */}
         <group position={[0, 0, 0]}>
-          <mesh position={[-0.18, 0, 0]} castShadow>
+          <mesh position={[-0.18, 0, 0]}>
             <boxGeometry args={[0.13, letterHeight, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.02, letterHeight / 2 - 0.07, 0]} castShadow>
+          <mesh position={[0.02, letterHeight / 2 - 0.07, 0]}>
             <boxGeometry args={[0.34, 0.14, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.02, -letterHeight / 2 + 0.07, 0]} castShadow>
+          <mesh position={[0.02, -letterHeight / 2 + 0.07, 0]}>
             <boxGeometry args={[0.34, 0.14, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.18, 0, 0]} castShadow>
+          <mesh position={[0.18, 0, 0]}>
             <boxGeometry args={[0.13, letterHeight - 0.22, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
@@ -486,15 +489,15 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 
         {/* Letter 'I' */}
         <group position={[0.62, 0, 0]}>
-          <mesh castShadow>
+          <mesh>
             <boxGeometry args={[0.16, letterHeight, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0, letterHeight / 2 - 0.05, 0]} castShadow>
+          <mesh position={[0, letterHeight / 2 - 0.05, 0]}>
             <boxGeometry args={[0.32, 0.1, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0, -letterHeight / 2 + 0.05, 0]} castShadow>
+          <mesh position={[0, -letterHeight / 2 + 0.05, 0]}>
             <boxGeometry args={[0.32, 0.1, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
@@ -502,19 +505,19 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 
         {/* Letter 'P' */}
         <group position={[1.26, 0, 0]}>
-          <mesh position={[-0.16, 0, 0]} castShadow>
+          <mesh position={[-0.16, 0, 0]}>
             <boxGeometry args={[0.13, letterHeight, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.04, letterHeight / 2 - 0.07, 0]} castShadow>
+          <mesh position={[0.04, letterHeight / 2 - 0.07, 0]}>
             <boxGeometry args={[0.32, 0.14, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.04, 0.05, 0]} castShadow>
+          <mesh position={[0.04, 0.05, 0]}>
             <boxGeometry args={[0.32, 0.14, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>
-          <mesh position={[0.18, letterHeight / 4, 0]} castShadow>
+          <mesh position={[0.18, letterHeight / 4, 0]}>
             <boxGeometry args={[0.12, letterHeight / 2, letterDepth]} />
             <primitive object={materials.navyBlue} attach="material" />
           </mesh>

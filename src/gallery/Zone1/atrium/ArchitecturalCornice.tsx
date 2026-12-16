@@ -106,40 +106,40 @@ export function ArchitecturalCornice({ isLowQuality = false }: { isLowQuality?: 
       {[-1, 1].map((side) => (
         <group key={`entab-side-${side}`} position={[side * NAVE.halfWidth, 0, HALL_CENTER_Z]}>
           {/* 1. Three-Fascia Stepped Architrave (13.00 -> 13.44m) */}
-          <mesh position={[0, 13.08, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[0, 13.08, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[1.38, 0.16, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 13.23, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[0, 13.23, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[1.46, 0.14, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 13.38, 0]} castShadow receiveShadow material={mats.dentilStone}>
+          <mesh position={[0, 13.38, 0]} receiveShadow material={mats.dentilStone}>
             <WorldUVBox args={[1.56, 0.14, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
 
           {/* 2. Recessed Classical Frieze (13.44 -> 14.00m) */}
-          <mesh position={[0, 13.72, 0]} castShadow receiveShadow material={mats.friezeStone}>
+          <mesh position={[0, 13.72, 0]} receiveShadow material={mats.friezeStone}>
             <WorldUVBox args={[1.36, 0.56, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
 
           {/* 3. Cornice Corona & Cyma Recta Cap (14.00 -> 14.50m) */}
-          <mesh position={[0, 14.04, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[0, 14.04, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[1.64, 0.12, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 14.36, 0]} castShadow receiveShadow material={mats.dentilStone}>
+          <mesh position={[0, 14.36, 0]} receiveShadow material={mats.dentilStone}>
             <WorldUVBox args={[2.06, 0.22, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 14.48, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[0, 14.48, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[2.16, 0.08, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
 
           {/* 4. Attic Wall & Vault Springing Cornice (14.50 -> 16.05m) */}
-          <mesh position={[side * 0.22, 15.22, 0]} castShadow receiveShadow material={mats.friezeStone}>
+          <mesh position={[side * 0.22, 15.22, 0]} receiveShadow material={mats.friezeStone}>
             <WorldUVBox args={[0.48, 1.44, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[-side * 0.08, VAULT.springY - 0.18, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[-side * 0.08, VAULT.springY - 0.18, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[0.62, 0.16, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[-side * 0.16, VAULT.springY - 0.04, 0]} castShadow receiveShadow material={mats.dentilStone}>
+          <mesh position={[-side * 0.16, VAULT.springY - 0.04, 0]} receiveShadow material={mats.dentilStone}>
             <WorldUVBox args={[0.78, 0.14, HALL_LENGTH]} metersPerTile={2.5} />
           </mesh>
           {/* Emissive cove strip replacing cornice RectAreaLight */}
@@ -152,19 +152,19 @@ export function ArchitecturalCornice({ isLowQuality = false }: { isLowQuality?: 
       {/* Front & Back Nave End Entablatures (z = +32.65 & -21.65) */}
       {[HALL.zFront - 0.35, HALL.zBack + 0.35].map((ez, idx) => (
         <group key={`end-entab-${idx}`} position={[0, 0, ez]}>
-          <mesh position={[0, 13.22, 0]} castShadow receiveShadow material={mats.stoneLight}>
+          <mesh position={[0, 13.22, 0]} receiveShadow material={mats.stoneLight}>
             <WorldUVBox args={[NAVE.width, 0.44, 0.72]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 13.72, 0]} castShadow receiveShadow material={mats.friezeStone}>
+          <mesh position={[0, 13.72, 0]} receiveShadow material={mats.friezeStone}>
             <WorldUVBox args={[NAVE.width, 0.56, 0.66]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 14.34, 0]} castShadow receiveShadow material={mats.dentilStone}>
+          <mesh position={[0, 14.34, 0]} receiveShadow material={mats.dentilStone}>
             <WorldUVBox args={[NAVE.width, 0.36, 0.94]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, 15.22, 0]} castShadow receiveShadow material={mats.friezeStone}>
+          <mesh position={[0, 15.22, 0]} receiveShadow material={mats.friezeStone}>
             <WorldUVBox args={[NAVE.width, 1.44, 0.5]} metersPerTile={2.5} />
           </mesh>
-          <mesh position={[0, VAULT.springY - 0.08, 0]} castShadow receiveShadow material={mats.dentilStone}>
+          <mesh position={[0, VAULT.springY - 0.08, 0]} receiveShadow material={mats.dentilStone}>
             <WorldUVBox args={[NAVE.width, 0.24, 0.78]} metersPerTile={2.5} />
           </mesh>
         </group>
@@ -352,17 +352,17 @@ export function DecorativeArches() {
       {/* Great Bay Arches (Left & Right at x = ±11.0, z = -8 -> -21.6) */}
       {[-1, 1].map((side) => (
         <group key={`great-arch-${side}`} position={[side * NAVE.halfWidth, 0, 0]}>
-          <mesh geometry={geoms.archivolt} material={mats.archStone} castShadow receiveShadow />
-          <mesh geometry={geoms.voussoirs} material={mats.voussoirStone} castShadow receiveShadow />
-          <mesh geometry={geoms.keystone} material={mats.keystoneStone} castShadow receiveShadow />
+          <mesh geometry={geoms.archivolt} material={mats.archStone} receiveShadow />
+          <mesh geometry={geoms.voussoirs} material={mats.voussoirStone} receiveShadow />
+          <mesh geometry={geoms.keystone} material={mats.keystoneStone} receiveShadow />
 
           {/* Molded Impost Blocks at Arch Springing (z = -8.0 & z = -21.6, y = 7.7m) */}
           {[GREAT_ARCH.zFrom, GREAT_ARCH.zTo].map((iz, ii) => (
             <group key={`impost-${ii}`} position={[0, GREAT_ARCH.springY - 0.16, iz]}>
-              <mesh castShadow receiveShadow material={mats.impostStone}>
+              <mesh receiveShadow material={mats.impostStone}>
                 <WorldUVBox args={[1.65, 0.24, 1.55]} metersPerTile={2.5} />
               </mesh>
-              <mesh position={[0, 0.18, 0]} castShadow receiveShadow material={mats.keystoneStone}>
+              <mesh position={[0, 0.18, 0]} receiveShadow material={mats.keystoneStone}>
                 <WorldUVBox args={[1.82, 0.14, 1.72]} metersPerTile={2.5} />
               </mesh>
             </group>
@@ -373,7 +373,7 @@ export function DecorativeArches() {
       {/* Mezzanine Under-Deck Segmental Arches (spanning x = -11..-4, -4..+4, +4..+11 at z = -14.0) */}
       {[-7.5, 0, 7.5].map((ax) => (
         <group key={`mezz-arch-${ax}`} position={[ax, 3.35, MEZZANINE.zBridge]}>
-          <mesh geometry={geoms.segArch} material={mats.archStone} castShadow receiveShadow />
+          <mesh geometry={geoms.segArch} material={mats.archStone} receiveShadow />
           {/* Keystone */}
           <mesh position={[0, 1.28, 0]} castShadow material={mats.keystoneStone}>
             <WorldUVBox args={[0.38, 0.54, 1.06]} metersPerTile={2.5} />

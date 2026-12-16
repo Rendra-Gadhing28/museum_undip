@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { QUALITY } from './MaterialLibrary'
+import { getQualityPreset } from './zoneGfxConfig'
 import { ZoneGraphicsManager } from './ZoneGraphicsManager'
 
 export type GraphicsQualityMode = 'high' | 'medium' | 'low'
@@ -35,14 +36,8 @@ function readInitialQuality(): GraphicsQualityMode {
 }
 
 function syncQualityGlobals(mode: GraphicsQualityMode) {
-  const isLow = mode === 'low'
-  const isMed = mode === 'medium'
-  QUALITY.current.pixelRatioMax = isLow ? 1.0 : isMed ? 1.25 : 1.5
-  QUALITY.current.physicalMaterials = !isLow
-  QUALITY.current.sheen = mode === 'high'
-  QUALITY.current.microDetailBump = false
-  QUALITY.current.particles = isLow ? 0 : isMed ? 0.5 : 1.0
-  QUALITY.current.shadows = !isLow
+  const preset = getQualityPreset(mode)
+  Object.assign(QUALITY.current, preset)
   ZoneGraphicsManager.setQualityMode(mode)
 }
 

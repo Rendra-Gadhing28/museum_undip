@@ -10,9 +10,10 @@ interface DirectoryBoardProps {
 
 function createDirectoryTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 1280
+  canvas.width = 768
+  canvas.height = 960
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+  ctx.scale(0.75, 0.75)
 
   // 1. Deep Royal Navy museum background
   ctx.fillStyle = '#0e1828'

@@ -3,6 +3,81 @@ import { PALETTE } from './palette'
 
 export type GFXMode = 'ORIGINAL' | 'ULTRA' | 'EXAGGERATE'
 
+export type QualityPresetTier = 'low' | 'medium' | 'high' | 'ultra'
+
+export interface QualityPresetConfig {
+  pixelRatioMax: number
+  physicalMaterials: boolean
+  sheen: boolean
+  microDetailBump: boolean
+  particles: number
+  shadows: boolean
+  sunShadowMapSize: number
+  spotShadowMapSize: number
+  textureScale: number
+  anisotropy: number
+  maxDynamicLights: number
+}
+
+export const QUALITY_PRESETS: Record<QualityPresetTier, QualityPresetConfig> = {
+  low: {
+    pixelRatioMax: 1.0,
+    physicalMaterials: false,
+    sheen: false,
+    microDetailBump: false,
+    particles: 0,
+    shadows: false,
+    sunShadowMapSize: 512,
+    spotShadowMapSize: 512,
+    textureScale: 0.5,
+    anisotropy: 2,
+    maxDynamicLights: 6,
+  },
+  medium: {
+    pixelRatioMax: 1.25,
+    physicalMaterials: true,
+    sheen: false,
+    microDetailBump: false,
+    particles: 0.5,
+    shadows: true,
+    sunShadowMapSize: 1024,
+    spotShadowMapSize: 512,
+    textureScale: 0.75,
+    anisotropy: 4,
+    maxDynamicLights: 10,
+  },
+  high: {
+    pixelRatioMax: 1.5,
+    physicalMaterials: true,
+    sheen: true,
+    microDetailBump: false,
+    particles: 1.0,
+    shadows: true,
+    sunShadowMapSize: 2048,
+    spotShadowMapSize: 1024,
+    textureScale: 1.0,
+    anisotropy: 8,
+    maxDynamicLights: 16,
+  },
+  ultra: {
+    pixelRatioMax: 2.0,
+    physicalMaterials: true,
+    sheen: true,
+    microDetailBump: true,
+    particles: 1.0,
+    shadows: true,
+    sunShadowMapSize: 2048,
+    spotShadowMapSize: 1024,
+    textureScale: 1.0,
+    anisotropy: 8,
+    maxDynamicLights: 24,
+  },
+}
+
+export function getQualityPreset(tier: QualityPresetTier): QualityPresetConfig {
+  return QUALITY_PRESETS[tier]
+}
+
 export type ZoneId = 'zone1' | 'zone2' | 'zone3'
 
 export interface ZoneGfxSettings {

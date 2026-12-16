@@ -105,6 +105,13 @@ const LEFT_KEYS = new Set(['KeyA', 'ArrowLeft'])
 const RIGHT_KEYS = new Set(['KeyD', 'ArrowRight'])
 const SPRINT_KEYS = new Set(['ShiftLeft', 'ShiftRight', 'Shift'])
 
+function hasAnyKey(pressed: Set<string>, target: Set<string>): boolean {
+  for (const code of target) {
+    if (pressed.has(code)) return true
+  }
+  return false
+}
+
 /**
  * Roblox-Style Third-Person Museum Controls:
  * - Desktop: WASD/Arrows to move relative to camera, Shift to sprint, Space to jump,
@@ -479,10 +486,10 @@ export function ThirdPersonControls({
       focusAnimatorRef.current.phase === 'focused'
 
     if (!panelOpenRef.current && !isCameraFocusing) {
-      if (Array.from(keys.current).some((c) => FORWARD_KEYS.has(c))) forward += 1
-      if (Array.from(keys.current).some((c) => BACKWARD_KEYS.has(c))) forward -= 1
-      if (Array.from(keys.current).some((c) => RIGHT_KEYS.has(c))) strafe += 1
-      if (Array.from(keys.current).some((c) => LEFT_KEYS.has(c))) strafe -= 1
+      if (hasAnyKey(keys.current, FORWARD_KEYS)) forward += 1
+      if (hasAnyKey(keys.current, BACKWARD_KEYS)) forward -= 1
+      if (hasAnyKey(keys.current, RIGHT_KEYS)) strafe += 1
+      if (hasAnyKey(keys.current, LEFT_KEYS)) strafe -= 1
 
       if (moveInputRef.current) {
         forward += moveInputRef.current.forward

@@ -81,7 +81,6 @@ export function FeatureWall({ zBack, height, halfWidth: _halfWidth }: FeatureWal
       <mesh
         position={[0, height - 0.22, 0.06]}
         material={materials.goldRelief}
-        castShadow
       >
         <boxGeometry args={[9.6, 0.06, 0.08]} />
       </mesh>
@@ -91,11 +90,11 @@ export function FeatureWall({ zBack, height, halfWidth: _halfWidth }: FeatureWal
         <mesh material={materials.navyPanel} receiveShadow>
           <boxGeometry args={[6.8, 0.9, 0.08]} />
         </mesh>
-        <mesh material={materials.goldRelief} position={[0, 0, 0.05]} castShadow>
+        <mesh material={materials.goldRelief} position={[0, 0, 0.05]}>
           <boxGeometry args={[6.7, 0.85, 0.02]} />
         </mesh>
         {/* Emblem Medallion Emas Pusat */}
-        <mesh material={materials.goldRelief} position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <mesh material={materials.goldRelief} position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.32, 0.32, 0.04, 32]} />
         </mesh>
       </group>
@@ -130,7 +129,6 @@ export function FeatureWall({ zBack, height, halfWidth: _halfWidth }: FeatureWal
       <mesh
         position={[0, 4.45, 0.14]}
         material={materials.goldRelief}
-        castShadow
       >
         <boxGeometry args={[3.7, 0.08, 0.1]} />
       </mesh>

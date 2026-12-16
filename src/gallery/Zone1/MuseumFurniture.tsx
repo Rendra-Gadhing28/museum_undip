@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Detailed } from '@react-three/drei'
 import { assetCache } from './cache'
+import { StaticMergeGroup } from './atrium/geometry/StaticMergeGroup'
 import { MaterialLibrary } from '../graphics'
 
 interface FurnitureProps {
@@ -231,7 +232,7 @@ export function GlassTable({ position, rotationY = 0 }: FurnitureProps) {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* 1. Tempered Glass Top Plate */}
-      <mesh position={[0, th, 0]} castShadow receiveShadow>
+      <mesh position={[0, th, 0]} receiveShadow>
         <boxGeometry args={[tw, 0.02, tl]} />
         <primitive object={materials.glass} attach="material" />
       </mesh>
@@ -243,7 +244,7 @@ export function GlassTable({ position, rotationY = 0 }: FurnitureProps) {
       </mesh>
 
       {/* 2. Lower Wooden Magazine / Journal Shelf */}
-      <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.18, 0]} receiveShadow>
         <boxGeometry args={[tw - 0.2, 0.025, tl - 0.2]} />
         <primitive object={materials.woodUnderShelf} attach="material" />
       </mesh>
@@ -254,7 +255,6 @@ export function GlassTable({ position, rotationY = 0 }: FurnitureProps) {
           <mesh
             key={`leg-${sx}-${sz}`}
             position={[sx * (tw / 2 - 0.08), th / 2, sz * (tl / 2 - 0.08)]}
-            castShadow
           >
             <cylinderGeometry args={[0.022, 0.018, th, 16]} />
             <primitive object={materials.goldLegs} attach="material" />
@@ -270,7 +270,7 @@ export function GlassTable({ position, rotationY = 0 }: FurnitureProps) {
 
       {/* 5. University Memorial Volume on top of table */}
       <group position={[0, th + 0.03, 0]} rotation={[0, 0.1, 0]}>
-        <mesh castShadow>
+        <mesh>
           <boxGeometry args={[0.42, 0.04, 0.32]} />
           <primitive object={materials.bookCover} attach="material" />
         </mesh>
@@ -322,7 +322,7 @@ export function Armchair({ position, rotationY = 0 }: FurnitureProps) {
       {/* 4. Left & Right Armrests */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.4, 0.58, 0.02]}>
-          <mesh castShadow>
+          <mesh>
             <boxGeometry args={[0.1, 0.32, 0.68]} />
             <primitive object={materials.navyVelvet} attach="material" />
           </mesh>
@@ -341,7 +341,6 @@ export function Armchair({ position, rotationY = 0 }: FurnitureProps) {
             key={`aleg-${sx}-${sz}`}
             position={[sx * 0.32, 0.15, sz * 0.3]}
             rotation={[sz * 0.08, 0, sx * 0.08]}
-            castShadow
           >
             <cylinderGeometry args={[0.025, 0.016, 0.32, 12]} />
             <primitive object={materials.woodFrame} attach="material" />
@@ -367,12 +366,14 @@ export function Armchair({ position, rotationY = 0 }: FurnitureProps) {
 export function VisitorLounge({ position, rotationY = 0 }: FurnitureProps) {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Central Glass Table */}
-      <GlassTable position={[0, 0, 0]} />
+      <StaticMergeGroup name="VisitorLoungeMerged" chunkSize={16}>
+        {/* Central Glass Table */}
+        <GlassTable position={[0, 0, 0]} />
 
-      {/* Two Comfortable Armchairs Facing the Table */}
-      <Armchair position={[-0.95, 0, 0]} rotationY={Math.PI / 2} />
-      <Armchair position={[0.95, 0, 0]} rotationY={-Math.PI / 2} />
+        {/* Two Comfortable Armchairs Facing the Table */}
+        <Armchair position={[-0.95, 0, 0]} rotationY={Math.PI / 2} />
+        <Armchair position={[0.95, 0, 0]} rotationY={-Math.PI / 2} />
+      </StaticMergeGroup>
     </group>
   )
 }

@@ -683,7 +683,7 @@ export function GalleryRoom03({
           <directionalLight position={[4, 9, 5]} color="#fff4df" intensity={1.15} />
         </>
       )}
-      {!isMobile && (
+      {active && !isMobile && (
         <>
           <pointLight position={[0, roomH - 0.55, -7.2]} color="#ffeccf" intensity={4.2} distance={20} decay={1.7} />
           <pointLight position={[0, roomH - 0.55, 0]} color="#ffeccf" intensity={4.2} distance={20} decay={1.7} />

@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 import type { Founder, HistoryExhibit } from './data/exhibits'
 import { assetCache } from './cache'
+import { QUALITY } from '../graphics/MaterialLibrary'
 
 function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches))
-  const targetW = isMob ? 256 : width
-  const targetH = isMob ? Math.round(height * (256 / width)) : height
+  const tierScale = QUALITY.current.textureScale
+  const targetW = isMob ? 256 : Math.max(256, Math.round(width * tierScale))
+  const targetH = isMob ? Math.round(height * (256 / width)) : Math.max(128, Math.round(height * (targetW / width)))
   const scale = targetW / width
 
   const canvas = document.createElement('canvas')
@@ -28,7 +30,9 @@ function toTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
     texture.magFilter = THREE.LinearFilter
     texture.anisotropy = 1
   } else {
-    texture.anisotropy = 8
+    texture.generateMipmaps = true
+    texture.minFilter = THREE.LinearMipmapLinearFilter
+    texture.anisotropy = QUALITY.current.anisotropy
   }
   return texture
 }

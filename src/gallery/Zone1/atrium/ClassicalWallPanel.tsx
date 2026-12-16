@@ -117,7 +117,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
                 <mesh position={[wallX + inward * 0.01, 0.62, seg.centerZ]} rotation={[0, faceRotY, 0]} receiveShadow material={mats.wainscot}>
                   <planeGeometry args={[seg.length, 0.96]} />
                 </mesh>
-                <mesh position={[wallX + inward * 0.07, 1.14, seg.centerZ]} castShadow receiveShadow material={mats.trimStone}>
+                <mesh position={[wallX + inward * 0.07, 1.14, seg.centerZ]} receiveShadow material={mats.trimStone}>
                   <WorldUVBox args={[0.14, 0.10, seg.length]} metersPerTile={2.5} />
                 </mesh>
               </group>
@@ -133,20 +133,20 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
             />
 
             {/* Stringcourse Band at Mezzanine/Loggia Level (y = 9.0m) */}
-            <mesh position={[wallX + inward * 0.08, AISLE.lowerCeilingY, HALL_CENTER_Z]} castShadow receiveShadow material={mats.trimStone}>
+            <mesh position={[wallX + inward * 0.08, AISLE.lowerCeilingY, HALL_CENTER_Z]} receiveShadow material={mats.trimStone}>
               <WorldUVBox args={[0.16, 0.28, HALL_LENGTH]} metersPerTile={2.5} />
             </mesh>
 
             {/* Engaged Bay Pilasters with Base, Shaft & Capital */}
             {wallPilasterZs.map((pz) => (
               <group key={`wpil-${side}-${pz}`} position={[wallX + inward * 0.12, 0, pz]}>
-                <mesh position={[0, 0.65, 0]} castShadow receiveShadow material={mats.plinth}>
+                <mesh position={[0, 0.65, 0]} receiveShadow material={mats.plinth}>
                   <WorldUVBox args={[0.28, 1.3, 0.84]} metersPerTile={2.0} />
                 </mesh>
-                <mesh position={[0, 7.1, 0]} castShadow receiveShadow material={mats.trimStone}>
+                <mesh position={[0, 7.1, 0]} receiveShadow material={mats.trimStone}>
                   <WorldUVBox args={[0.22, 11.6, 0.72]} metersPerTile={2.5} />
                 </mesh>
-                <mesh position={[0, 13.25, 0]} castShadow receiveShadow material={mats.trimStone}>
+                <mesh position={[0, 13.25, 0]} receiveShadow material={mats.trimStone}>
                   <WorldUVBox args={[0.32, 0.65, 0.94]} metersPerTile={2.5} />
                 </mesh>
               </group>
@@ -170,7 +170,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
                   <WorldUVBox args={[0.04, 0.64, 5.2]} metersPerTile={2.0} />
                 </mesh>
                 {/* Raised bolection outer frame */}
-                <mesh position={[inward * 0.055, 4.9, 0]} castShadow receiveShadow material={mats.trimStone}>
+                <mesh position={[inward * 0.055, 4.9, 0]} receiveShadow material={mats.trimStone}>
                   <WorldUVBox args={[0.08, 6.2, 5.4]} metersPerTile={2.5} />
                 </mesh>
                 {/* Recessed inner stone panel */}
@@ -184,7 +184,6 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
                     rotation={[0, faceRotY, 0]}
                     geometry={medallionGeom}
                     material={mats.trimStone}
-                    castShadow
                   />
                 )}
               </group>
@@ -193,7 +192,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
             {/* Upper Aisle Framed Blind-Arcade Panels (y = 9.0 -> 14.5m) */}
             {upperBayZs.map((uz) => (
               <group key={`up-bay-${side}-${uz}`} position={[wallX + inward * 0.06, 11.65, uz]}>
-                <mesh castShadow receiveShadow material={mats.trimStone}>
+                <mesh receiveShadow material={mats.trimStone}>
                   <WorldUVBox args={[0.08, 3.8, 5.4]} metersPerTile={2.5} />
                 </mesh>
                 <mesh position={[inward * 0.035, 0, 0]} receiveShadow material={mats.recessField}>
@@ -215,7 +214,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
         <mesh position={[0, 0.62, HALL.zFront]} rotation={[0, Math.PI, 0]} receiveShadow material={mats.wainscot}>
           <planeGeometry args={[HALL.halfWidth * 2, 0.96]} />
         </mesh>
-        <mesh position={[0, 1.14, HALL.zFront - 0.07]} castShadow receiveShadow material={mats.trimStone}>
+        <mesh position={[0, 1.14, HALL.zFront - 0.07]} receiveShadow material={mats.trimStone}>
           <WorldUVBox args={[HALL.halfWidth * 2, 0.10, 0.14]} metersPerTile={2.5} />
         </mesh>
         <mesh position={[0, 1.15 + (HALL.height - 1.15) / 2, HALL.zFront]} rotation={[0, Math.PI, 0]} receiveShadow material={mats.wallField}>
@@ -259,7 +258,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
         {/* Front Wall Flanking Framed Panels (clear of MuseumClock at x=-4.2) */}
         {[-16.5, 16.5].map((fx) => (
           <group key={`front-panel-${fx}`} position={[fx, 4.9, HALL.zFront - 0.05]}>
-            <mesh castShadow receiveShadow material={mats.trimStone}>
+            <mesh receiveShadow material={mats.trimStone}>
               <WorldUVBox args={[5.2, 5.8, 0.08]} metersPerTile={2.5} />
             </mesh>
             <mesh position={[0, 0, -0.035]} receiveShadow material={mats.recessField}>
@@ -301,7 +300,7 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
         {/* Flanking Back-Wall Framed Panels (strictly outside ±5.4m aedicule & ±11.0m responds) */}
         {[-16.4, 16.4].map((bx) => (
           <group key={`back-panel-${bx}`} position={[bx, 9.0, HALL.zBack + 0.05]}>
-            <mesh castShadow receiveShadow material={mats.trimStone}>
+            <mesh receiveShadow material={mats.trimStone}>
               <WorldUVBox args={[5.0, 5.4, 0.08]} metersPerTile={2.5} />
             </mesh>
             <mesh position={[0, 0, 0.035]} receiveShadow material={mats.recessField}>

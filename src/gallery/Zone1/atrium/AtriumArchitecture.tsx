@@ -11,6 +11,7 @@ import { VaultedCeiling } from './VaultedCeiling'
 import { ClassicalChandeliers } from './ClassicalChandeliers'
 import { AisleSconces } from './AisleSconces'
 import { getAtriumPBRMaterials } from './materials'
+import { StaticMergeGroup } from './geometry/StaticMergeGroup'
 import type { Zone1PortalDoor } from '../subRooms'
 
 interface AtriumArchitectureProps {
@@ -61,6 +62,7 @@ export function AtriumArchitecture({
       >
         <planeGeometry args={[HALL.halfWidth * 2, HALL_LENGTH]} />
       </mesh>
+      <StaticMergeGroup name="AtriumFloorBandsMerged" chunkSize={16}>
       {[-1, 1].map((s) => (
         <mesh
           key={`floor-long-${s}`}
@@ -114,6 +116,7 @@ export function AtriumArchitecture({
         <mesh position={[0, 0.012, 0]} receiveShadow material={floorMats.medallionCore} geometry={floorGeoms.medallionCore} />
         <mesh position={[0, 0.015, 0]} receiveShadow material={floorMats.medallionGold} geometry={floorGeoms.medallionGold} />
       </group>
+      </StaticMergeGroup>
 
       {/* 2. Giant Corinthian Colonnade & Engaged Wall Responds */}
       <ClassicalColumns isLowQuality={isLowQuality} />

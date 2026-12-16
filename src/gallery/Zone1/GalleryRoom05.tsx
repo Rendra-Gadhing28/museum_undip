@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Detailed, Text, useGLTF } from '@react-three/drei'
 import type { HistoryExhibit } from './data/exhibits'
+import { ROOM05_COLUMN_Z_POSITIONS } from './subRooms'
 import { SalonItem } from './HistoryArchivesWing'
 import { PortalDoor } from './PortalDoor'
 import { GalleryPictureLamp } from './GalleryPictureLamp'
@@ -341,9 +342,37 @@ function IlluminatedArtifactNiches({
 
   const mats = useMemo(() => {
     return {
-      wallNavy: assetCache.getPBRMaterial('r5-niche-navy-velvet', 'fabric-velvet', {
+      wallLowerStone: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
+        color: '#d8cbb8',
+        repeat: [6, 1.5],
+        roughness: 0.72,
+        metalness: 0.02,
+        normalScale: 0.45,
+        ao: true,
+      }),
+      wallUpperPlaster: assetCache.getPBRMaterial('r5-wall-upper-plaster', 'atrium-plaster', {
+        color: '#e6dfd3',
+        repeat: [6, 2],
+        roughness: 0.8,
+        metalness: 0.02,
+        normalScale: 0.35,
+      }),
+      reliefStone: assetCache.getPBRMaterial('r5-wall-relief-stone', 'atrium-travertine-secondary', {
+        color: '#cfc2ae',
+        repeat: [10, 1],
+        roughness: 0.65,
+        metalness: 0.03,
+        normalScale: 0.75,
+        ao: true,
+      }),
+      brassTrim: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
+      wallNavyAccent: assetCache.getPBRMaterial('r5-niche-navy-velvet', 'fabric-velvet', {
         color: C.royalNavy,
-        repeat: [8, 3],
+        repeat: [4, 2],
         roughness: 0.85,
         metalness: 0.04,
         normalScale: 0.45,
@@ -384,7 +413,13 @@ function IlluminatedArtifactNiches({
 
   const geos = useMemo(() => {
     return {
-      wallNavy: assetCache.getGeometry(`r5-ian-wall-navy-${length}`, () => new THREE.BoxGeometry(length - 1.0, 6.6, 0.08)),
+      wallLower: assetCache.getGeometry(`r5-ian-wall-lower-${length}`, () => new THREE.BoxGeometry(length - 0.4, 2.6, 0.08)),
+      wallUpper: assetCache.getGeometry(`r5-ian-wall-upper-${length}`, () => new THREE.BoxGeometry(length - 0.4, 4.0, 0.08)),
+      waistRail: assetCache.getGeometry(`r5-ian-waist-rail-${length}`, () => new THREE.BoxGeometry(length - 0.4, 0.08, 0.12)),
+      reliefBand: assetCache.getGeometry(`r5-ian-relief-band-${length}`, () => new THREE.BoxGeometry(length - 1.2, 1.15, 0.06)),
+      reliefTrim: assetCache.getGeometry(`r5-ian-relief-trim-${length}`, () => new THREE.BoxGeometry(length - 1.2, 0.04, 0.08)),
+      nicheBackingNavy: assetCache.getGeometry('r5-ian-niche-navy-back', () => new THREE.BoxGeometry(8.0, 3.6, 0.04)),
+      screenBackingNavy: assetCache.getGeometry('r5-ian-screen-navy-back', () => new THREE.BoxGeometry(8.6, 3.6, 0.04)),
       nicheBox: assetCache.getGeometry('r5-ian-niche-box', () => new THREE.BoxGeometry(1.25, 2.75, 0.25)),
       nicheTrim: assetCache.getGeometry('r5-ian-niche-trim', () => new THREE.BoxGeometry(1.3, 2.8, 0.02)),
       nicheGlass: assetCache.getGeometry('r5-ian-niche-glass', () => new THREE.PlaneGeometry(1.2, 2.7)),
@@ -403,8 +438,19 @@ function IlluminatedArtifactNiches({
 
   return (
     <group position={[wallX, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-      {/* 1. Dinding Utama Royal Navy */}
-      <mesh position={[0, 3.3, 0.04]} material={mats.wallNavy} geometry={geos.wallNavy} />
+      {/* 1. Dinding Utama: Zona Bawah Batu Hangat (0-2.6m) & Zona Atas Netral Hangat (2.6-6.6m) */}
+      <mesh position={[0, 1.3, 0.04]} material={mats.wallLowerStone} geometry={geos.wallLower} />
+      <mesh position={[0, 4.6, 0.04]} material={mats.wallUpperPlaster} geometry={geos.wallUpper} />
+      <mesh position={[0, 2.6, 0.06]} material={mats.brassTrim} geometry={geos.waistRail} />
+
+      {/* Pita Relief Batu Tipis (4.55-5.70m) */}
+      <mesh position={[0, 5.12, 0.07]} material={mats.reliefStone} geometry={geos.reliefBand} />
+      <mesh position={[0, 5.72, 0.08]} material={mats.brassTrim} geometry={geos.reliefTrim} />
+      <mesh position={[0, 4.52, 0.08]} material={mats.brassTrim} geometry={geos.reliefTrim} />
+
+      {/* Aksen Panel Navy di Belakang Relung & Layar PTN-BH */}
+      <mesh position={[-5.8, 2.6, 0.07]} material={mats.wallNavyAccent} geometry={geos.nicheBackingNavy} />
+      <mesh position={[4.4, 2.75, 0.07]} material={mats.wallNavyAccent} geometry={geos.screenBackingNavy} />
 
       {/* 2. Tiga Relung Artefak Vertikal Menyala Merah/Coral (Illuminated Niches) */}
       {[-8.6, -5.8, -3.0].map((nx, i) => (
@@ -979,6 +1025,34 @@ function ModernArchitecturalFinPortal({
 
   const mats = useMemo(() => {
     return {
+      wallLowerStone: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
+        color: '#d8cbb8',
+        repeat: [6, 1.5],
+        roughness: 0.72,
+        metalness: 0.02,
+        normalScale: 0.45,
+        ao: true,
+      }),
+      wallUpperPlaster: assetCache.getPBRMaterial('r5-wall-upper-plaster', 'atrium-plaster', {
+        color: '#e6dfd3',
+        repeat: [6, 2],
+        roughness: 0.8,
+        metalness: 0.02,
+        normalScale: 0.35,
+      }),
+      reliefStone: assetCache.getPBRMaterial('r5-wall-relief-stone', 'atrium-travertine-secondary', {
+        color: '#cfc2ae',
+        repeat: [10, 1],
+        roughness: 0.65,
+        metalness: 0.03,
+        normalScale: 0.75,
+        ao: true,
+      }),
+      brassTrim: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
       portalNavy: assetCache.getPBRMaterial('r5-portal-navy-velvet', 'fabric-velvet', {
         color: C.portalNavy,
         repeat: [4, 2],
@@ -1012,7 +1086,12 @@ function ModernArchitecturalFinPortal({
 
   const geos = useMemo(() => {
     return {
-      backWall: assetCache.getGeometry(`r5-mafp-backwall-${halfWidth}-6.6`, () => new THREE.PlaneGeometry(halfWidth * 2, 6.6)),
+      backLower: assetCache.getGeometry(`r5-mafp-backlower-${halfWidth}`, () => new THREE.PlaneGeometry(halfWidth * 2, 2.6)),
+      backUpper: assetCache.getGeometry(`r5-mafp-backupper-${halfWidth}`, () => new THREE.PlaneGeometry(halfWidth * 2, 4.0)),
+      waistRail: assetCache.getGeometry(`r5-mafp-waist-${halfWidth}`, () => new THREE.BoxGeometry(halfWidth * 2, 0.08, 0.08)),
+      reliefSide: assetCache.getGeometry('r5-mafp-relief-side', () => new THREE.BoxGeometry(6.6, 1.15, 0.06)),
+      reliefSideTrim: assetCache.getGeometry('r5-mafp-relief-side-trim', () => new THREE.BoxGeometry(6.6, 0.04, 0.08)),
+      portalBackdropNavy: assetCache.getGeometry('r5-mafp-navy-center', () => new THREE.PlaneGeometry(8.2, 5.8)),
       finBox: assetCache.getGeometry('r5-mafp-finbox-6.2', () => new THREE.BoxGeometry(0.14, 6.2, 0.85)),
       finLed: assetCache.getGeometry('r5-mafp-finled-6.2', () => new THREE.BoxGeometry(0.02, 6.2, 0.03)),
       portalBeam: assetCache.getGeometry('r5-mafp-beam', () => new THREE.BoxGeometry(7.8, 0.7, 0.4)),
@@ -1024,8 +1103,18 @@ function ModernArchitecturalFinPortal({
 
   return (
     <group position={[0, 0, zBack]}>
-      {/* 1. Dinding Belakang Navy Utama */}
-      <mesh position={[0, 3.3, 0.02]} material={mats.portalNavy} geometry={geos.backWall} />
+      {/* 1. Dinding Belakang: Zona Bawah Batu Hangat & Zona Atas Netral + Aksen Navy di Tengah Portal */}
+      <mesh position={[0, 1.3, 0.015]} material={mats.wallLowerStone} geometry={geos.backLower} />
+      <mesh position={[0, 4.6, 0.015]} material={mats.wallUpperPlaster} geometry={geos.backUpper} />
+      <mesh position={[0, 2.6, 0.04]} material={mats.brassTrim} geometry={geos.waistRail} />
+      <mesh position={[0, 2.9, 0.03]} material={mats.portalNavy} geometry={geos.portalBackdropNavy} />
+      {[-7.5, 7.5].map((rx) => (
+        <group key={`r5-back-relief-${rx}`} position={[rx, 5.12, 0.04]}>
+          <mesh material={mats.reliefStone} geometry={geos.reliefSide} />
+          <mesh position={[0, 0.6, 0.01]} material={mats.brassTrim} geometry={geos.reliefSideTrim} />
+          <mesh position={[0, -0.6, 0.01]} material={mats.brassTrim} geometry={geos.reliefSideTrim} />
+        </group>
+      ))}
 
       {/* 2. Sayap Baffle Fins Vertikal di Sisi Kiri & Kanan Belakang (5 per sisi) */}
       {[-8.8, -7.6, -6.4, -5.2, -4.0].map((fx, i) => (
@@ -1077,15 +1166,171 @@ function ModernArchitecturalFinPortal({
 }
 
 /**
- * GalleryRoom05: Transformasi Total Ruang 05
- * "Institutional Legacy Gallery: Transformasi Institusi dan Masa Depan"
- * Sesuai foto referensi 1, 2, dan 3:
- * - Dinding Kiri: Pita Foto & Etalase Arsip Panoramik Berkelanjutan (Foto 1)
- * - Dinding Kanan: Niche Artefak Menyala Merah/Coral & Layar PTN-BH (Foto 3)
- * - Dinding Belakang: Portal Bersudut Arsitektural, Baffle Fins & Video Wall Muladi Dome (Foto 1 & 3)
- * - Koridor Tengah: Meja Sentuh Digital Interaktif Monolitik (Foto 1) & Bangku Pita Gelombang (Foto 3)
- * - Zona Depan: Pilar Totem Informasi Sirkular Bertingkat (Foto 2)
- * - Plafon: Strip Lampu LED Linier Modern Bersudut
+ * InstancedStoneColumns: 8 Kolom Batu Semi-Menempel (4 kiri, 4 kanan) di Dinding Panjang
+ * Menggunakan InstancedMesh untuk menjaga draw call minimal (3 draw calls total).
+ */
+function InstancedStoneColumns({ halfWidth }: { halfWidth: number }) {
+  const plinthRef = useRef<THREE.InstancedMesh>(null)
+  const shaftRef = useRef<THREE.InstancedMesh>(null)
+  const capitalRef = useRef<THREE.InstancedMesh>(null)
+
+  const columnCount = ROOM05_COLUMN_Z_POSITIONS.length * 2
+
+  const mats = useMemo(() => {
+    return {
+      stone: assetCache.getPBRMaterial('r5-wall-relief-stone', 'atrium-travertine-secondary', {
+        color: '#cfc2ae',
+        repeat: [2, 4],
+        roughness: 0.65,
+        metalness: 0.03,
+        normalScale: 0.65,
+        ao: true,
+      }),
+      brass: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
+    }
+  }, [])
+
+  const geos = useMemo(() => {
+    return {
+      plinth: assetCache.getGeometry('r5-col-plinth', () => new THREE.BoxGeometry(0.42, 0.45, 0.68)),
+      shaft: assetCache.getGeometry('r5-col-shaft', () => new THREE.BoxGeometry(0.32, 4.9, 0.54)),
+      capital: assetCache.getGeometry('r5-col-capital', () => new THREE.BoxGeometry(0.44, 0.25, 0.7)),
+    }
+  }, [])
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D()
+    let idx = 0
+    for (const side of [-1, 1]) {
+      const x = side * (halfWidth - 0.16)
+      for (const z of ROOM05_COLUMN_Z_POSITIONS) {
+        dummy.rotation.set(0, 0, 0)
+        dummy.position.set(x, 0.225, z)
+        dummy.updateMatrix()
+        plinthRef.current?.setMatrixAt(idx, dummy.matrix)
+
+        dummy.position.set(x, 2.9, z)
+        dummy.updateMatrix()
+        shaftRef.current?.setMatrixAt(idx, dummy.matrix)
+
+        dummy.position.set(x, 5.475, z)
+        dummy.updateMatrix()
+        capitalRef.current?.setMatrixAt(idx, dummy.matrix)
+        idx++
+      }
+    }
+    if (plinthRef.current) plinthRef.current.instanceMatrix.needsUpdate = true
+    if (shaftRef.current) shaftRef.current.instanceMatrix.needsUpdate = true
+    if (capitalRef.current) capitalRef.current.instanceMatrix.needsUpdate = true
+  }, [halfWidth])
+
+  return (
+    <group name="r5-instanced-stone-columns">
+      <instancedMesh ref={plinthRef} args={[geos.plinth, mats.brass, columnCount]} />
+      <instancedMesh ref={shaftRef} args={[geos.shaft, mats.stone, columnCount]} />
+      <instancedMesh ref={capitalRef} args={[geos.capital, mats.brass, columnCount]} />
+    </group>
+  )
+}
+
+/**
+ * FrontGateArchSurround: Bingkai Batu Gerbang Pintu Depan & Papan Nama "Ruang 5"
+ */
+function FrontGateArchSurround({
+  zFront,
+  isMobile = false,
+}: {
+  zFront: number
+  isMobile?: boolean
+}) {
+  const mats = useMemo(() => {
+    return {
+      stone: assetCache.getPBRMaterial('r5-wall-relief-stone', 'atrium-travertine-secondary', {
+        color: '#cfc2ae',
+        repeat: [2, 2],
+        roughness: 0.65,
+        metalness: 0.03,
+        normalScale: 0.65,
+        ao: true,
+      }),
+      brass: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
+      plaqueNavy: assetCache.getPBRMaterial('r5-portal-navy-velvet', 'fabric-velvet', {
+        color: C.portalNavy,
+        repeat: [2, 1],
+        roughness: 0.82,
+        metalness: 0.04,
+      }),
+    }
+  }, [])
+
+  const geos = useMemo(() => {
+    const rIn = ARCHWAY_DIMENSIONS.archRadius
+    const rOut = rIn + 0.34
+    const archShape = new THREE.Shape()
+    archShape.absarc(0, 0, rOut, 0, Math.PI, false)
+    archShape.lineTo(-rIn, 0)
+    archShape.absarc(0, 0, rIn, Math.PI, 0, true)
+    archShape.closePath()
+    return {
+      jamb: assetCache.getGeometry('r5-gate-jamb', () => new THREE.BoxGeometry(0.36, ARCHWAY_DIMENSIONS.springingY, 0.28)),
+      archRing: assetCache.getGeometry('r5-gate-arch-ring', () =>
+        new THREE.ExtrudeGeometry(archShape, { depth: 0.24, bevelEnabled: false, curveSegments: 24 }),
+      ),
+      plaqueBacking: assetCache.getGeometry('r5-gate-plaque-back', () => new THREE.BoxGeometry(3.4, 0.62, 0.08)),
+      plaqueTrim: assetCache.getGeometry('r5-gate-plaque-trim', () => new THREE.BoxGeometry(3.52, 0.72, 0.04)),
+    }
+  }, [])
+
+  const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
+
+  return (
+    <group position={[0, 0, zFront - 0.02]} rotation={[0, Math.PI, 0]}>
+      {/* Pilaster kiri & kanan gerbang */}
+      <mesh position={[-(halfOpen + 0.18), ARCHWAY_DIMENSIONS.springingY / 2, 0.1]} material={mats.stone} geometry={geos.jamb} />
+      <mesh position={[halfOpen + 0.18, ARCHWAY_DIMENSIONS.springingY / 2, 0.1]} material={mats.stone} geometry={geos.jamb} />
+
+      {/* Archivolts lengkung atas */}
+      <mesh position={[0, ARCHWAY_DIMENSIONS.springingY, -0.02]} material={mats.stone} geometry={geos.archRing} />
+
+      {/* Area Papan Nama "Ruang 5" di atas gerbang */}
+      <group position={[0, 5.42, 0.12]}>
+        <mesh material={mats.brass} geometry={geos.plaqueTrim} />
+        <mesh position={[0, 0, 0.03]} material={mats.plaqueNavy} geometry={geos.plaqueBacking} />
+        <Text
+          position={[0, 0.07, 0.08]}
+          fontSize={isMobile ? 0.15 : 0.18}
+          color={C.brightGold}
+          anchorX="center"
+          anchorY="middle"
+          letterSpacing={0.08}
+        >
+          RUANG 5
+        </Text>
+        <Text
+          position={[0, -0.14, 0.08]}
+          fontSize={isMobile ? 0.085 : 0.1}
+          color={C.ivory}
+          anchorX="center"
+          anchorY="middle"
+          letterSpacing={0.04}
+        >
+          MULADI DOME • PUNCAK JAYA WIJAYA
+        </Text>
+      </group>
+    </group>
+  )
+}
+
+/**
+ * GalleryRoom05: Transformasi Ruang 05 bergaya Galeri Arkeologi Klasik-Modern
  */
 export function GalleryRoom05({
   histories,
@@ -1119,26 +1364,58 @@ export function GalleryRoom05({
 
   const mats = useMemo(() => {
     return {
-      floorTile: assetCache.getPBRMaterial('shared-marble-dark-22x27', 'marble-light', {
-        color: '#505866',
-        repeat: [12, 15],
-        roughness: 0.52,
-        metalness: 0.04,
-        normalScale: 0.25,
-        envMapIntensity: 0.5,
+      floorTile: assetCache.getPBRMaterial('r5-floor-marble-dark-warm', 'subroom-marble-black', {
+        color: '#2b2824',
+        repeat: [5, 6],
+        roughness: 0.16,
+        metalness: 0.06,
+        normalScale: 0.3,
+        envMapIntensity: 0.65,
       }),
-      ceilingLinear: assetCache.getMaterial('r5-ceiling-linear', () => new THREE.MeshStandardMaterial({ color: C.ceilingDark, roughness: 0.9 })),
+      vitrineRingStone: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
+        color: '#dfd5c5',
+        repeat: [4, 4],
+        roughness: 0.62,
+        metalness: 0.02,
+        normalScale: 0.4,
+      }),
+      brassTrim: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
+      ceilingLinear: assetCache.getMaterial('r5-ceiling-warm-dark', () => new THREE.MeshStandardMaterial({
+        color: '#1e1b18',
+        roughness: 0.92,
+        metalness: 0.02,
+      })),
       ledLinearStrip: assetCache.getMaterial('r5-led-linear', () => new THREE.MeshStandardMaterial({
         color: '#ffffff',
         emissive: '#e6f1ff',
         emissiveIntensity: 4.8,
       })),
-      greigeWall: assetCache.getPBRMaterial('r5-front-wall-velvet', 'fabric-velvet', {
-        color: C.royalNavy,
-        repeat: [6, 3],
-        roughness: 0.85,
-        metalness: 0.04,
+      frontWallLower: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
+        color: '#d8cbb8',
+        repeat: [6, 1.5],
+        roughness: 0.72,
+        metalness: 0.02,
         normalScale: 0.45,
+        ao: true,
+      }),
+      frontWallUpper: assetCache.getPBRMaterial('r5-wall-upper-plaster', 'atrium-plaster', {
+        color: '#e6dfd3',
+        repeat: [6, 2],
+        roughness: 0.8,
+        metalness: 0.02,
+        normalScale: 0.35,
+      }),
+      reliefStone: assetCache.getPBRMaterial('r5-wall-relief-stone', 'atrium-travertine-secondary', {
+        color: '#cfc2ae',
+        repeat: [10, 1],
+        roughness: 0.65,
+        metalness: 0.03,
+        normalScale: 0.75,
+        ao: true,
       }),
       benchWhite: assetCache.getPBRMaterial('shared-plaster-white', 'plaster-white', { color: '#f8f8fa', repeat: [2, 2], roughness: 0.35 }),
       benchGlow: assetCache.getMaterial('r5-bench-glow', () => new THREE.MeshStandardMaterial({
@@ -1157,33 +1434,46 @@ export function GalleryRoom05({
   const geos = useMemo(() => {
     const dimKey = `${roomW}x${roomL}x${roomH}`
     const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
-    return {
-      floor: assetCache.getGeometry(`r5-floor-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
-      frontWall: assetCache.getGeometry(`r5-front-wall-geo-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomH)),
-      frontWallCutout: assetCache.getGeometry(`r5-front-wall-cutout-${dimKey}`, () => {
-        const springY = ARCHWAY_DIMENSIONS.springingY
-        const archR = ARCHWAY_DIMENSIONS.archRadius
-        const shape = new THREE.Shape()
-        shape.moveTo(-halfW, 0)
-        shape.lineTo(halfW, 0)
-        shape.lineTo(halfW, roomH)
-        shape.lineTo(-halfW, roomH)
-        shape.closePath()
-        const hole = new THREE.Path()
-        hole.moveTo(-halfOpen, 0)
-        hole.lineTo(halfOpen, 0)
+    const buildFrontCutout = (yMin: number, yMax: number, withArchTop: boolean) => {
+      const springY = ARCHWAY_DIMENSIONS.springingY
+      const archR = ARCHWAY_DIMENSIONS.archRadius
+      const shape = new THREE.Shape()
+      shape.moveTo(-halfW, yMin)
+      shape.lineTo(halfW, yMin)
+      shape.lineTo(halfW, yMax)
+      shape.lineTo(-halfW, yMax)
+      shape.closePath()
+      const hole = new THREE.Path()
+      hole.moveTo(-halfOpen, yMin)
+      hole.lineTo(halfOpen, yMin)
+      if (withArchTop) {
         hole.lineTo(halfOpen, springY)
         hole.absarc(0, springY, archR, 0, Math.PI, false)
-        hole.closePath()
-        shape.holes.push(hole)
-        const geom = new THREE.ShapeGeometry(shape, 24)
-        const uv = geom.attributes.uv
-        for (let i = 0; i < uv.count; i++) {
-          uv.setXY(i, (uv.getX(i) + halfW) / roomW, uv.getY(i) / roomH)
-        }
-        uv.needsUpdate = true
-        return geom
-      }),
+      } else {
+        hole.lineTo(halfOpen, yMax)
+        hole.lineTo(-halfOpen, yMax)
+      }
+      hole.closePath()
+      shape.holes.push(hole)
+      const geom = new THREE.ShapeGeometry(shape, 24)
+      const uv = geom.attributes.uv
+      const spanY = Math.max(0.1, yMax - yMin)
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (uv.getX(i) + halfW) / roomW, (uv.getY(i) - yMin) / spanY)
+      }
+      uv.needsUpdate = true
+      return geom
+    }
+    return {
+      floor: assetCache.getGeometry(`r5-floor-${dimKey}`, () => new THREE.PlaneGeometry(roomW, roomL)),
+      vitrineRing: assetCache.getGeometry('r5-vitrine-stone-ring', () => new THREE.RingGeometry(2.4, 3.05, 48)),
+      vitrineRingBrassIn: assetCache.getGeometry('r5-vitrine-ring-brass-in', () => new THREE.RingGeometry(2.36, 2.4, 48)),
+      vitrineRingBrassOut: assetCache.getGeometry('r5-vitrine-ring-brass-out', () => new THREE.RingGeometry(3.05, 3.09, 48)),
+      frontWallLowerCutout: assetCache.getGeometry(`r5-front-lower-${dimKey}`, () => buildFrontCutout(0, 2.6, false)),
+      frontWallUpperCutout: assetCache.getGeometry(`r5-front-upper-${dimKey}`, () => buildFrontCutout(2.6, roomH, true)),
+      frontWaistWing: assetCache.getGeometry('r5-front-waist-wing', () => new THREE.BoxGeometry(halfW - halfOpen - 0.1, 0.08, 0.08)),
+      frontReliefWing: assetCache.getGeometry('r5-front-relief-wing', () => new THREE.BoxGeometry(7.2, 1.15, 0.06)),
+      leftUpperRelief: assetCache.getGeometry(`r5-left-upper-relief-${roomL}`, () => new THREE.BoxGeometry(0.06, 0.8, roomL - 2.0)),
       benchTop: assetCache.getGeometry('r5-bench-top', () => new THREE.BoxGeometry(0.9, 0.12, 4.4)),
       benchLeg: assetCache.getGeometry('r5-bench-leg', () => new THREE.BoxGeometry(0.65, 0.4, 0.18)),
       benchGlow: assetCache.getGeometry('r5-bench-glow-geo', () => new THREE.BoxGeometry(0.7, 0.04, 4.0)),
@@ -1195,14 +1485,34 @@ export function GalleryRoom05({
 
   return (
     <group>
-      {/* 1. Lantai Ubin Arsitektur + Garis Pemandu Cahaya Promenade */}
+      {/* 1. Lantai Marmer Gelap Mengilap + Cincin Batu Vitrine + Garis Pemandu Cahaya */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={mats.floorTile} geometry={geos.floor} />
+      <group position={[0, 0.004, -1.2]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.vitrineRingStone} geometry={geos.vitrineRing} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.brassTrim} geometry={geos.vitrineRingBrassIn} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.brassTrim} geometry={geos.vitrineRingBrassOut} />
+      </group>
       {[-2.9, 2.9].map((gx) => (
         <mesh key={`r5-guide-${gx}`} rotation={[-Math.PI / 2, 0, 0]} position={[gx, 0.008, 0]} material={mats.floorGuideLed} geometry={geos.floorGuide} />
       ))}
 
-      {/* 2. Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
-      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.greigeWall} geometry={geos.frontWallCutout} />
+      {/* 2. Dinding Depan: Zona Bawah Batu Hangat (0-2.6m), Zona Atas Netral, Relief & Gerbang Batu */}
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.frontWallLower} geometry={geos.frontWallLowerCutout} />
+      <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.frontWallUpper} geometry={geos.frontWallUpperCutout} />
+      {[-1, 1].map((side) => {
+        const wingX = side * ((halfW + ARCHWAY_DIMENSIONS.clearWidth / 2) / 2)
+        return (
+          <group key={`r5-front-wing-${side}`}>
+            <mesh position={[wingX, 2.6, zFront - 0.04]} material={mats.brassTrim} geometry={geos.frontWaistWing} />
+            <mesh position={[side * 6.8, 5.12, zFront - 0.03]} material={mats.reliefStone} geometry={geos.frontReliefWing} />
+          </group>
+        )
+      })}
+      <FrontGateArchSurround zFront={zFront} isMobile={isMobile} />
+
+      {/* Pita Relief Batu Tipis di Atas Pita Foto Dinding Kiri (y = 5.4m) & 8 Kolom Batu Instanced */}
+      <mesh position={[-(halfW - 0.05), 5.4, 0]} material={mats.reliefStone} geometry={geos.leftUpperRelief} />
+      <InstancedStoneColumns halfWidth={halfW} />
 
       {/* 3. DINDING KIRI: Pita Foto & Etalase Arsip Panoramik Berkelanjutan (Foto 1) */}
       <PanoramicPhotoRibbon

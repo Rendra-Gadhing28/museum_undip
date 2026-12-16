@@ -86,22 +86,39 @@ const TEXTURE_SLOTS = [
   'envMap',
 ] as const
 
+export interface SceneVRAMBreakdown {
+  texturesBytes: number
+  renderTargetsBytes: number
+  shadowMapsBytes: number
+  geometriesBytes: number
+  totalBytes: number
+}
+
 /**
  * Estimates total GPU VRAM usage (textures: dimension × format + mipmaps,
- * geometries: vertex/index buffers, and active shadow maps) for the current scene.
+ * render targets/environments, geometries: vertex/index buffers, and active shadow maps)
+ * for the current scene with separated category totals.
  */
-export function estimateSceneVRAMBytes(scene: THREE.Scene, gl: THREE.WebGLRenderer): number {
+export function estimateSceneVRAMBreakdown(scene: THREE.Scene, gl: THREE.WebGLRenderer): SceneVRAMBreakdown {
   const seenTex = new WeakSet<THREE.Texture>()
   const seenGeo = new WeakSet<THREE.BufferGeometry>()
-  let totalBytes = 0
+  let texturesBytes = 0
+  let renderTargetsBytes = 0
+  let shadowMapsBytes = 0
+  let geometriesBytes = 0
 
-  const addTex = (tex: THREE.Texture | null | undefined) => {
+  const addTex = (tex: THREE.Texture | null | undefined, isRenderTarget = false) => {
     if (!tex || seenTex.has(tex)) return
     seenTex.add(tex)
-    totalBytes += estimateTextureBytes(tex)
+    const bytes = estimateTextureBytes(tex)
+    if (isRenderTarget || (tex as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) {
+      renderTargetsBytes += bytes
+    } else {
+      texturesBytes += bytes
+    }
   }
 
-  if (scene.environment) addTex(scene.environment)
+  if (scene.environment) addTex(scene.environment, true)
   if (scene.background && (scene.background as THREE.Texture).isTexture) {
     addTex(scene.background as THREE.Texture)
   }
@@ -112,28 +129,38 @@ export function estimateSceneVRAMBytes(scene: THREE.Scene, gl: THREE.WebGLRender
     if (mesh.geometry && !seenGeo.has(mesh.geometry)) {
       seenGeo.add(mesh.geometry)
       for (const attr of Object.values(mesh.geometry.attributes)) {
-        if (attr && attr.array) totalBytes += attr.array.byteLength
+        if (attr && attr.array) geometriesBytes += attr.array.byteLength
       }
       if (mesh.geometry.index?.array) {
-        totalBytes += mesh.geometry.index.array.byteLength
+        geometriesBytes += mesh.geometry.index.array.byteLength
       }
     }
     const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
     for (const mat of mats) {
       const rec = mat as unknown as Record<string, THREE.Texture | null | undefined>
       for (const slot of TEXTURE_SLOTS) {
-        addTex(rec[slot])
+        addTex(rec[slot], slot === 'envMap')
       }
     }
     const light = obj as THREE.Light & { shadow?: THREE.LightShadow }
     if (gl.shadowMap.enabled && light.castShadow && light.shadow?.mapSize) {
       const sw = light.shadow.mapSize.width || 1024
       const sh = light.shadow.mapSize.height || 1024
-      totalBytes += sw * sh * 4
+      shadowMapsBytes += sw * sh * 4
     }
   })
 
-  return totalBytes
+  return {
+    texturesBytes,
+    renderTargetsBytes,
+    shadowMapsBytes,
+    geometriesBytes,
+    totalBytes: texturesBytes + renderTargetsBytes + shadowMapsBytes + geometriesBytes,
+  }
+}
+
+export function estimateSceneVRAMBytes(scene: THREE.Scene, gl: THREE.WebGLRenderer): number {
+  return estimateSceneVRAMBreakdown(scene, gl).totalBytes
 }
 
 class GPUResourceRegistryClass {

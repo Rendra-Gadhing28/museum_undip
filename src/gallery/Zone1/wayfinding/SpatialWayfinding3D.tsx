@@ -6,6 +6,7 @@ import type { Zone1PortalDoor } from '../subRooms'
 import { ZONE1_PORTAL_DOORS } from '../subRooms'
 import { COLUMN_CIRCLE_OBSTACLES } from '../atrium/atriumLayout'
 import { BOUNDS } from '../layout'
+import { useGraphicsQuality } from '../../graphics'
 import {
   GridWayfindingEngine,
   type CircleObstacle2D,
@@ -485,6 +486,7 @@ export function SpatialWayfinding3D({
   avatarPosRef: React.MutableRefObject<[number, number, number]>
   active?: boolean
 }) {
+  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const tutorialStarted = useWayfindingStore((s) => s.tutorialStarted)
   const visitedRooms = useWayfindingStore((s) => s.visitedRooms)
   const activeRoomId = useWayfindingStore((s) => s.activeRoomId)
@@ -943,14 +945,16 @@ export function SpatialWayfinding3D({
           />
         </mesh>
 
-        <pointLight
-          ref={doorLightRef}
-          position={[0, 2.9, 1.65]}
-          color={GOLD_BRIGHT}
-          intensity={0}
-          distance={9.0}
-          decay={1.6}
-        />
+        {!isLowQuality && !isMediumQuality && (
+          <pointLight
+            ref={doorLightRef}
+            position={[0, 2.9, 1.65]}
+            color={GOLD_BRIGHT}
+            intensity={0}
+            distance={9.0}
+            decay={1.6}
+          />
+        )}
       </group>
     </group>
   )

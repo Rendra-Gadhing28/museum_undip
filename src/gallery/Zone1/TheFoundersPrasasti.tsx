@@ -214,9 +214,10 @@ function drawCurvedBottomText(
 
 function createBlackCoralSlabTexture(goldEmblem: HTMLCanvasElement | null): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 2048
-  canvas.height = 1176
+  canvas.width = 1024
+  canvas.height = 588
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+  ctx.scale(0.5, 0.5)
 
   // 1. Background Black-Coral Granite
   const bgGrad = ctx.createLinearGradient(0, 0, 2048, 1176)

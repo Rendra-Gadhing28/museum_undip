@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera } from '@react-three/drei'
@@ -30,6 +30,7 @@ import {
   ZONE1_PORTAL_DOORS,
   computeSubRoomDimensions,
   getRoomExhibits,
+  type Zone1RoomId,
 } from './subRooms'
 import {
   CaptionUI,
@@ -56,20 +57,31 @@ import {
 } from '../runtime'
 import { useZone1Store, zone1SharedRefs } from './useZone1Store'
 import { useZone1Actions } from './useZone1Actions'
+import { ROOM04_PALETTE } from './room04Materials'
 import './gallery.css'
 
-/** Menyelaraskan exposure antara Base Zone (HDRI + Sun Glare) dan sub-ruangan yang teduh */
+/** Menyelaraskan exposure antara Base Zone (HDRI + Sun Glare) dan sub-ruangan */
 function Zone1ExposureSync({
   isInSubRoom,
   isLowQuality,
+  activeRoomId,
 }: {
   isInSubRoom: boolean
   isLowQuality: boolean
+  activeRoomId: string | null
 }) {
   const { gl } = useThree()
   useEffect(() => {
+    if (isInSubRoom && activeRoomId === 'penegerian-soekarno') {
+      gl.toneMappingExposure = isLowQuality ? 0.96 : 0.90
+      return
+    }
+    if (isInSubRoom && activeRoomId === 'pembangunan-kampus') {
+      gl.toneMappingExposure = ROOM04_PALETTE.exposure
+      return
+    }
     gl.toneMappingExposure = isInSubRoom ? 1.14 : isLowQuality ? 0.98 : 0.92
-  }, [gl, isInSubRoom, isLowQuality])
+  }, [gl, isInSubRoom, isLowQuality, activeRoomId])
   return null
 }
 
@@ -408,8 +420,18 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     [],
   )
 
+  const [visiblePreviewRooms, setVisiblePreviewRooms] = useState<Record<Zone1RoomId, boolean>>({
+    'yayasan-pendiri': true,
+    'penegerian-soekarno': false,
+    'rektorat-pimpinan': false,
+    'pembangunan-kampus': false,
+    'muladi-dome': false,
+  })
+  const visiblePreviewRef = useRef(visiblePreviewRooms)
+
   useFrame(({ camera }) => {
     if (!isAtriumActive) return
+    const cx = camera.position.x
     const cz = camera.position.z
     if (cz >= 12.0) {
       previewClipPlanes.r1.constant = -9.5
@@ -424,6 +446,26 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     } else {
       previewClipPlanes.r2.constant = -7.7
       previewClipPlanes.r4.constant = 8.0
+    }
+
+    // Proximity culling for Atrium sub-room glass-door previews (22m radius with 2m hysteresis)
+    const prev = visiblePreviewRef.current
+    let changed = false
+    const next: Record<Zone1RoomId, boolean> = { ...prev }
+    for (const portal of ZONE1_PORTAL_DOORS) {
+      const dx = cx - portal.position[0]
+      const dz = cz - portal.position[2]
+      const distSq = dx * dx + dz * dz
+      const thresholdSq = prev[portal.id] ? 24 * 24 : 22 * 22
+      const shouldShow = distSq <= thresholdSq
+      if (prev[portal.id] !== shouldShow) {
+        next[portal.id] = shouldShow
+        changed = true
+      }
+    }
+    if (changed) {
+      visiblePreviewRef.current = next
+      setVisiblePreviewRooms(next)
     }
   })
 
@@ -441,14 +483,25 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
 
   return (
     <>
-      <Zone1ExposureSync isInSubRoom={Boolean(activePortal)} isLowQuality={isLowQuality} />
-      {activePortal && <color attach="background" args={['#dfd7ca']} />}
+      <Zone1ExposureSync
+        isInSubRoom={Boolean(activePortal)}
+        isLowQuality={isLowQuality}
+        activeRoomId={activeRoomId}
+      />
+      {activePortal && (
+        <color
+          attach="background"
+          args={[isRoom04Active ? ROOM04_PALETTE.ceilingDark : '#dfd7ca']}
+        />
+      )}
       <fog
         attach="fog"
         args={
-          activePortal
-            ? ['#dfd7ca', 55, 145]
-            : ['#dfd7ca', 45, 135]
+          isRoom04Active
+            ? [ROOM04_PALETTE.ceilingDark, ROOM04_PALETTE.fogNear, ROOM04_PALETTE.fogFar]
+            : activePortal
+              ? ['#dfd7ca', 55, 145]
+              : ['#dfd7ca', 45, 135]
         }
       />
 
@@ -584,7 +637,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         <ResidencySceneGroup
           sceneId="yayasan-pendiri"
           active={isRoom01Active}
-          visible={isRoom01Active || isAtriumActive}
+          visible={
+            isRoom01Active ||
+            targetRoomId === 'yayasan-pendiri' ||
+            (isAtriumActive && visiblePreviewRooms['yayasan-pendiri'])
+          }
           mounted={isRoom01Mounted}
           clipPlane={previewClipPlanes.r1}
         >
@@ -621,7 +678,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         <ResidencySceneGroup
           sceneId="penegerian-soekarno"
           active={isRoom02Active}
-          visible={isRoom02Active || isAtriumActive}
+          visible={
+            isRoom02Active ||
+            targetRoomId === 'penegerian-soekarno' ||
+            (isAtriumActive && visiblePreviewRooms['penegerian-soekarno'])
+          }
           mounted={isRoom02Mounted}
           clipPlane={previewClipPlanes.r2}
         >
@@ -653,7 +714,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         <ResidencySceneGroup
           sceneId="rektorat-pimpinan"
           active={isRoom03Active}
-          visible={isRoom03Active || isAtriumActive}
+          visible={
+            isRoom03Active ||
+            targetRoomId === 'rektorat-pimpinan' ||
+            (isAtriumActive && visiblePreviewRooms['rektorat-pimpinan'])
+          }
           mounted={isRoom03Mounted}
           clipPlane={previewClipPlanes.r3}
         >
@@ -685,7 +750,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         <ResidencySceneGroup
           sceneId="pembangunan-kampus"
           active={isRoom04Active}
-          visible={isRoom04Active || isAtriumActive}
+          visible={
+            isRoom04Active ||
+            targetRoomId === 'pembangunan-kampus' ||
+            (isAtriumActive && visiblePreviewRooms['pembangunan-kampus'])
+          }
           mounted={isRoom04Mounted}
           clipPlane={previewClipPlanes.r4}
         >
@@ -717,7 +786,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         <ResidencySceneGroup
           sceneId="muladi-dome"
           active={isRoom05Active}
-          visible={isRoom05Active || isAtriumActive}
+          visible={
+            isRoom05Active ||
+            targetRoomId === 'muladi-dome' ||
+            (isAtriumActive && visiblePreviewRooms['muladi-dome'])
+          }
           mounted={isRoom05Mounted}
         >
           <Suspense fallback={null}>

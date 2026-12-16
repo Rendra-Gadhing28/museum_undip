@@ -84,14 +84,12 @@ export function OrientationDesk({
       <mesh
         position={[0, 0.05, 0]}
         material={materials.brass}
-        castShadow
       >
         <boxGeometry args={[2.14, 0.1, 0.82]} />
       </mesh>
       <mesh
         position={[0, 0.92, 0]}
         material={materials.brass}
-        castShadow
       >
         <boxGeometry args={[2.14, 0.04, 0.82]} />
       </mesh>
@@ -99,7 +97,7 @@ export function OrientationDesk({
       {/* 4. Display Panduan Digital / Orientation Touchscreen di atas Meja */}
       <group position={[0, 1.15, -0.05]} rotation={[-Math.PI / 6, 0, 0]}>
         {/* Frame layar */}
-        <mesh material={materials.brass} castShadow>
+        <mesh material={materials.brass}>
           <boxGeometry args={[0.9, 0.55, 0.05]} />
         </mesh>
         {/* Permukaan layar interaktif */}
