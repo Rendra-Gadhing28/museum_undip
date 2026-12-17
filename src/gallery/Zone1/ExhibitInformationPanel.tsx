@@ -9,6 +9,7 @@ import {
 import { createZone2ExhibitDataURL } from '../Zone2/textures'
 import type { Zone2Exhibit } from '../Zone2/types'
 import { ttsEngine, useTTSState } from '../shared/ttsEngine'
+import type { Room05Theme } from './Room05HUD'
 
 /**
  * Menghaluskan scroll wheel pada container panel tanpa mengganggu touch-drag atau native scrollbar.
@@ -86,6 +87,10 @@ function attachSmoothWheelScroll(container: HTMLElement | null): () => void {
 interface ExhibitInformationPanelProps {
   selected: SelectedExhibit | null
   onClose: () => void
+  variant?: 'default' | 'room05'
+  theme?: Room05Theme
+  isLowQuality?: boolean
+  isMobile?: boolean
 }
 
 /**
@@ -100,6 +105,10 @@ interface ExhibitInformationPanelProps {
 export function ExhibitInformationPanel({
   selected,
   onClose,
+  variant = 'default',
+  theme = 'dark',
+  isLowQuality = false,
+  isMobile = false,
 }: ExhibitInformationPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelBodyRef = useRef<HTMLDivElement>(null)
@@ -271,6 +280,139 @@ export function ExhibitInformationPanel({
   }, [])
 
   if (!displaySelected) return null
+
+  if (variant === 'room05') {
+    const title =
+      (isFounder && founderData?.name) ||
+      (isHistory && historyData?.title) ||
+      (isMap && 'Maket 3D Kampus Terpadu Universitas Diponegoro') ||
+      (isPodium && 'Podium Kehormatan Universitas Diponegoro') ||
+      (isPrasasti && 'Prasasti Pendirian & Peresmian Universitas Diponegoro') ||
+      (isZone2 && zone2Data?.title) ||
+      'Informasi Koleksi'
+    const categoryLabel =
+      (isHistory && historyData?.category) ||
+      (isFounder && 'Tokoh') ||
+      'Koleksi'
+    const periodLabel = (isHistory && historyData?.period) || (isZone2 && zone2Data?.period) || ''
+    const rawDesc =
+      (isHistory && historyData?.description) ||
+      (isFounder && founderData?.description) ||
+      (isZone2 && zone2Data?.description) ||
+      ''
+    const rawFull =
+      (isHistory && historyData?.fullContent) ||
+      (isZone2 && zone2Data?.fullContent) ||
+      ''
+    const isPlaceholderContent = rawDesc.includes('[PLACEHOLDER') || rawFull.includes('[PLACEHOLDER')
+    const hasRealImage = Boolean(isHistory && historyData?.imagePath && failedSrc !== historyData.imagePath)
+    const noBlurClass = isLowQuality || isMobile ? ' r5-no-blur' : ''
+
+    return (
+      <div className={`r5-ui-root r5-panel-root${noBlurClass}`} data-theme={theme}>
+        <div className="r5-panel-backdrop" onClick={onClose} aria-hidden="true" />
+        <aside
+          className={`r5-panel${isClosing ? ' r5-panel-closing' : ''}`}
+          role="dialog"
+          aria-live="polite"
+          aria-label={`Detail ${title}`}
+          onWheel={(e) => e.stopPropagation()}
+        >
+          <header className="r5-panel-head">
+            <div>
+              <div className="r5-panel-meta-row">
+                <span className="r5-panel-badge">{categoryLabel}</span>
+                {periodLabel && <span className="r5-panel-period">{periodLabel}</span>}
+              </div>
+              <h2 className="r5-panel-title">{title}</h2>
+            </div>
+            <div className="r5-panel-actions">
+              {ttsEngine.isSupported() && narrationText && (
+                <button
+                  type="button"
+                  className={`r5-panel-icon-btn${isSpeaking ? ' is-active' : ''}`}
+                  onClick={() => {
+                    if (isSpeaking) {
+                      ttsEngine.stop()
+                    } else {
+                      ttsEngine.speak(narrationText, { force: true, audioId: narrationAudioId })
+                    }
+                  }}
+                  title={isSpeaking ? 'Hentikan narasi suara' : 'Dengarkan narasi informasi ini'}
+                  aria-label={isSpeaking ? 'Hentikan narasi suara' : 'Dengarkan narasi informasi ini'}
+                >
+                  {isSpeaking ? '⏹' : '🔊'}
+                </button>
+              )}
+              <button
+                ref={closeRef}
+                type="button"
+                className="r5-panel-icon-btn"
+                onClick={onClose}
+                aria-label="Tutup panel informasi"
+              >
+                ✕
+              </button>
+            </div>
+          </header>
+
+          <div ref={panelBodyRef} className="r5-panel-body">
+            {historyData?.galleryImages && historyData.galleryImages.length > 0 ? (
+              <div ref={galleryScrollRef} className="r5-panel-media">
+                {historyData.galleryImages.map((imgUrl, idx) => (
+                  <img
+                    key={idx}
+                    src={imgUrl}
+                    alt={`${title} - Halaman ${idx + 1}`}
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+            ) : (
+              hasRealImage &&
+              historyData?.imagePath && (
+                <div className="r5-panel-media">
+                  <img
+                    src={historyData.imagePath}
+                    alt={title}
+                    onError={() => setFailedSrc(historyData.imagePath ?? null)}
+                  />
+                </div>
+              )
+            )}
+
+            {isPlaceholderContent ? (
+              <div className="r5-panel-placeholder-note">
+                Konten kuratorial untuk koleksi ini sedang dalam tahap penyusunan oleh tim kurator dan humas Undip.
+              </div>
+            ) : (
+              <>
+                {rawDesc && <p className="r5-panel-desc">{rawDesc}</p>}
+                {rawFull && <div className="r5-panel-full">{rawFull}</div>}
+              </>
+            )}
+
+            {historyData?.highlights &&
+              historyData.highlights.length > 0 &&
+              !historyData.highlights[0].includes('[PLACEHOLDER') && (
+                <ul className="r5-panel-highlights">
+                  {historyData.highlights.map((hl, idx) => (
+                    <li key={idx}>{hl}</li>
+                  ))}
+                </ul>
+              )}
+
+            {(historyData?.dataYear || historyData?.source) && (
+              <footer className="r5-panel-source">
+                {historyData.dataYear && <div>Tahun data: {historyData.dataYear}</div>}
+                {historyData.source && <div>Sumber: {historyData.source}</div>}
+              </footer>
+            )}
+          </div>
+        </aside>
+      </div>
+    )
+  }
 
   return (
     <>

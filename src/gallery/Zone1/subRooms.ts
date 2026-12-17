@@ -135,6 +135,22 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
       'history-muladi-dome',
       'history-wisuda-perdana',
       'history-transformation',
+      'archives-notary-1956',
+      'archives-statuta-1957',
+      'early-photo-panti-budaya',
+      'early-photo-students-1957',
+      'decree-sk-1961',
+      'decree-lembaran-negara',
+      'early-campus-pleburan',
+      'history-masterplan-tembalang',
+      'history-groundbreaking-tembalang',
+      'history-widya-puraya',
+      'archives-soekarno-1960',
+      'history-rsnd',
+      'history-waduk-undip',
+      'achievement-global-rankings',
+      'achievement-green-campus',
+      'achievement-national-rankings',
     ],
   },
 ]
@@ -291,8 +307,8 @@ export function computeSubRoomDimensions(
     const zFront = length / 2
     const zBack = -length / 2
     const obstacles: SubRoomObstacle[] = [
-      // 1. Vitrine & Pedestal Tengah Muladi Dome ([0, 0, -1.2], 3.56m x 3.16m)
-      { minX: -1.85, maxX: 1.85, minZ: -2.85, maxZ: 0.45, maxY: 2.2 },
+      // 1. Vitrine & Pedestal Tengah Muladi Dome ([0, 0, -1.2], plinth 3.68m x 3.28m)
+      { minX: -1.9, maxX: 1.9, minZ: -2.9, maxZ: 0.5, maxY: 2.2 },
       // 2. Sepasang Totem Informasi Sirkular ([±5.8, 0, 7.4], radius plinth ~1.36m)
       { minX: -7.2, maxX: -4.4, minZ: 6.0, maxZ: 8.8, maxY: 4.8 },
       { minX: 4.4, maxX: 7.2, minZ: 6.0, maxZ: 8.8, maxY: 4.8 },

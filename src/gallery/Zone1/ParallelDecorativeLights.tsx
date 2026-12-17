@@ -16,6 +16,7 @@ export interface ParallelDecorativeLightsProps {
   ceilingY: number
   isMobile?: boolean
   active?: boolean
+  intensityScale?: number
 }
 
 function getRadialGlowTexture(key: string, innerHex: string, midHex: string): THREE.CanvasTexture {
@@ -151,6 +152,7 @@ export function ParallelDecorativeLights({
   ceilingY,
   isMobile = false,
   active = true,
+  intensityScale = 1,
 }: ParallelDecorativeLightsProps) {
   const glowMatARef = useRef<THREE.MeshStandardMaterial | null>(null)
   const glowMatBRef = useRef<THREE.MeshStandardMaterial | null>(null)
@@ -294,12 +296,12 @@ export function ParallelDecorativeLights({
     const t = clock.elapsedTime
     const waveA = 1 + Math.sin(t * 1.4) * 0.04
     const waveB = 1 + Math.sin(t * 1.4 + Math.PI * 0.65) * 0.04
-    const baseI = variant === 'royal-blade' ? 2.35 : 2.15
+    const baseI = (variant === 'royal-blade' ? 2.35 : 2.15) * intensityScale
 
     if (glowMatARef.current) glowMatARef.current.emissiveIntensity = baseI * waveA
     if (glowMatBRef.current) glowMatBRef.current.emissiveIntensity = baseI * waveB
-    if (haloMatARef.current) haloMatARef.current.opacity = 0.56 * waveA
-    if (haloMatBRef.current) haloMatBRef.current.opacity = 0.56 * waveB
+    if (haloMatARef.current) haloMatARef.current.opacity = 0.56 * intensityScale * waveA
+    if (haloMatBRef.current) haloMatBRef.current.opacity = 0.56 * intensityScale * waveB
   })
 
   return (

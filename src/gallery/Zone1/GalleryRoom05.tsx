@@ -13,6 +13,7 @@ import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorati
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
 import { assetLoaderPipeline } from '../runtime'
+import { useGraphicsQuality } from '../graphics'
 
 const MULADI_DOME_LOD0_URL = '/assets/models/muladi_dome.glb'
 const MULADI_DOME_LOD1_URL = '/assets/models/muladi_dome_lod1.glb'
@@ -322,6 +323,7 @@ function PanoramicPhotoRibbon({
 function IlluminatedArtifactNiches({
   length,
   halfWidth,
+  histories,
   transformasiPtnBh,
   selectedHistoryId,
   hoveredId,
@@ -331,6 +333,7 @@ function IlluminatedArtifactNiches({
 }: {
   length: number
   halfWidth: number
+  histories: HistoryExhibit[]
   transformasiPtnBh?: HistoryExhibit
   selectedHistoryId: string | null
   hoveredId: string | null
@@ -339,6 +342,36 @@ function IlluminatedArtifactNiches({
   onHover: (id: string | null) => void
 }) {
   const wallX = halfWidth
+
+  const achievementNiches = useMemo(() => {
+    const specs = [
+      {
+        id: 'achievement-global-rankings',
+        nx: -8.6,
+        badge: 'QS WUR 2026',
+        metric: '#624 DUNIA',
+        subMetric: 'Asia #106 • 10 Bidang Studi',
+      },
+      {
+        id: 'achievement-green-campus',
+        nx: -5.8,
+        badge: 'UI GREENMETRIC 2026',
+        metric: '#20 DUNIA',
+        subMetric: '#2 Nasional (7 Tahun) • Skor 9.337,5',
+      },
+      {
+        id: 'achievement-national-rankings',
+        nx: -3.0,
+        badge: 'PRESTASI NASIONAL',
+        metric: 'TOP 4–8 RI',
+        subMetric: 'Publikasi #5 • Webometrics #4',
+      },
+    ]
+    return specs.map((spec) => ({
+      ...spec,
+      exhibit: histories.find((h) => h.id === spec.id),
+    }))
+  }, [histories])
 
   const mats = useMemo(() => {
     return {
@@ -377,11 +410,18 @@ function IlluminatedArtifactNiches({
         metalness: 0.04,
         normalScale: 0.45,
       }),
-      nicheInterior: assetCache.getMaterial('r5-niche-red', () => new THREE.MeshStandardMaterial({
-        color: C.nicheRed,
-        emissive: '#991b1b',
-        emissiveIntensity: 0.85,
-        roughness: 0.4,
+      nicheInterior: assetCache.getMaterial('r5-niche-panel-navy', () => new THREE.MeshStandardMaterial({
+        color: '#0f223d',
+        emissive: '#13355c',
+        emissiveIntensity: 0.45,
+        roughness: 0.45,
+      })),
+      hoverGold: assetCache.getMaterial('r5-ribbon-hover-gold', () => new THREE.MeshStandardMaterial({
+        color: '#ffd700',
+        emissive: '#d4af37',
+        emissiveIntensity: 0.9,
+        roughness: 0.25,
+        metalness: 0.9,
       })),
       artifactGold: assetCache.getMaterial('r5-niche-artifact', () => new THREE.MeshStandardMaterial({
         color: '#ffdd77',
@@ -452,53 +492,61 @@ function IlluminatedArtifactNiches({
       <mesh position={[-5.8, 2.6, 0.07]} material={mats.wallNavyAccent} geometry={geos.nicheBackingNavy} />
       <mesh position={[4.4, 2.75, 0.07]} material={mats.wallNavyAccent} geometry={geos.screenBackingNavy} />
 
-      {/* 2. Tiga Relung Artefak Vertikal Menyala Merah/Coral (Illuminated Niches) */}
-      {[-8.6, -5.8, -3.0].map((nx, i) => (
-        <group key={i} position={[nx, 2.6, 0.08]}>
-          {/* Relung Tembok */}
-          <mesh material={mats.nicheInterior} geometry={geos.nicheBox} />
-          {/* Bingkai Emas Sekeliling Relung */}
-          <mesh position={[0, 0, 0.13]} material={mats.goldTrim} geometry={geos.nicheTrim} />
-          <GalleryPictureLamp
-            frameWidth={1.1}
-            frameHeight={2.6}
-            yOffset={0.18}
-            zOffset={0.16}
-            isMobile={isMobile}
-          />
-          {/* Kaca Penutup Relung */}
-          <mesh position={[0, 0, 0.12]} material={mats.displayGlass} geometry={geos.nicheGlass} />
+      {/* 2. Tiga Panel Prestasi Undip Interaktif di Dalam Relung Vertikal */}
+      {achievementNiches.map((item) => {
+        const isSel = selectedHistoryId === item.id
+        const isHov = hoveredId === item.id
+        return (
+          <group
+            key={item.id}
+            position={[item.nx, 2.6, 0.08]}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (item.exhibit) onSelectHistory(item.exhibit, e)
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation()
+              onHover(item.id)
+            }}
+            onPointerOut={() => onHover(null)}
+          >
+            {/* Relung Tembok */}
+            <mesh material={mats.nicheInterior} geometry={geos.nicheBox} />
+            {/* Bingkai Emas Sekeliling Relung */}
+            <mesh position={[0, 0, 0.13]} material={isSel || isHov ? mats.hoverGold : mats.goldTrim} geometry={geos.nicheTrim} />
+            <GalleryPictureLamp
+              frameWidth={1.1}
+              frameHeight={2.6}
+              yOffset={0.18}
+              zOffset={0.16}
+              isHighlighted={isSel || isHov}
+              isMobile={isMobile}
+            />
+            {/* Kaca Penutup Relung */}
+            <mesh position={[0, 0, 0.12]} material={mats.displayGlass} geometry={geos.nicheGlass} />
 
-          {/* Artefak 3D di Dalam Relung */}
-          {i === 0 && (
-            <group position={[0, 0, 0]}>
-              <mesh material={mats.artifactGold} geometry={geos.pedelRod} />
-              <mesh position={[0, 0.95, 0]} material={mats.artifactGold} geometry={geos.pedelHead} />
-              <Text position={[0, -1.05, 0.06]} fontSize={isMobile ? 0.055 : 0.065} color={C.ivory} anchorX="center" anchorY="middle" maxWidth={1.0} textAlign="center">
-                Tongkat Pedel Kehormatan
+            {/* Aksen Emblem Medali Emas & Konten Panel Prestasi */}
+            <group position={[0, 0, 0.135]}>
+              <mesh position={[0, 0.88, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.artifactGold} geometry={geos.pedelHead} />
+              <Text position={[0, 0.54, 0]} fontSize={isMobile ? 0.052 : 0.058} color={C.brightGold} anchorX="center" anchorY="middle" maxWidth={1.06} textAlign="center">
+                {item.badge}
+              </Text>
+              <Text position={[0, 0.24, 0]} fontSize={isMobile ? 0.115 : 0.135} color="#ffffff" anchorX="center" anchorY="middle" maxWidth={1.08} textAlign="center">
+                {item.metric}
+              </Text>
+              <Text position={[0, -0.14, 0]} fontSize={isMobile ? 0.068 : 0.078} color={C.ivory} anchorX="center" anchorY="middle" maxWidth={1.06} textAlign="center">
+                {item.exhibit?.title || item.badge}
+              </Text>
+              <Text position={[0, -0.52, 0]} fontSize={isMobile ? 0.044 : 0.05} color="#cbd5e1" anchorX="center" anchorY="middle" maxWidth={1.06} textAlign="center">
+                {item.subMetric}
+              </Text>
+              <Text position={[0, -0.96, 0]} fontSize={isMobile ? 0.04 : 0.045} color={isHov ? '#ffd700' : '#38bdf8'} anchorX="center" anchorY="middle" maxWidth={1.06} textAlign="center">
+                {isHov ? '▶ Klik untuk Detail Prestasi' : '✦ Klik Panel'}
               </Text>
             </group>
-          )}
-          {i === 1 && (
-            <group position={[0, -0.1, 0]}>
-              <mesh position={[0, 0.35, 0]} material={mats.artifactGold} geometry={geos.cupUpper} />
-              <mesh position={[0, 0, 0]} material={mats.artifactGold} geometry={geos.cupLower} />
-              <Text position={[0, -0.95, 0.06]} fontSize={isMobile ? 0.055 : 0.065} color={C.ivory} anchorX="center" anchorY="middle" maxWidth={1.0} textAlign="center">
-                Trofi Keunggulan Riset
-              </Text>
-            </group>
-          )}
-          {i === 2 && (
-            <group position={[0, 0.1, 0]}>
-              <mesh position={[0, 0.2, 0]} material={mats.artifactGold} geometry={geos.garudaBody} />
-              <mesh position={[0, -0.2, 0]} material={mats.goldTrim} geometry={geos.garudaPlinth} />
-              <Text position={[0, -1.15, 0.06]} fontSize={isMobile ? 0.055 : 0.065} color={C.ivory} anchorX="center" anchorY="middle" maxWidth={1.0} textAlign="center">
-                Lencana Mahaguru Undip
-              </Text>
-            </group>
-          )}
-        </group>
-      ))}
+          </group>
+        )
+      })}
 
       {/* 3. Layar Digital Lebar: Pencapaian Prestasi Undip Tingkat Nasional & Dunia */}
       <group position={[4.4, 2.75, 0.1]}>
@@ -722,9 +770,12 @@ function MuladiDomeVitrineMiniature({
   isSelected?: boolean
   isHovered?: boolean
   isMobile?: boolean
-  onSelect?: () => void
+  onSelect?: (event: ThreeEvent<MouseEvent>) => void
   onHover?: (id: string | null) => void
 }) {
+  const { isLowQuality } = useGraphicsQuality()
+  const useLightGlass = isMobile || isLowQuality
+
   // Muat model 3D GLB resmi Muladi Dome terkompresi Meshopt (+ LOD1/LOD2)
   const lod0 = useGLTF(MULADI_DOME_LOD0_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
   const lod1 = useGLTF(MULADI_DOME_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
@@ -734,25 +785,26 @@ function MuladiDomeVitrineMiniature({
   const domeMaterials = useMemo(() => {
     return {
       roofBesekPbr: new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.45,
-        metalness: 0.15,
+        color: 0xfaf6ee,
+        roughness: 0.42,
+        metalness: 0.14,
       }),
       roofCrownPbr: new THREE.MeshStandardMaterial({
-        color: 0xf5eedc,
-        roughness: 0.35,
-        metalness: 0.65,
+        color: 0xebd9b0,
+        roughness: 0.32,
+        metalness: 0.7,
       }),
       louverSilver: new THREE.MeshStandardMaterial({
         color: 0xbed2e6,
         roughness: 0.28,
         metalness: 0.65,
       }),
-      architecturalGlass: new THREE.MeshPhysicalMaterial({
-        color: 0x182434,
-        roughness: 0.08,
-        metalness: 0.3,
-        transmission: 0.45,
+      architecturalGlass: new THREE.MeshStandardMaterial({
+        color: 0x1b2c40,
+        roughness: 0.12,
+        metalness: 0.55,
+        emissive: 0x3b6694,
+        emissiveIntensity: 0.35,
         transparent: true,
         opacity: 0.88,
       }),
@@ -769,14 +821,14 @@ function MuladiDomeVitrineMiniature({
       signGold: new THREE.MeshStandardMaterial({
         color: 0xffd966,
         emissive: 0xd4af37,
-        emissiveIntensity: 0.4,
+        emissiveIntensity: 0.65,
         roughness: 0.22,
         metalness: 0.88,
       }),
       signWhite: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: 0xfff6ea,
-        emissiveIntensity: 0.3,
+        emissiveIntensity: 0.5,
         roughness: 0.25,
         metalness: 0.2,
       }),
@@ -841,17 +893,24 @@ function MuladiDomeVitrineMiniature({
   // Material Meja Showcase & Vitrine Kaca Museum
   const mats = useMemo(() => {
     return {
-      pedestalWhite: assetCache.getPBRMaterial('r5-dome-ped-ceramic', 'zona2-tiles', {
-        color: '#f7f3eb',
-        repeat: [3, 1],
-        roughness: 0.35,
-        metalness: 0.04,
-        normalScale: 0.45,
+      pedestalBody: assetCache.getPBRMaterial('r5-dome-ped-dark-marble', 'subroom-marble-black', {
+        color: '#1e2128',
+        repeat: [2, 1],
+        roughness: 0.18,
+        metalness: 0.08,
+        normalScale: 0.3,
+        envMapIntensity: 0.75,
       }),
-      pedestalBase: assetCache.getPBRMaterial('r5-dome-ped-base', 'granite-dark', {
-        color: '#1a1e29',
-        roughness: 0.5,
+      pedestalBase: assetCache.getPBRMaterial('r5-dome-ped-base-dark', 'granite-dark', {
+        color: '#15181e',
+        roughness: 0.25,
+        metalness: 0.1,
       }),
+      baseLed: assetCache.getMaterial('r5-vitrine-base-led', () => new THREE.MeshStandardMaterial({
+        color: '#fff8ea',
+        emissive: '#ffdca0',
+        emissiveIntensity: 1.8,
+      })),
       goldTrim: assetCache.getPBRMaterial('r5-dome-gold-trim', 'metal-gold', {
         color: '#d4af37',
         roughness: 0.25,
@@ -862,25 +921,38 @@ function MuladiDomeVitrineMiniature({
         roughness: 0.28,
         metalness: 0.88,
       }),
-      vitrineGlass: assetCache.getMaterial('r5-vitrine-glass-box', () => new THREE.MeshPhysicalMaterial({
-        color: '#f0f9ff',
-        transparent: true,
-        opacity: 0.25,
-        roughness: 0.05,
-        transmission: 0.8,
-        thickness: 0.05,
-        ior: 1.5,
-        metalness: 0.05,
-      })),
-      vitrineFrame: assetCache.getMaterial('r5-vitrine-frame', () => new THREE.MeshStandardMaterial({
-        color: isSelected || isHovered ? '#ffd700' : '#b45309',
+      vitrineGlass: useLightGlass
+        ? assetCache.getMaterial('r5-vitrine-glass-lite', () => new THREE.MeshStandardMaterial({
+            color: '#e6f4ff',
+            transparent: true,
+            opacity: 0.2,
+            roughness: 0.1,
+            metalness: 0.15,
+            depthWrite: false,
+          }))
+        : assetCache.getMaterial('r5-vitrine-glass-lowiron', () => new THREE.MeshPhysicalMaterial({
+            color: '#eef8ff',
+            transparent: true,
+            opacity: 0.18,
+            roughness: 0.05,
+            metalness: 0.08,
+            ior: 1.5,
+            reflectivity: 0.9,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.04,
+            envMapIntensity: 1.4,
+            depthWrite: false,
+          })),
+      vitrineFrame: assetCache.getMaterial(`r5-vitrine-frame-${isSelected || isHovered ? 'hi' : 'idle'}`, () => new THREE.MeshStandardMaterial({
+        color: isSelected || isHovered ? '#ffd700' : '#d8be86',
         emissive: isSelected || isHovered ? '#d4af37' : '#000000',
-        emissiveIntensity: isSelected || isHovered ? 0.6 : 0,
-        roughness: 0.25,
-        metalness: 0.9,
+        emissiveIntensity: isSelected || isHovered ? 0.55 : 0,
+        roughness: 0.2,
+        metalness: 0.92,
+        envMapIntensity: 1.2,
       })),
     }
-  }, [isSelected, isHovered])
+  }, [isSelected, isHovered, useLightGlass])
 
   // Dimensi Meja & Vitrine Kaca
   const pw = 3.4 // Lebar meja
@@ -889,10 +961,13 @@ function MuladiDomeVitrineMiniature({
   const gw = 3.0 // Lebar kaca
   const gl = 2.6 // Panjang kaca
   const gh = 0.95 // Tinggi kaca
+  const modelScale = 0.084
+  const topSurfaceY = ph + 0.055
 
   const geos = useMemo(() => {
     return {
-      pedestalBase: assetCache.getGeometry('r5-dome-ped-base-geo', () => new THREE.BoxGeometry(pw + 0.16, 0.08, pl + 0.16)),
+      pedestalBase: assetCache.getGeometry('r5-dome-ped-base-geo-v2', () => new THREE.BoxGeometry(pw + 0.28, 0.08, pl + 0.28)),
+      baseLedStrip: assetCache.getGeometry('r5-dome-base-led-geo', () => new THREE.BoxGeometry(pw + 0.12, 0.025, pl - 0.12)),
       pedestalBody: assetCache.getGeometry('r5-dome-ped-body-geo', () => new THREE.BoxGeometry(pw, ph, pl)),
       pedestalRim: assetCache.getGeometry('r5-dome-ped-rim-geo', () => new THREE.BoxGeometry(pw + 0.06, 0.03, pl + 0.06)),
       plaqueBox: assetCache.getGeometry('r5-dome-plaque-geo', () => new THREE.BoxGeometry(1.65, 0.32, 0.02)),
@@ -909,9 +984,10 @@ function MuladiDomeVitrineMiniature({
     <group
       position={position}
       rotation={[0, rotationY, 0]}
+      userData={{ focusLocalOffset: [0, 0.95, 3.15], focusLookAtOffset: [0, 0.15, 0] }}
       onClick={(e) => {
         e.stopPropagation()
-        onSelect?.()
+        onSelect?.(e)
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
@@ -919,9 +995,10 @@ function MuladiDomeVitrineMiniature({
       }}
       onPointerOut={() => onHover?.(null)}
     >
-      {/* 1. Base Pedestal Putih & Plinth Granit Gelap */}
+      {/* 1. Plinth Batu Gelap + Strip LED Hangat + Badan Pedestal Marmer Gelap */}
       <mesh position={[0, 0.04, 0]} material={mats.pedestalBase} geometry={geos.pedestalBase} />
-      <mesh position={[0, ph / 2 + 0.04, 0]} material={mats.pedestalWhite} geometry={geos.pedestalBody} />
+      <mesh position={[0, 0.09, 0]} material={mats.baseLed} geometry={geos.baseLedStrip} />
+      <mesh position={[0, ph / 2 + 0.04, 0]} material={mats.pedestalBody} geometry={geos.pedestalBody} />
       <mesh position={[0, ph + 0.04, 0]} material={mats.goldTrim} geometry={geos.pedestalRim} />
 
       {/* 2. Plat Inskripsi Emas Kuningan di Muka Depan */}
@@ -962,8 +1039,12 @@ function MuladiDomeVitrineMiniature({
         </Text>
       </group>
 
-      {/* 3. Model 3D GLB Resmi Muladi Dome di Dalam Vitrine */}
-      <group position={[0, ph + 0.07, 0]} scale={0.108} rotation={[0, 0, 0]}>
+      {/* 3. Model 3D GLB Resmi Muladi Dome di Dalam Vitrine (skala 0.084 terpusat & menapak) */}
+      <group
+        position={[0, topSurfaceY + 1.319 * modelScale, -0.5 * modelScale]}
+        scale={modelScale}
+        rotation={[0, 0, 0]}
+      >
         <Detailed distances={[0, 8, 18]}>
           <primitive object={domeLod0} />
           <primitive object={domeLod1} />
@@ -993,11 +1074,15 @@ function MuladiDomeVitrineMiniature({
         <mesh position={[-gw / 2, 0, gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameCorner} />
         <mesh position={[gw / 2, 0, gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameCorner} />
 
-        {/* Bingkai Profil Atas */}
+        {/* Bingkai Profil Atas & Bawah */}
         <mesh position={[0, gh / 2, gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailX} />
         <mesh position={[0, gh / 2, -gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailX} />
         <mesh position={[-gw / 2, gh / 2, 0]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailZ} />
         <mesh position={[gw / 2, gh / 2, 0]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailZ} />
+        <mesh position={[0, -gh / 2, gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailX} />
+        <mesh position={[0, -gh / 2, -gl / 2]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailX} />
+        <mesh position={[-gw / 2, -gh / 2, 0]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailZ} />
+        <mesh position={[gw / 2, -gh / 2, 0]} material={mats.vitrineFrame} geometry={geos.vitrineFrameRailZ} />
       </group>
     </group>
   )
@@ -1330,6 +1415,107 @@ function FrontGateArchSurround({
 }
 
 /**
+ * VitrineLightHaloRing: Cincin Cahaya Emissive di Atas Vitrine (Diameter 5.3m)
+ * Tergantung rendah di y=5.15m melingkupi SpotLight vitrine tanpa menambah light baru.
+ */
+function VitrineLightHaloRing({ ceilingY = 6.6 }: { ceilingY?: number }) {
+  const ringY = 5.15
+  const rodLen = ceilingY - ringY
+
+  const mats = useMemo(() => {
+    return {
+      brass: assetCache.getPBRMaterial('r5-arch-brass-trim', 'atrium-brass-aged', {
+        color: '#c5a467',
+        roughness: 0.32,
+        metalness: 0.85,
+      }),
+      led: assetCache.getMaterial('r5-halo-ring-led', () => new THREE.MeshStandardMaterial({
+        color: '#fff9eb',
+        emissive: '#ffdca0',
+        emissiveIntensity: 2.6,
+        roughness: 0.2,
+      })),
+    }
+  }, [])
+
+  const geos = useMemo(() => {
+    return {
+      outerRing: assetCache.getGeometry('r5-halo-outer-torus', () => new THREE.TorusGeometry(2.65, 0.045, 12, 56)),
+      ledRing: assetCache.getGeometry('r5-halo-led-torus', () => new THREE.TorusGeometry(2.6, 0.025, 10, 56)),
+      rod: assetCache.getGeometry(`r5-halo-rod-${rodLen}`, () => new THREE.CylinderGeometry(0.014, 0.014, rodLen, 8)),
+    }
+  }, [rodLen])
+
+  const rodAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]
+
+  return (
+    <group position={[0, ringY, -1.2]} name="r5-vitrine-light-halo-ring">
+      <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.brass} geometry={geos.outerRing} />
+      <mesh position={[0, -0.025, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.led} geometry={geos.ledRing} />
+      {rodAngles.map((ang, i) => (
+        <mesh
+          key={`r5-halo-rod-${i}`}
+          position={[Math.cos(ang) * 2.65, rodLen / 2, Math.sin(ang) * 2.65]}
+          material={mats.brass}
+          geometry={geos.rod}
+        />
+      ))}
+    </group>
+  )
+}
+
+/**
+ * InstancedColumnUplights: Pendar Uplight Halus di Kaki 8 Kolom Batu (1 Draw Call, 0 Light Baru)
+ */
+function InstancedColumnUplights({ halfWidth }: { halfWidth: number }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const count = ROOM05_COLUMN_Z_POSITIONS.length * 2
+
+  const mat = useMemo(() => {
+    return assetCache.getMaterial('r5-col-uplight-mat', () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 128
+      canvas.height = 128
+      const ctx = canvas.getContext('2d')!
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64)
+      grad.addColorStop(0.0, 'rgba(255, 224, 168, 0.55)')
+      grad.addColorStop(0.45, 'rgba(255, 208, 136, 0.22)')
+      grad.addColorStop(1.0, 'rgba(255, 200, 120, 0.0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, 128, 128)
+      const tex = new THREE.CanvasTexture(canvas)
+      tex.colorSpace = THREE.SRGBColorSpace
+      return new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    })
+  }, [])
+
+  const geo = useMemo(() => assetCache.getGeometry('r5-col-uplight-geo', () => new THREE.PlaneGeometry(1.75, 1.75)), [])
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D()
+    let idx = 0
+    for (const side of [-1, 1]) {
+      const x = side * (halfWidth - 0.35)
+      for (const z of ROOM05_COLUMN_Z_POSITIONS) {
+        dummy.position.set(x, 0.018, z)
+        dummy.rotation.set(-Math.PI / 2, 0, 0)
+        dummy.updateMatrix()
+        meshRef.current?.setMatrixAt(idx++, dummy.matrix)
+      }
+    }
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true
+  }, [halfWidth])
+
+  return <instancedMesh ref={meshRef} args={[geo, mat, count]} name="r5-instanced-col-uplights" />
+}
+
+/**
  * GalleryRoom05: Transformasi Ruang 05 bergaya Galeri Arkeologi Klasik-Modern
  */
 export function GalleryRoom05({
@@ -1389,10 +1575,10 @@ export function GalleryRoom05({
         roughness: 0.92,
         metalness: 0.02,
       })),
-      ledLinearStrip: assetCache.getMaterial('r5-led-linear', () => new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        emissive: '#e6f1ff',
-        emissiveIntensity: 4.8,
+      ledLinearStrip: assetCache.getMaterial('r5-led-linear-warm', () => new THREE.MeshStandardMaterial({
+        color: '#fff6e8',
+        emissive: '#ffdcb0',
+        emissiveIntensity: 1.35,
       })),
       frontWallLower: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
         color: '#d8cbb8',
@@ -1423,10 +1609,10 @@ export function GalleryRoom05({
         emissive: '#d4e8ff',
         emissiveIntensity: 1.8,
       })),
-      floorGuideLed: assetCache.getMaterial('r5-floor-guide-led', () => new THREE.MeshStandardMaterial({
+      floorGuideLed: assetCache.getMaterial('r5-floor-guide-led-warm', () => new THREE.MeshStandardMaterial({
         color: '#fff8ea',
         emissive: '#ffdca0',
-        emissiveIntensity: 1.6,
+        emissiveIntensity: 0.95,
       })),
     }
   }, [])
@@ -1513,6 +1699,7 @@ export function GalleryRoom05({
       {/* Pita Relief Batu Tipis di Atas Pita Foto Dinding Kiri (y = 5.4m) & 8 Kolom Batu Instanced */}
       <mesh position={[-(halfW - 0.05), 5.4, 0]} material={mats.reliefStone} geometry={geos.leftUpperRelief} />
       <InstancedStoneColumns halfWidth={halfW} />
+      {!isMobile && <InstancedColumnUplights halfWidth={halfW} />}
 
       {/* 3. DINDING KIRI: Pita Foto & Etalase Arsip Panoramik Berkelanjutan (Foto 1) */}
       <PanoramicPhotoRibbon
@@ -1531,6 +1718,7 @@ export function GalleryRoom05({
       <IlluminatedArtifactNiches
         length={roomL}
         halfWidth={halfW}
+        histories={histories}
         transformasiPtnBh={transformasiPtnBh}
         selectedHistoryId={selectedHistoryId}
         hoveredId={hoveredId}
@@ -1572,8 +1760,8 @@ export function GalleryRoom05({
         isSelected={selectedHistoryId === 'history-muladi-dome'}
         isHovered={hoveredId === 'vitrine-muladi-dome'}
         isMobile={isMobile}
-        onSelect={() => {
-          if (muladiDome) onSelectHistory(muladiDome)
+        onSelect={(e) => {
+          if (muladiDome) onSelectHistory(muladiDome, e)
         }}
         onHover={onHover}
       />
@@ -1597,6 +1785,8 @@ export function GalleryRoom05({
         <mesh key={lx} position={[lx, roomH - 0.02, 0]} material={mats.ledLinearStrip} geometry={geos.linearLed} />
       ))}
 
+      <VitrineLightHaloRing ceilingY={roomH} />
+
       <ParallelDecorativeLights
         variant="royal-blade"
         roomWidth={roomW}
@@ -1604,6 +1794,7 @@ export function GalleryRoom05({
         ceilingY={roomH}
         isMobile={isMobile}
         active={active}
+        intensityScale={0.42}
       />
 
       {/* 9. Pintu Keluar ke Base Zone (disembunyikan saat preview Atrium agar daun pintu tidak menghalangi kaca) */}
@@ -1623,7 +1814,7 @@ export function GalleryRoom05({
 
       {/* 10. Pencahayaan Arsitektural Berlapis Ruangan Museum */}
       <SubRoomLighting
-        variant="slate-gallery"
+        variant="archeology-gallery"
         ceilingY={6.0}
         roomWidth={roomW}
         roomLength={roomL}

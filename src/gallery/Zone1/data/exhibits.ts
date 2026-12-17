@@ -30,7 +30,7 @@ export interface Founder {
 export interface HistoryExhibit {
   id: string
   title: string
-  category: 'history' | 'campus-photo' | 'decree' | 'archive'
+  category: 'history' | 'campus-photo' | 'decree' | 'archive' | 'Prestasi'
   period: string
   shortLabel: string
   description: string
@@ -40,6 +40,8 @@ export interface HistoryExhibit {
   highlights?: string[]
   orientation?: 'landscape' | 'portrait' | 'square'
   size?: 'large' | 'medium' | 'small'
+  dataYear?: string
+  source?: string
 }
 
 /**
@@ -578,11 +580,18 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     category: 'history',
     period: '2024–Modern',
     shortLabel: 'Gedung Muladi Dome',
-    description: '',
-    fullContent: '',
-    highlights: [],
+    description:
+      'Muladi Dome adalah gedung serbaguna dan convention center Universitas Diponegoro di Kampus Tembalang.',
+    fullContent:
+      'Muladi Dome adalah gedung serbaguna dan convention center Universitas Diponegoro di Kampus Tembalang. Gedung tiga lantai ini memiliki tribun dan ballroom berukuran 90 x 60 meter di lantai dua.\n\nNamanya dipilih untuk menghormati Prof. Muladi, yang menginisiasi langkah Undip menuju peringkat nasional dan internasional.',
+    highlights: [
+      'Tiga lantai dengan tribun',
+      'Ballroom berukuran 90 x 60 meter di lantai dua',
+      'Menjadi tuan rumah UI GreenMetric Indonesia Awarding 2025',
+    ],
     orientation: 'landscape',
     size: 'large',
+    source: 'Sumber resmi Undip',
   },
 
   // 15. Rumah Sakit Nasional Diponegoro (RSND) (NEW)
@@ -592,9 +601,9 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     category: 'campus-photo',
     period: '2014–Modern',
     shortLabel: 'RSND & Kedokteran',
-    description: '',
-    fullContent: '',
-    highlights: [],
+    description: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    fullContent: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    highlights: ['[PLACEHOLDER: menunggu teks dari tim kurator/humas]'],
     orientation: 'landscape',
     size: 'medium',
   },
@@ -606,9 +615,9 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     category: 'campus-photo',
     period: 'Sejak 2016',
     shortLabel: 'Waduk & Eco-Campus',
-    description: '',
-    fullContent: '',
-    highlights: [],
+    description: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    fullContent: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    highlights: ['[PLACEHOLDER: menunggu teks dari tim kurator/humas]'],
     orientation: 'landscape',
     size: 'small',
   },
@@ -620,9 +629,9 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     category: 'campus-photo',
     period: 'Tahun 1962',
     shortLabel: 'Wisuda Perdana 1962',
-    description: '',
-    fullContent: '',
-    highlights: [],
+    description: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    fullContent: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    highlights: ['[PLACEHOLDER: menunggu teks dari tim kurator/humas]'],
     orientation: 'portrait',
     size: 'medium',
   },
@@ -634,11 +643,79 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     category: 'history',
     period: 'Sejak 2015',
     shortLabel: 'Transformasi PTN-BH',
-    description: '',
-    fullContent: '',
-    highlights: [],
+    description: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    fullContent: '[PLACEHOLDER: menunggu teks dari tim kurator/humas]',
+    highlights: ['[PLACEHOLDER: menunggu teks dari tim kurator/humas]'],
     orientation: 'landscape',
     size: 'large',
+  },
+
+  // 18b. Prestasi Ruang 5 — Peringkat Dunia dan Asia
+  // TODO: QS WUR 2027 menempatkan Undip di peringkat =662. Putuskan apakah angka 2027 ditampilkan; sementara memakai angka 2026 dengan label tahun yang jelas.
+  {
+    id: 'achievement-global-rankings',
+    title: 'Peringkat Dunia dan Asia',
+    category: 'Prestasi',
+    period: '2024–2026',
+    shortLabel: 'Naik lima tahun berturut-turut',
+    description: 'Undip konsisten naik dalam pemeringkatan universitas dunia dan Asia.',
+    fullContent:
+      'Undip konsisten naik dalam pemeringkatan universitas dunia dan Asia. Pada QS World University Rankings 2026, Undip menempati peringkat 624 dunia atau naik 101 peringkat dari tahun sebelumnya, serta meraih penghargaan QS di Macau (2024) atas kenaikan peringkat lima tahun berturut-turut.\n\nDi tingkat regional, QS Asia University Rankings 2026 menempatkan Undip di peringkat 106 di Asia (naik dari sebelumnya 134) dan peringkat 25 di Asia Tenggara. Sementara pada QS by Subject 2026, sebanyak 10 bidang studi masuk peringkat dunia, bertambah empat dari tahun sebelumnya.',
+    highlights: [
+      'QS World University Rankings 2026: peringkat 624 dunia, naik 101 peringkat dari tahun sebelumnya.',
+      'Penghargaan QS di Macau (2024) atas kenaikan peringkat lima tahun berturut-turut.',
+      'QS Asia University Rankings 2026: peringkat 106 di Asia (sebelumnya 134) dan 25 di Asia Tenggara.',
+      'QS by Subject 2026: 10 bidang studi masuk peringkat dunia, bertambah empat dari tahun sebelumnya.',
+    ],
+    orientation: 'portrait',
+    size: 'medium',
+    dataYear: '2026',
+    source: 'QS Top Universities, undip.ac.id, rektor.undip.ac.id',
+  },
+
+  // 18c. Prestasi Ruang 5 — Kampus Hijau Berkelas Dunia
+  {
+    id: 'achievement-green-campus',
+    title: 'Kampus Hijau Berkelas Dunia',
+    category: 'Prestasi',
+    period: '2025–2026',
+    shortLabel: 'Peringkat 2 nasional, tujuh tahun beruntun',
+    description: 'Komitmen Undip terhadap kampus berkelanjutan diakui dalam UI GreenMetric.',
+    fullContent:
+      'Komitmen Undip terhadap kampus berkelanjutan diakui dalam UI GreenMetric. Pada UI GreenMetric 2026, Undip meraih peringkat 20 dunia dengan skor 9.337,5, mempertahankan peringkat 2 nasional selama tujuh tahun berturut-turut serta meraih tiga penghargaan kategori pada 2026.\n\nPada kategori Energy and Climate UI GreenMetric 2025, Undip menempati peringkat 8 dunia sekaligus menjadi yang terbaik di antara kampus Indonesia. Undip juga menjadi tuan rumah UI GreenMetric Indonesia Awarding 2025 di Muladi Dome pada 16 Desember 2025.',
+    highlights: [
+      'UI GreenMetric 2026: peringkat 20 dunia dengan skor 9.337,5.',
+      'Peringkat 2 nasional selama tujuh tahun berturut-turut dan tiga penghargaan kategori pada 2026.',
+      'Kategori Energy and Climate UI GreenMetric 2025: peringkat 8 dunia, terbaik di antara kampus Indonesia.',
+      'Undip menjadi tuan rumah UI GreenMetric Indonesia Awarding 2025 di Muladi Dome (16 Desember 2025).',
+    ],
+    orientation: 'portrait',
+    size: 'medium',
+    dataYear: '2026',
+    source: 'undip.ac.id, antaranews.com, goodnewsfromindonesia.id',
+  },
+
+  // 18d. Prestasi Ruang 5 — Prestasi Nasional
+  // TODO: Verifikasi ulang seluruh angka ke humas Undip sebelum rilis.
+  {
+    id: 'achievement-national-rankings',
+    title: 'Prestasi Nasional',
+    category: 'Prestasi',
+    period: '2025–2027',
+    shortLabel: 'Konsisten di jajaran kampus terbaik Indonesia',
+    description: 'Pemeringkatan nasional dari berbagai lembaga menempatkan Undip di jajaran atas.',
+    fullContent:
+      'Pemeringkatan nasional dari berbagai lembaga menempatkan Undip di jajaran atas. Berdasarkan data publikasi Undip 2025, publikasi ilmiah Undip menempati peringkat 5 di Indonesia, sedangkan Webometrics Januari 2025 menempatkan Undip di peringkat 4 di Indonesia dan peringkat 995 dunia.\n\nPada Times Higher Education World University Rankings 2025, Undip berada di peringkat 8 di Indonesia, dan pada QS Sustainability 2027 menempati urutan 8 di Indonesia (peringkat 790 dunia).',
+    highlights: [
+      'Publikasi ilmiah Undip: peringkat 5 di Indonesia (data publikasi Undip 2025).',
+      'Webometrics Januari 2025: peringkat 4 di Indonesia dan 995 dunia.',
+      'Times Higher Education World University Rankings 2025: peringkat 8 di Indonesia.',
+      'QS Sustainability 2027: urutan 8 di Indonesia (peringkat 790 dunia).',
+    ],
+    orientation: 'portrait',
+    size: 'medium',
+    dataYear: '2025–2027',
+    source: 'undip.ac.id, Sindonews',
   },
 
   // 19. Kronologi Pengangkatan Rektor Universitas Diponegoro (1961–2019)

@@ -20,6 +20,7 @@ import { ThirdPersonControls } from './ThirdPersonControls'
 import { DesktopHints } from './DesktopHints'
 import { MobileControls } from './MobileControls'
 import { ExhibitInformationPanel } from './ExhibitInformationPanel'
+import { Room05HUD, type Room05Theme } from './Room05HUD'
 import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
 import { AudioToggleButton, museumAudio } from '../audio'
 import { Zone1SubRoom } from './Zone1SubRoom'
@@ -78,6 +79,10 @@ function Zone1ExposureSync({
     }
     if (isInSubRoom && activeRoomId === 'pembangunan-kampus') {
       gl.toneMappingExposure = ROOM04_PALETTE.exposure
+      return
+    }
+    if (isInSubRoom && activeRoomId === 'muladi-dome') {
+      gl.toneMappingExposure = isLowQuality ? 1.0 : 0.96
       return
     }
     gl.toneMappingExposure = isInSubRoom ? 1.14 : isLowQuality ? 0.98 : 0.92
@@ -491,7 +496,13 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
       {activePortal && (
         <color
           attach="background"
-          args={[isRoom04Active ? ROOM04_PALETTE.ceilingDark : '#dfd7ca']}
+          args={[
+            isRoom04Active
+              ? ROOM04_PALETTE.ceilingDark
+              : isRoom05Active
+                ? '#1c1815'
+                : '#dfd7ca',
+          ]}
         />
       )}
       <fog
@@ -499,9 +510,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         args={
           isRoom04Active
             ? [ROOM04_PALETTE.ceilingDark, ROOM04_PALETTE.fogNear, ROOM04_PALETTE.fogFar]
-            : activePortal
-              ? ['#dfd7ca', 55, 145]
-              : ['#dfd7ca', 45, 135]
+            : isRoom05Active
+              ? ['#1c1815', 16, 48]
+              : activePortal
+                ? ['#dfd7ca', 55, 145]
+                : ['#dfd7ca', 45, 135]
         }
       />
 
@@ -513,6 +526,15 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         far={activePortal ? 125 : 105}
       />
 
+      {/* HDRI Lingkungan Nyata (32-bit EXR) untuk Atrium & Ruang 5 (tanpa reload saat transisi) */}
+      {!isLowQuality && (
+        <MuseumHDRIEnvironment
+          intensity={isRoom05Active ? 0.28 : 0.38}
+          rotationY={isRoom05Active ? Math.PI / 4 : -Math.PI / 3}
+          active={isAtriumActive || (isRoom05Active && !isMobile)}
+        />
+      )}
+
       {/* Persistent Main Atrium Scene (stays visible behind glass exit door when inside Rooms 1-5) */}
       <ResidencySceneGroup
         sceneId="main-atrium"
@@ -522,14 +544,6 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
       >
         <Suspense fallback={null}>
           <group position={atriumPreviewTransform.pos} rotation={[0, atriumPreviewTransform.ry, 0]}>
-            {/* HDRI Lingkungan Nyata (32-bit EXR) khusus Aula Utama Base Zone — halus & seimbang */}
-            {!isLightMode && (
-              <MuseumHDRIEnvironment
-                intensity={0.38}
-                rotationY={-Math.PI / 3}
-                active={isAtriumActive}
-              />
-            )}
 
             {/* Baked Sky PMREM visible through the vaulted skylight & fanlight */}
             <AtriumSky active={isAtriumActive && !activePortal} />
@@ -922,6 +936,28 @@ export function Zone1HUD() {
     () => ZONE1_PORTAL_DOORS.find((p) => p.id === activeRoomId) ?? null,
     [activeRoomId],
   )
+  const { isLowQuality } = useGraphicsQuality()
+  const isRoom05HudActive = activePortal?.id === 'muladi-dome'
+  const [r5Theme, setR5Theme] = useState<Room05Theme>(() => {
+    if (typeof window === 'undefined') return 'dark'
+    try {
+      const saved = window.localStorage.getItem('undip_r5_ui_theme')
+      return saved === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
+  const toggleR5Theme = () => {
+    setR5Theme((prev) => {
+      const next: Room05Theme = prev === 'dark' ? 'light' : 'dark'
+      try {
+        window.localStorage.setItem('undip_r5_ui_theme', next)
+      } catch {
+        // Ignore storage restriction errors
+      }
+      return next
+    })
+  }
 
   return (
     <>
@@ -978,6 +1014,16 @@ export function Zone1HUD() {
 
       {/* Tombol Kembali ke Base Zone saat berada di dalam sub-ruangan */}
       {!isIntroActive && !roomCinematicActive && !isDoorTransitioning && activePortal && (
+        isRoom05HudActive ? (
+          <Room05HUD
+            theme={r5Theme}
+            isLowQuality={isLowQuality}
+            isMobile={isMobile}
+            onToggleTheme={toggleR5Theme}
+            onResetCamera={handleReset}
+            onExitRoom={handleExitRoom}
+          />
+        ) : (
         <div
           style={{
             position: 'fixed',
@@ -1040,6 +1086,7 @@ export function Zone1HUD() {
             </button>
           )}
         </div>
+        )
       )}
 
       {/* Petunjuk Wayfinding Spasial Minimalis */}
@@ -1052,20 +1099,46 @@ export function Zone1HUD() {
       {!isIntroActive && !roomCinematicActive && <AudioToggleButton />}
 
       {/* Subtle Desktop Hints */}
-      {!isIntroActive && !roomCinematicActive && !isMobile && <DesktopHints />}
+      {!isIntroActive && !roomCinematicActive && !isMobile && (
+        isRoom05HudActive ? (
+          <div className={`r5-ui-root${isLowQuality ? ' r5-no-blur' : ''}`} data-theme={r5Theme}>
+            <DesktopHints />
+          </div>
+        ) : (
+          <DesktopHints />
+        )
+      )}
 
       {/* Mobile Touch Controls */}
       {!isIntroActive && !roomCinematicActive && isMobile && (
-        <MobileControls
-          moveInputRef={moveInputRef}
-          visible={selectedExhibit === null}
-          onReset={handleReset}
-          onTeleport={handleTeleport}
-        />
+        isRoom05HudActive ? (
+          <div className={`r5-ui-root${isLowQuality ? ' r5-no-blur' : ''}`} data-theme={r5Theme}>
+            <MobileControls
+              moveInputRef={moveInputRef}
+              visible={selectedExhibit === null}
+              onReset={handleReset}
+              onTeleport={handleTeleport}
+            />
+          </div>
+        ) : (
+          <MobileControls
+            moveInputRef={moveInputRef}
+            visible={selectedExhibit === null}
+            onReset={handleReset}
+            onTeleport={handleTeleport}
+          />
+        )
       )}
 
-      {/* Information Panel: Default right sidebar, expandable to large center modal */}
-      <ExhibitInformationPanel selected={selectedExhibit} onClose={handleClose} />
+      {/* Information Panel: Default right sidebar/modal, or Ruang 5 Glassmorphism panel */}
+      <ExhibitInformationPanel
+        selected={selectedExhibit}
+        onClose={handleClose}
+        variant={isRoom05HudActive ? 'room05' : 'default'}
+        theme={r5Theme}
+        isLowQuality={isLowQuality}
+        isMobile={isMobile}
+      />
 
       {/* 2.39:1 Letterbox (Active strictly during Room 1-5 Cinematic Playback) */}
       <CinematicLetterbox active={roomCinematicActive} />
