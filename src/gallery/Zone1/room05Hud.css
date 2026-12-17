@@ -172,7 +172,6 @@
  * 3. Scoped Overrides for DesktopHints & MobileControls inside Ruang 5
  * ============================================================================ */
 .r5-ui-root .gr-hints {
-  bottom: 76px;
   background: var(--r5-surface);
   border: 1px solid var(--r5-border);
   color: var(--r5-text-muted);
@@ -191,12 +190,8 @@
 
 @media (max-width: 820px) {
   .r5-ui-root .gr-joystick {
-    bottom: calc(76px + env(safe-area-inset-bottom));
     background: var(--r5-surface);
     border-color: var(--r5-border);
-  }
-  .r5-ui-root .gr-mobile-actions {
-    bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .r5-ui-root .gr-mobile-action-btn,
   .r5-ui-root .gr-reset {

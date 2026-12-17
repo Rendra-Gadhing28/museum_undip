@@ -1153,35 +1153,16 @@ export function Zone1HUD() {
       {!isIntroActive && !roomCinematicActive && <AudioToggleButton />}
 
       {/* Subtle Desktop Hints */}
-      {!isIntroActive && !roomCinematicActive && !isMobile && (
-        isRoom05HudActive ? (
-          <div className={`r5-ui-root${isLowQuality ? ' r5-no-blur' : ''}`} data-theme={r5Theme}>
-            <DesktopHints />
-          </div>
-        ) : (
-          <DesktopHints />
-        )
-      )}
+      {!isIntroActive && !roomCinematicActive && !isMobile && <DesktopHints />}
 
       {/* Mobile Touch Controls */}
       {!isIntroActive && !roomCinematicActive && isMobile && (
-        isRoom05HudActive ? (
-          <div className={`r5-ui-root${isLowQuality ? ' r5-no-blur' : ''}`} data-theme={r5Theme}>
-            <MobileControls
-              moveInputRef={moveInputRef}
-              visible={selectedExhibit === null}
-              onReset={handleReset}
-              onTeleport={handleTeleport}
-            />
-          </div>
-        ) : (
-          <MobileControls
-            moveInputRef={moveInputRef}
-            visible={selectedExhibit === null}
-            onReset={handleReset}
-            onTeleport={handleTeleport}
-          />
-        )
+        <MobileControls
+          moveInputRef={moveInputRef}
+          visible={selectedExhibit === null}
+          onReset={handleReset}
+          onTeleport={handleTeleport}
+        />
       )}
 
       {/* Information Panel: Default right sidebar/modal, or Ruang 5 Glassmorphism panel */}
