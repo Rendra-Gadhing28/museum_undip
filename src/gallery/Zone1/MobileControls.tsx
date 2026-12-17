@@ -45,12 +45,6 @@ export function MobileControls({
     })
   }
 
-  const triggerJump = () => {
-    if (moveInputRef.current) {
-      moveInputRef.current.jump = true
-    }
-  }
-
   const triggerInteract = () => {
     useMobileInteractStore.getState().triggerHandler?.()
   }
@@ -151,7 +145,7 @@ export function MobileControls({
         aria-hidden="true"
       />
 
-      {/* Touch Action Buttons: Lari, Interaksi (hanya saat target <= 5m), Lompat */}
+      {/* Touch Action Buttons: Lari, Interaksi (hanya saat target <= 5m) */}
       <div className={`gr-mobile-actions${visible ? '' : ' gr-hidden'}`}>
         <button
           type="button"
@@ -181,19 +175,6 @@ export function MobileControls({
             <span className="gr-action-label">Interaksi</span>
           </button>
         )}
-        <button
-          type="button"
-          className="gr-mobile-action-btn gr-mobile-jump-btn"
-          aria-label="Tombol Lompat"
-          onPointerDown={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            triggerJump()
-          }}
-        >
-          <span className="gr-action-icon" aria-hidden="true">⬆</span>
-          <span className="gr-action-label">Lompat</span>
-        </button>
       </div>
     </div>
   )

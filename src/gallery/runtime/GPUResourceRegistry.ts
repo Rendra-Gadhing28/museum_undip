@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { MuseumRoomSceneId } from './SceneResidencyManager'
+import { isDebugHudEnabled } from './sentryMonitor'
 
 export type ResourceOwnershipCategory =
   | 'global-shared'
@@ -362,7 +363,7 @@ class GPUResourceRegistryClass {
   }
 
   private syncGlobal() {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__MUSEUM_GPU__ = this.getSnapshot()
     }
   }

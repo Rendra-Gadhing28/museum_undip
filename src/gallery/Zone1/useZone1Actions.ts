@@ -6,6 +6,7 @@ import {
   resolveFrameObject,
 } from '../shared/frameCameraFocus'
 import { savePersistedMuseumState, touchPreloaderSession } from '../shared/sessionTimeout'
+import { useTapProtect } from '../shared/tapProtect'
 import { museumAudio } from '../audio'
 import { progressiveLoader, useSceneLifecycle } from '../runtime'
 import { HISTORY_EXHIBITS, type Founder, type HistoryExhibit } from './data/exhibits'
@@ -31,6 +32,7 @@ const markIntroSeen = () => {
 
 export function useZone1Actions() {
   const { draggedRef, setHoveredId } = useSceneLifecycle()
+  const { canProceed: canTap } = useTapProtect(500)
   const {
     activeRoomId,
     selectedExhibit,
@@ -62,7 +64,7 @@ export function useZone1Actions() {
 
   const openExhibitWithCameraFocus = useCallback(
     (exhibit: SelectedExhibit, source?: ThreeEvent<MouseEvent> | THREE.Object3D | null) => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('interact')) return
       museumAudio.unlock()
 
       const targetObj = resolveFrameObject(source)
@@ -79,7 +81,7 @@ export function useZone1Actions() {
         setSelectedExhibit(exhibit)
       }
     },
-    [draggedRef, setFocusTarget, setSelectedExhibit],
+    [canTap, draggedRef, setFocusTarget, setSelectedExhibit],
   )
 
   const handleFocusArrived = useCallback(() => {
@@ -105,7 +107,7 @@ export function useZone1Actions() {
   )
 
   const handleSelectPodium = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('interact')) return
     museumAudio.unlock()
     museumAudio.playModalOpen()
     setSelectedExhibit({
@@ -117,10 +119,10 @@ export function useZone1Actions() {
         description: 'Podium resmi upacara akademik dan orasi ilmiah universitas.',
       },
     })
-  }, [draggedRef, setSelectedExhibit])
+  }, [canTap, draggedRef, setSelectedExhibit])
 
   const handleSelectPrasasti = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('interact')) return
     museumAudio.unlock()
     museumAudio.playModalOpen()
     setSelectedExhibit({
@@ -132,11 +134,11 @@ export function useZone1Actions() {
         description: 'Prasasti bersejarah peresmian Universitas Diponegoro oleh Presiden Sukarno.',
       },
     })
-  }, [draggedRef, setSelectedExhibit])
+  }, [canTap, draggedRef, setSelectedExhibit])
 
   const handleSelectStatue = useCallback(
     (_statueId = 'diponegoro-statue') => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('interact')) return
       museumAudio.unlock()
       museumAudio.playModalOpen()
       const diponegoroData = HISTORY_EXHIBITS.find((e) => e.id === 'artwork-diponegoro-center')
@@ -162,7 +164,7 @@ export function useZone1Actions() {
         },
       })
     },
-    [draggedRef, setSelectedExhibit],
+    [canTap, draggedRef, setSelectedExhibit],
   )
 
   const handleReset = useCallback(() => {
@@ -174,7 +176,7 @@ export function useZone1Actions() {
   }, [incrementResetSignal, setFocusTarget, setSelectedExhibit, setTargetPosition])
 
   const handleClose = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('interact')) return
     if (
       selectedExhibit !== null ||
       focusTarget !== null ||
@@ -185,7 +187,7 @@ export function useZone1Actions() {
     zone1SharedRefs.pendingExhibit = null
     setSelectedExhibit(null)
     setFocusTarget(null)
-  }, [draggedRef, focusTarget, selectedExhibit, setFocusTarget, setSelectedExhibit])
+  }, [canTap, draggedRef, focusTarget, selectedExhibit, setFocusTarget, setSelectedExhibit])
 
   const completeRoomCinematic = useCallback(() => {
     const targetRoom = useZone1Store.getState().roomCinematicTargetRoom
@@ -307,7 +309,7 @@ export function useZone1Actions() {
 
   const handleEnterRoom = useCallback(
     (roomId: Zone1RoomId) => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('room')) return
       if (useZone1Store.getState().transitionPhase !== 'IDLE') return
       const portal = ZONE1_PORTAL_DOORS.find((p) => p.id === roomId)
       if (!portal) return
@@ -326,6 +328,7 @@ export function useZone1Actions() {
       setTransitionPhase('PRELOADING')
     },
     [
+      canTap,
       draggedRef,
       setFocusTarget,
       setHoveredId,
@@ -391,7 +394,7 @@ export function useZone1Actions() {
   ])
 
   const handleExitRoom = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('room')) return
     const state = useZone1Store.getState()
     if (state.transitionPhase !== 'IDLE') return
     if (!state.activeRoomId) {

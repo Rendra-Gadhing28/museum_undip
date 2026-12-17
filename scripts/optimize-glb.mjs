@@ -398,8 +398,8 @@ async function main() {
 
   // Validate avatars as well
   for (const rel of [
-    'public/assets/avatar_museum_batik_Laki_Laki.glb',
-    'public/assets/avatar_museum_batik_perempuan.glb',
+    'public/assets/models/avatar_Laki_Laki.glb',
+    'public/assets/models/karakter_perempuan_undip.glb',
   ]) {
     const abs = path.resolve(rel)
     const buf = fs.readFileSync(abs)

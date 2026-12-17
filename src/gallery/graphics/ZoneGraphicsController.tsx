@@ -4,6 +4,7 @@ import { ZoneGraphicsManager } from './ZoneGraphicsManager'
 import { useGraphicsQuality, type GraphicsQualityMode } from './GraphicsQualityContext'
 import type { ZoneId } from './zoneGfxConfig'
 import { useSceneLifecycle } from '../runtime/SceneLifecycleContext'
+import { recordTierChange } from '../runtime/sentryMonitor'
 
 interface ZoneGraphicsControllerProps {
   zone: ZoneId
@@ -37,6 +38,7 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
   const slowStreak = useRef(0)
   const fastStreak = useRef(0)
   const lastAdaptAt = useRef(0)
+  const resumeSkipFrames = useRef(0)
 
   useEffect(() => {
     ZoneGraphicsManager.applyZone(zone, gl, scene, camera)
@@ -54,8 +56,26 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
     fastStreak.current = 0
   }, [quality, zone])
 
+  // Reset delta window & hysteresis counters saat tab kembali aktif
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        frameCount.current = 0
+        elapsedWindow.current = 0
+        resumeSkipFrames.current = 2
+        invalidate()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [invalidate])
+
   // Sample performa rata-rata setiap 15 frame dan evaluasi adaptasi perangkat
   useFrame((_, delta) => {
+    if (resumeSkipFrames.current > 0) {
+      resumeSkipFrames.current -= 1
+      return
+    }
     const clampedDelta = Math.min(delta, 0.25)
     frameCount.current++
     elapsedWindow.current += clampedDelta
@@ -91,6 +111,7 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
       if (nextMode) {
         lastAdaptAt.current = now
         slowStreak.current = 0
+        recordTierChange({ fromTier: quality, toTier: nextMode, reason: 'vram_budget' })
         setAutoQuality(nextMode)
         return
       }
@@ -105,6 +126,7 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
         if (nextMode) {
           lastAdaptAt.current = now
           slowStreak.current = 0
+          recordTierChange({ fromTier: quality, toTier: nextMode, reason: 'ema_frame_time' })
           setAutoQuality(nextMode)
         }
       }
@@ -120,6 +142,7 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
         if (nextMode && rankQuality(nextMode) <= rankQuality(deviceCeiling)) {
           lastAdaptAt.current = now
           fastStreak.current = 0
+          recordTierChange({ fromTier: quality, toTier: nextMode, reason: 'ema_frame_time' })
           setAutoQuality(nextMode)
         }
       }

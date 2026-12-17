@@ -19,6 +19,7 @@ import type { TimelinePeriodEntry } from './data/heritageTimeline'
 import type { ZoneId } from '../Zone2/types'
 import { useGraphicsQuality } from '../graphics'
 import { museumAudio } from '../audio'
+import { useTapProtect } from '../shared/tapProtect'
 import { savePersistedMuseumState } from '../shared/sessionTimeout'
 import { ResidencySceneGroup, sceneResidencyManager, useSceneLifecycle } from '../runtime'
 import { useZone3Store } from './useZone3Store'
@@ -46,6 +47,7 @@ export function Zone3Scene({ onSwitchZone }: Zone3SceneProps) {
     draggedRef,
     registerPointerMissedHandler,
   } = useSceneLifecycle()
+  const { canProceed: canTap } = useTapProtect(500)
   const { isLowQuality } = useGraphicsQuality()
   const isHighQuality = !isMobile && !isLowQuality
 
@@ -99,19 +101,19 @@ export function Zone3Scene({ onSwitchZone }: Zone3SceneProps) {
   )
 
   const handleToggleScreenPlayback = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('playback')) return
     museumAudio.unlock()
     sendPlaybackCommand(playbackState.isPlaying ? 'pause' : 'play')
-  }, [draggedRef, playbackState.isPlaying, sendPlaybackCommand])
+  }, [canTap, draggedRef, playbackState.isPlaying, sendPlaybackCommand])
 
   const handleSelectItem = useCallback(
     (item: any) => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('interact')) return
       museumAudio.unlock()
       museumAudio.playModalOpen()
       setSelectedItem(item)
     },
-    [draggedRef, setSelectedItem],
+    [canTap, draggedRef, setSelectedItem],
   )
 
   const handleSelectTimelineEntry = useCallback(
@@ -133,13 +135,13 @@ export function Zone3Scene({ onSwitchZone }: Zone3SceneProps) {
 
   const handleOpenKiosk = useCallback(
     (period: '1956–1961' | '1962–1979' | '1980–1995' = '1956–1961') => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('interact')) return
       museumAudio.unlock()
       museumAudio.playModalOpen()
       setKioskPeriod(period)
       setKioskOpen(true)
     },
-    [draggedRef, setKioskOpen, setKioskPeriod],
+    [canTap, draggedRef, setKioskOpen, setKioskPeriod],
   )
 
   const selectedItemId = selectedItem?.data?.id ?? null

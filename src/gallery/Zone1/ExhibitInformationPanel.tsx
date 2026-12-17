@@ -12,75 +12,20 @@ import { ttsEngine, useTTSState } from '../shared/ttsEngine'
 import type { Room05Theme } from './Room05HUD'
 
 /**
- * Menghaluskan scroll wheel pada container panel tanpa mengganggu touch-drag atau native scrollbar.
+ * Memastikan event wheel di dalam container panel tidak tembus ke kontrol kamera 3D,
+ * sambil membiarkan native browser scroll berjalan instan tanpa jeda.
  */
 function attachSmoothWheelScroll(container: HTMLElement | null): () => void {
   if (!container) return () => {}
 
-  let targetTop = container.scrollTop
-  let currentTop = container.scrollTop
-  let rafId = 0
-
-  const canScroll = () => {
-    const style = window.getComputedStyle(container)
-    const overflowY = style.overflowY
-    return (
-      (overflowY === 'auto' || overflowY === 'scroll') &&
-      container.scrollHeight > container.clientHeight + 1
-    )
-  }
-
-  const step = () => {
-    const diff = targetTop - currentTop
-    if (Math.abs(diff) < 0.6) {
-      container.scrollTop = targetTop
-      rafId = 0
-      return
-    }
-    currentTop += diff * 0.2
-    container.scrollTop = currentTop
-    rafId = window.requestAnimationFrame(step)
-  }
-
-  const syncFromDom = () => {
-    if (rafId) {
-      window.cancelAnimationFrame(rafId)
-      rafId = 0
-    }
-    targetTop = container.scrollTop
-    currentTop = container.scrollTop
-  }
-
   const onWheel = (event: WheelEvent) => {
-    if (!canScroll()) return
-    // Biarkan trackpad halus atau zoom browser berjalan natural
-    if (event.ctrlKey) return
-    event.preventDefault()
     event.stopPropagation()
-
-    if (!rafId) {
-      currentTop = container.scrollTop
-      targetTop = container.scrollTop
-    }
-
-    const lineFactor = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? container.clientHeight : 1
-    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
-    targetTop = Math.max(0, Math.min(maxScroll, targetTop + event.deltaY * lineFactor))
-
-    if (!rafId) {
-      rafId = window.requestAnimationFrame(step)
-    }
   }
 
-  container.addEventListener('wheel', onWheel, { passive: false })
-  container.addEventListener('pointerdown', syncFromDom, { passive: true })
-  container.addEventListener('touchstart', syncFromDom, { passive: true })
+  container.addEventListener('wheel', onWheel, { passive: true })
 
   return () => {
-    if (rafId) window.cancelAnimationFrame(rafId)
     container.removeEventListener('wheel', onWheel)
-    container.removeEventListener('pointerdown', syncFromDom)
-    container.removeEventListener('touchstart', syncFromDom)
   }
 }
 

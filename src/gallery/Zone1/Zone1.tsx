@@ -24,6 +24,9 @@ import { Room05HUD, type Room05Theme } from './Room05HUD'
 import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
 import { AudioToggleButton, museumAudio } from '../audio'
 import { Zone1SubRoom } from './Zone1SubRoom'
+import { RoomPreviewProxy } from './RoomPreviewProxy'
+import { useZone1RoomResidency } from './useZone1RoomResidency'
+import { isDebugHudEnabled } from '../runtime/sentryMonitor'
 import { SpatialWayfinding3D } from './wayfinding/SpatialWayfinding3D'
 import { WayfindingHUD } from './wayfinding/WayfindingHUD'
 import { useWayfindingStore } from './wayfinding/useWayfindingStore'
@@ -44,10 +47,10 @@ import {
   DoorTransitionController,
   ROOM_CINEMATIC_SHOTS,
   RoomEntryCinematicController,
-  getRoomCinematicDurationSec,
   getShotsForRoom,
 } from '../cinematic'
 import {
+  assetLoaderPipeline,
   PredictivePrefetcher,
   progressiveLoader,
   ResidencySceneGroup,
@@ -104,6 +107,7 @@ function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
 
     const finalize = () => {
       if (cancelled) return
+      assetLoaderPipeline.setShaderWarmupProgress(1)
       raf1 = window.requestAnimationFrame(() => {
         if (cancelled) return
         raf2 = window.requestAnimationFrame(() => {
@@ -116,6 +120,7 @@ function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
       })
     }
 
+    assetLoaderPipeline.setShaderWarmupProgress(0.25)
     const rendererAny = gl as THREE.WebGLRenderer & {
       compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown>
     }
@@ -125,7 +130,22 @@ function CanvasReadyNotifier({ onReady }: { onReady: () => void }) {
         new Promise((resolve) => window.setTimeout(resolve, 2500)),
       ])
         .catch(() => {})
-        .finally(finalize)
+        .finally(() => {
+          finalize()
+          // Tahap B: warm-up program sekunder di latar saat idle (tidak memblokir Masuk)
+          const win = window as Window & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+          }
+          const runBgWarmup = () => {
+            if (cancelled) return
+            void rendererAny.compileAsync?.(scene, camera).catch(() => {})
+          }
+          if (typeof win.requestIdleCallback === 'function') {
+            win.requestIdleCallback(runBgWarmup, { timeout: 3000 })
+          } else {
+            window.setTimeout(runBgWarmup, 600)
+          }
+        })
     } else {
       finalize()
     }
@@ -203,7 +223,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     draggedRef,
     registerPointerMissedHandler,
   } = useSceneLifecycle()
-  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
+  const { isLowQuality, isMediumQuality, quality } = useGraphicsQuality()
   const isLightMode = isMobile || isLowQuality
 
   const {
@@ -222,6 +242,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     roomCinematicActive,
     roomCinematicTargetRoom,
     roomCinematicShotIndex,
+    readyRooms,
     setActiveRoomId,
     setRoomCinematicShotIndex,
     setRoomCinematicVeil,
@@ -289,33 +310,76 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     () => ZONE1_PORTAL_DOORS.find((p) => p.id === 'muladi-dome') ?? null,
     [],
   )
+  const roomResidency = useZone1RoomResidency({
+    activeRoomId,
+    targetRoomId,
+    isAtriumActive,
+    readyRooms,
+  })
+
+  useEffect(() => {
+    if (!isDebugHudEnabled()) return
+    ;(window as unknown as Record<string, unknown>).__STRESS_TEST_ROOMS__ = async (
+      roomId: Zone1RoomId = 'muladi-dome',
+      cycles = 10,
+    ) => {
+      const results: Array<{ cycle: number; geometries: number; textures: number }> = []
+      for (let i = 1; i <= cycles; i++) {
+        handleEnterRoom(roomId)
+        await new Promise((r) => window.setTimeout(r, 900))
+        completeDoorEntry(roomId)
+        await new Promise((r) => window.setTimeout(r, 600))
+        handleExitRoom()
+        await new Promise((r) => window.setTimeout(r, 900))
+        completeDoorExit()
+        await new Promise((r) => window.setTimeout(r, 400))
+        const snap = sceneResidencyManager.getSnapshot()
+        results.push({
+          cycle: i,
+          geometries: snap.rendererMemory?.geometries ?? 0,
+          textures: snap.rendererMemory?.textures ?? 0,
+        })
+      }
+      console.table(results)
+      return results
+    }
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__STRESS_TEST_ROOMS__
+    }
+  }, [handleEnterRoom, completeDoorEntry, handleExitRoom, completeDoorExit])
+
   const isAtriumMounted =
     isAtriumActive || Boolean(activeRoomId) || residency.scenes['main-atrium']?.state === 'RESIDENT'
   const isRoom01Active = activeRoomId === 'yayasan-pendiri'
-  const isRoom01Mounted =
-    isAtriumActive ||
-    isRoom01Active ||
-    residency.scenes['yayasan-pendiri']?.state === 'RESIDENT'
+  const isRoom01Mounted = roomResidency.isFlagged('yayasan-pendiri')
+    ? roomResidency.isMounted('yayasan-pendiri')
+    : isAtriumActive ||
+      isRoom01Active ||
+      residency.scenes['yayasan-pendiri']?.state === 'RESIDENT'
   const isRoom02Active = activeRoomId === 'penegerian-soekarno'
-  const isRoom02Mounted =
-    isAtriumActive ||
-    isRoom02Active ||
-    residency.scenes['penegerian-soekarno']?.state === 'RESIDENT'
+  const isRoom02Mounted = roomResidency.isFlagged('penegerian-soekarno')
+    ? roomResidency.isMounted('penegerian-soekarno')
+    : isAtriumActive ||
+      isRoom02Active ||
+      residency.scenes['penegerian-soekarno']?.state === 'RESIDENT'
   const isRoom03Active = activeRoomId === 'rektorat-pimpinan'
-  const isRoom03Mounted =
-    isAtriumActive ||
-    isRoom03Active ||
-    residency.scenes['rektorat-pimpinan']?.state === 'RESIDENT'
+  const isRoom03Mounted = roomResidency.isFlagged('rektorat-pimpinan')
+    ? roomResidency.isMounted('rektorat-pimpinan')
+    : isAtriumActive ||
+      isRoom03Active ||
+      residency.scenes['rektorat-pimpinan']?.state === 'RESIDENT'
   const isRoom04Active = activeRoomId === 'pembangunan-kampus'
-  const isRoom04Mounted =
-    isAtriumActive ||
-    isRoom04Active ||
-    residency.scenes['pembangunan-kampus']?.state === 'RESIDENT'
+  const isRoom04Mounted = roomResidency.isFlagged('pembangunan-kampus')
+    ? roomResidency.isMounted('pembangunan-kampus')
+    : isAtriumActive ||
+      isRoom04Active ||
+      residency.scenes['pembangunan-kampus']?.state === 'RESIDENT'
   const isRoom05Active = activeRoomId === 'muladi-dome'
-  const isRoom05Mounted =
-    isAtriumActive ||
-    isRoom05Active ||
-    residency.scenes['muladi-dome']?.state === 'RESIDENT'
+  const isRoom05Mounted = roomResidency.isFlagged('muladi-dome')
+    ? roomResidency.isMounted('muladi-dome')
+    : isAtriumActive ||
+      isRoom05Active ||
+      residency.scenes['muladi-dome']?.state === 'RESIDENT'
 
   useEffect(() => {
     sceneResidencyManager.activateScene(activeRoomId ?? 'main-atrium')
@@ -367,6 +431,14 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     const { founders, histories } = getRoomExhibits(activePortal)
     return computeSubRoomDimensions(founders.length + histories.length, activePortal.id)
   }, [activePortal])
+
+  const activeRoomBounds = useMemo(
+    () =>
+      activeRoomDims
+        ? { ...activeRoomDims.bounds, maxY: activeRoomDims.height - 0.5 }
+        : BOUNDS,
+    [activeRoomDims],
+  )
 
   useEffect(() => {
     zone1SharedRefs.currentBounds = activeRoomDims?.bounds ?? BOUNDS
@@ -646,15 +718,58 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
         </Suspense>
       </ResidencySceneGroup>
 
+      {/* Room 01–05 Proxy Previews (O-4: aktif hanya untuk ruang yang flag-nya ON) */}
+      {room01Portal && roomResidency.isFlagged('yayasan-pendiri') && (
+        <RoomPreviewProxy
+          portal={room01Portal}
+          quality={quality}
+          visible={isAtriumActive && roomResidency.shouldShowProxy('yayasan-pendiri')}
+          clipPlane={previewClipPlanes.r1}
+        />
+      )}
+      {room02Portal && roomResidency.isFlagged('penegerian-soekarno') && (
+        <RoomPreviewProxy
+          portal={room02Portal}
+          quality={quality}
+          visible={isAtriumActive && roomResidency.shouldShowProxy('penegerian-soekarno')}
+          clipPlane={previewClipPlanes.r2}
+        />
+      )}
+      {room03Portal && roomResidency.isFlagged('rektorat-pimpinan') && (
+        <RoomPreviewProxy
+          portal={room03Portal}
+          quality={quality}
+          visible={isAtriumActive && roomResidency.shouldShowProxy('rektorat-pimpinan')}
+          clipPlane={previewClipPlanes.r3}
+        />
+      )}
+      {room04Portal && roomResidency.isFlagged('pembangunan-kampus') && (
+        <RoomPreviewProxy
+          portal={room04Portal}
+          quality={quality}
+          visible={isAtriumActive && roomResidency.shouldShowProxy('pembangunan-kampus')}
+          clipPlane={previewClipPlanes.r4}
+        />
+      )}
+      {room05Portal && roomResidency.isFlagged('muladi-dome') && (
+        <RoomPreviewProxy
+          portal={room05Portal}
+          quality={quality}
+          visible={isAtriumActive && roomResidency.shouldShowProxy('muladi-dome')}
+        />
+      )}
+
       {/* Room 01 Residency Group (real interior visible behind Atrium glass door; zero scene duplication) */}
       {room01Portal && (
         <ResidencySceneGroup
           sceneId="yayasan-pendiri"
           active={isRoom01Active}
           visible={
-            isRoom01Active ||
-            targetRoomId === 'yayasan-pendiri' ||
-            (isAtriumActive && visiblePreviewRooms['yayasan-pendiri'])
+            roomResidency.isFlagged('yayasan-pendiri')
+              ? roomResidency.isVisible('yayasan-pendiri') || targetRoomId === 'yayasan-pendiri'
+              : isRoom01Active ||
+                targetRoomId === 'yayasan-pendiri' ||
+                (isAtriumActive && visiblePreviewRooms['yayasan-pendiri'])
           }
           mounted={isRoom01Mounted}
           clipPlane={previewClipPlanes.r1}
@@ -693,9 +808,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           sceneId="penegerian-soekarno"
           active={isRoom02Active}
           visible={
-            isRoom02Active ||
-            targetRoomId === 'penegerian-soekarno' ||
-            (isAtriumActive && visiblePreviewRooms['penegerian-soekarno'])
+            roomResidency.isFlagged('penegerian-soekarno')
+              ? roomResidency.isVisible('penegerian-soekarno') || targetRoomId === 'penegerian-soekarno'
+              : isRoom02Active ||
+                targetRoomId === 'penegerian-soekarno' ||
+                (isAtriumActive && visiblePreviewRooms['penegerian-soekarno'])
           }
           mounted={isRoom02Mounted}
           clipPlane={previewClipPlanes.r2}
@@ -729,9 +846,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           sceneId="rektorat-pimpinan"
           active={isRoom03Active}
           visible={
-            isRoom03Active ||
-            targetRoomId === 'rektorat-pimpinan' ||
-            (isAtriumActive && visiblePreviewRooms['rektorat-pimpinan'])
+            roomResidency.isFlagged('rektorat-pimpinan')
+              ? roomResidency.isVisible('rektorat-pimpinan') || targetRoomId === 'rektorat-pimpinan'
+              : isRoom03Active ||
+                targetRoomId === 'rektorat-pimpinan' ||
+                (isAtriumActive && visiblePreviewRooms['rektorat-pimpinan'])
           }
           mounted={isRoom03Mounted}
           clipPlane={previewClipPlanes.r3}
@@ -765,9 +884,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           sceneId="pembangunan-kampus"
           active={isRoom04Active}
           visible={
-            isRoom04Active ||
-            targetRoomId === 'pembangunan-kampus' ||
-            (isAtriumActive && visiblePreviewRooms['pembangunan-kampus'])
+            roomResidency.isFlagged('pembangunan-kampus')
+              ? roomResidency.isVisible('pembangunan-kampus') || targetRoomId === 'pembangunan-kampus'
+              : isRoom04Active ||
+                targetRoomId === 'pembangunan-kampus' ||
+                (isAtriumActive && visiblePreviewRooms['pembangunan-kampus'])
           }
           mounted={isRoom04Mounted}
           clipPlane={previewClipPlanes.r4}
@@ -801,9 +922,11 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           sceneId="muladi-dome"
           active={isRoom05Active}
           visible={
-            isRoom05Active ||
-            targetRoomId === 'muladi-dome' ||
-            (isAtriumActive && visiblePreviewRooms['muladi-dome'])
+            roomResidency.isFlagged('muladi-dome')
+              ? roomResidency.isVisible('muladi-dome') || targetRoomId === 'muladi-dome'
+              : isRoom05Active ||
+                targetRoomId === 'muladi-dome' ||
+                (isAtriumActive && visiblePreviewRooms['muladi-dome'])
           }
           mounted={isRoom05Mounted}
         >
@@ -836,7 +959,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
           targetPosition={targetPosition}
           spawnPosition={spawnPosition}
           spawnYaw={spawnYaw}
-          bounds={activeRoomDims ? { ...activeRoomDims.bounds, maxY: activeRoomDims.height - 0.5 } : BOUNDS}
+          bounds={activeRoomBounds}
           moveInputRef={moveInputRef}
           hoveredRef={hoveredRef}
           panelOpenRef={panelOpenRef}
@@ -938,7 +1061,7 @@ export function Zone1HUD() {
   )
   const { isLowQuality } = useGraphicsQuality()
   const isRoom05HudActive = activePortal?.id === 'muladi-dome'
-  const [r5Theme, setR5Theme] = useState<Room05Theme>(() => {
+  const [r5Theme] = useState<Room05Theme>(() => {
     if (typeof window === 'undefined') return 'dark'
     try {
       const saved = window.localStorage.getItem('undip_r5_ui_theme')
@@ -947,17 +1070,6 @@ export function Zone1HUD() {
       return 'dark'
     }
   })
-  const toggleR5Theme = () => {
-    setR5Theme((prev) => {
-      const next: Room05Theme = prev === 'dark' ? 'light' : 'dark'
-      try {
-        window.localStorage.setItem('undip_r5_ui_theme', next)
-      } catch {
-        // Ignore storage restriction errors
-      }
-      return next
-    })
-  }
 
   return (
     <>
@@ -1012,81 +1124,23 @@ export function Zone1HUD() {
         />
       )}
 
-      {/* Tombol Kembali ke Base Zone saat berada di dalam sub-ruangan */}
+      {/* Top Bar Kembali ke Aula Utama (1 komponen tunggal untuk Ruang 1–5) */}
       {!isIntroActive && !roomCinematicActive && !isDoorTransitioning && activePortal && (
-        isRoom05HudActive ? (
-          <Room05HUD
-            theme={r5Theme}
-            isLowQuality={isLowQuality}
-            isMobile={isMobile}
-            onToggleTheme={toggleR5Theme}
-            onResetCamera={handleReset}
-            onExitRoom={handleExitRoom}
-          />
-        ) : (
-        <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 95,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            background: 'rgba(10, 14, 23, 0.88)',
-            backdropFilter: 'blur(12px)',
-            padding: '8px 16px',
-            borderRadius: '999px',
-            border: '1px solid rgba(212, 175, 55, 0.45)',
-            color: '#fdfbf7',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={handleExitRoom}
-            style={{
-              background: 'rgba(212, 175, 55, 0.2)',
-              border: '1px solid #d4af37',
-              color: '#ffd700',
-              borderRadius: '999px',
-              padding: '4px 12px',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            ← Kembali ke Aula Utama
-          </button>
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#e2e8f0' }}>
-            {activePortal.title}
-          </span>
-          {activePortal.id === 'yayasan-pendiri' && !room01Load.activeReady && !room01Load.error && (
-            <span style={{ fontSize: '0.78rem', color: '#facc15', fontWeight: 500 }}>
-              • Memuat {room01Load.networkProgress}%
-            </span>
-          )}
-          {activePortal.id === 'yayasan-pendiri' && room01Load.error && (
-            <button
-              type="button"
-              onClick={() => void progressiveLoader.retryScene('yayasan-pendiri')}
-              style={{
-                background: 'rgba(239, 68, 68, 0.2)',
-                border: '1px solid #ef4444',
-                color: '#fca5a5',
-                borderRadius: '999px',
-                padding: '3px 10px',
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Coba Lagi
-            </button>
-          )}
-        </div>
-        )
+        <Room05HUD
+          roomNumber={activePortal.doorNumber}
+          roomTitle={activePortal.title}
+          theme={isRoom05HudActive ? r5Theme : 'dark'}
+          isLowQuality={isLowQuality}
+          isMobile={isMobile}
+          loadingProgress={
+            activePortal.id === 'yayasan-pendiri' && !room01Load.activeReady && !room01Load.error
+              ? room01Load.networkProgress
+              : null
+          }
+          loadError={activePortal.id === 'yayasan-pendiri' ? room01Load.error : null}
+          onRetryLoad={() => void progressiveLoader.retryScene('yayasan-pendiri')}
+          onExitRoom={handleExitRoom}
+        />
       )}
 
       {/* Petunjuk Wayfinding Spasial Minimalis */}
@@ -1170,18 +1224,11 @@ export function Zone1HUD() {
             {currentShot && (
               <div className="cinematic-caption-wrap" key={currentShot.id}>
                 <div className="cinematic-caption-meta">
-                  <span className="cinematic-chapter-badge">
-                    {roomMeta
-                      ? `${roomMeta.doorNumber} • ${currentShot.lens.toUpperCase()} • ${Math.round(getRoomCinematicDurationSec(currentShot.roomId))}s`
-                      : currentShot.id}
-                  </span>
+                  <span className="cinematic-chapter-badge">GALLERY 1</span>
                 </div>
                 <h2 className="cinematic-caption-title">
                   {roomMeta ? roomMeta.title : currentShot.title}
                 </h2>
-                <p className="cinematic-caption-desc">
-                  {currentShot.title} — {currentShot.focusSubject}
-                </p>
               </div>
             )}
           </div>

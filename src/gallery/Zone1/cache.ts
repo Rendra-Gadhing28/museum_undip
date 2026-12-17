@@ -3,6 +3,45 @@ import { QUALITY } from '../graphics/MaterialLibrary'
 import { assetLoaderPipeline } from '../runtime/AssetLoaderPipeline'
 import ktx2Manifest from '../runtime/ktx2Manifest.json'
 
+type Ktx2ManifestEntry =
+  | string
+  | {
+      url?: string
+      variants?: {
+        low?: { url: string; bytes?: number }
+        mid?: { url: string; bytes?: number }
+        high?: { url: string; bytes?: number }
+      }
+    }
+
+function resolveKtx2ManifestUrl(
+  url: string,
+  tier: 'low' | 'medium' | 'high' = 'high',
+): string | undefined {
+  const entry = (ktx2Manifest as Record<string, Ktx2ManifestEntry>)[url]
+  if (!entry) return undefined
+  if (typeof entry === 'string') return entry
+  const v = entry.variants
+  if (!v) return entry.url
+  if (tier === 'low') return v.low?.url ?? v.mid?.url ?? v.high?.url ?? entry.url
+  if (tier === 'medium') return v.mid?.url ?? v.high?.url ?? entry.url
+  return v.high?.url ?? entry.url
+}
+
+function getLowConstantPbrProps(pbrType: PBRTextureType): { roughness: number; metalness: number } {
+  if (pbrType.includes('brass') || pbrType.includes('gold') || pbrType.includes('bronze')) {
+    return { roughness: 0.32, metalness: 0.82 }
+  }
+  if (pbrType.includes('wood') || pbrType.includes('walnut') || pbrType === 'coffee-table') {
+    return { roughness: 0.52, metalness: 0.04 }
+  }
+  if (pbrType.includes('fabric') || pbrType.includes('wicker')) {
+    return { roughness: 0.9, metalness: 0.0 }
+  }
+  // Batu, marmer, travertine, plester, beton, ubin
+  return { roughness: 0.78, metalness: 0.02 }
+}
+
 const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'marble-light': '#efe8dc',
   'marble-accent': '#d8cdbb',
@@ -84,12 +123,82 @@ export interface PBRMaterialOptions {
 }
 
 class AssetCache {
+  private textureLoader = new THREE.TextureLoader()
   private textures = new Map<string, THREE.CanvasTexture>()
   private externalTextures = new Map<string, THREE.Texture>()
   private geometries = new Map<string, THREE.BufferGeometry>()
   private materials = new Map<string, THREE.Material>()
   private geometryInstances = new Set<THREE.BufferGeometry>()
   private materialInstances = new Set<THREE.Material>()
+  private resourceOwners = new Map<string, Set<string>>()
+  private sharedPrefixes = [
+    'atrium-',
+    'subroom-',
+    'marble-',
+    'wood-',
+    'metal-',
+    'fabric-',
+    'plaster-',
+    'granite-',
+    'pod-',
+    'shared-',
+  ]
+
+  private isSharedKey(key: string): boolean {
+    const lower = key.toLowerCase()
+    return this.sharedPrefixes.some((p) => lower.includes(p))
+  }
+
+  acquireSceneResource(key: string, sceneId: string) {
+    let owners = this.resourceOwners.get(key)
+    if (!owners) {
+      owners = new Set()
+      this.resourceOwners.set(key, owners)
+    }
+    owners.add(sceneId)
+  }
+
+  releaseSceneAssets(sceneId: string): number {
+    let released = 0
+    for (const [key, owners] of this.resourceOwners.entries()) {
+      if (!owners.has(sceneId)) continue
+      owners.delete(sceneId)
+      if (owners.size === 0) {
+        this.resourceOwners.delete(key)
+        if (this.isSharedKey(key)) continue
+
+        const tex = this.externalTextures.get(key)
+        if (tex) {
+          const img = tex.image as unknown
+          if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) {
+            try {
+              img.close()
+            } catch {
+              // Ignore already closed
+            }
+          }
+          tex.dispose()
+          this.externalTextures.delete(key)
+          released += 1
+        }
+        const mat = this.materials.get(key)
+        if (mat) {
+          mat.dispose()
+          this.materials.delete(key)
+          this.materialInstances.delete(mat)
+          released += 1
+        }
+        const geom = this.geometries.get(key)
+        if (geom) {
+          geom.dispose()
+          this.geometries.delete(key)
+          this.geometryInstances.delete(geom)
+          released += 1
+        }
+      }
+    }
+    return released
+  }
 
   // Antrean loader bertahap dengan prioritas, deduplikasi in-flight, dan pembatalan aman
   private loadQueue: Array<{
@@ -109,7 +218,31 @@ class AssetCache {
   >()
   private activeLoads = 0
   private maxConcurrentLoads = 3
-  private loader = new THREE.TextureLoader()
+  private sessionTextureTier: 'low' | 'medium' | 'high' | null = null
+
+  getSessionTextureTier(): 'low' | 'medium' | 'high' {
+    if (this.sessionTextureTier) return this.sessionTextureTier
+    const tier: 'low' | 'medium' | 'high' = QUALITY.current.pbrColorOnly
+      ? 'low'
+      : QUALITY.current.sheen
+        ? 'high'
+        : 'medium'
+    this.sessionTextureTier = tier
+    return tier
+  }
+
+  /**
+   * Kebijakan perubahan tier selama sesi (O-3):
+   * - Turun tier: JANGAN muat ulang tekstur.
+   * - Naik tier: boleh izinkan upgrade bertahap di latar bila idle & VRAM aman.
+   */
+  allowBackgroundTierUpgrade(nextTier: 'medium' | 'high') {
+    const current = this.getSessionTextureTier()
+    const rank = (t: 'low' | 'medium' | 'high') => (t === 'low' ? 0 : t === 'medium' ? 1 : 2)
+    if (rank(nextTier) > rank(current)) {
+      this.sessionTextureTier = nextTier
+    }
+  }
 
   setMaxConcurrentLoads(limit: number) {
     this.maxConcurrentLoads = Math.max(1, Math.min(6, limit))
@@ -159,7 +292,7 @@ class AssetCache {
       }
 
       this.activeLoads++
-      const ktx2Url = (ktx2Manifest as Record<string, string>)[item.url]
+      const ktx2Url = resolveKtx2ManifestUrl(item.url, this.getSessionTextureTier())
 
       const finalizeTexture = (tex: THREE.Texture) => {
         tex.colorSpace = item.isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
@@ -185,39 +318,39 @@ class AssetCache {
         this.pumpQueue()
       }
 
-      const loadFallbackWebP = () => {
-        this.loader.load(
-          item.url,
-          finalizeTexture,
-          undefined,
-          (err) => {
-            const entry = this.inFlightCallbacks.get(item.cacheKey)
-            if (entry) {
-              this.inFlightCallbacks.delete(item.cacheKey)
-              entry.errorCallbacks.forEach((cb) => cb(err))
-            }
-            this.activeLoads--
-            this.pumpQueue()
-          },
-        )
+      const failSilentlyWithout404 = (err?: unknown) => {
+        const entry = this.inFlightCallbacks.get(item.cacheKey)
+        if (entry) {
+          this.inFlightCallbacks.delete(item.cacheKey)
+          entry.errorCallbacks.forEach((cb) => cb(err ?? new Error('Texture unavailable')))
+        }
+        this.activeLoads--
+        this.pumpQueue()
       }
 
       if (ktx2Url) {
         void assetLoaderPipeline.whenSupportDetected().then((supported) => {
           if (!supported) {
-            loadFallbackWebP()
+            failSilentlyWithout404()
             return
           }
           void assetLoaderPipeline.loadKTX2WithColorSpace(ktx2Url, item.isColor).then((ktxTex) => {
             if (ktxTex) {
               finalizeTexture(ktxTex)
             } else {
-              loadFallbackWebP()
+              failSilentlyWithout404()
             }
           })
         })
+      } else if (!item.url.startsWith('/textures/pbr/')) {
+        this.textureLoader.load(
+          item.url,
+          (tex) => finalizeTexture(tex),
+          undefined,
+          (err) => failSilentlyWithout404(err),
+        )
       } else {
-        loadFallbackWebP()
+        failSilentlyWithout404()
       }
     }
   }
@@ -299,7 +432,7 @@ class AssetCache {
     options: PBRMaterialOptions = {},
   ): THREE.MeshStandardMaterial {
     if (!QUALITY.current.physicalMaterials) {
-      return this.getMaterial(`${key}-low`, () => {
+      return this.getMaterial(`${key}-low-solid`, () => {
         const rawColor = options.color
         let resolvedColor: THREE.ColorRepresentation =
           !rawColor || rawColor === '#ffffff' || rawColor === 0xffffff
@@ -308,29 +441,34 @@ class AssetCache {
         if (pbrType === 'fabric-velvet') {
           resolvedColor = new THREE.Color(resolvedColor).lerp(new THREE.Color('#4d7cc2'), 0.35)
         }
+        const constPbr = getLowConstantPbrProps(pbrType)
         return new THREE.MeshStandardMaterial({
           color: resolvedColor,
-          roughness: Math.max(options.roughness ?? 0.65, 0.55),
-          metalness: Math.min(options.metalness ?? 0.05, 0.25),
+          roughness: options.roughness ?? constPbr.roughness,
+          metalness: options.metalness ?? constPbr.metalness,
         })
       })
     }
 
-    return this.getMaterial(key, () => {
+    const isLowColorOnly = this.getSessionTextureTier() === 'low' || QUALITY.current.pbrColorOnly
+    const matKey = isLowColorOnly ? `${key}-low-color` : key
+
+    return this.getMaterial(matKey, () => {
+      const constPbr = getLowConstantPbrProps(pbrType)
       const matColor =
         pbrType === 'fabric-velvet'
           ? new THREE.Color(options.color ?? '#ffffff').lerp(new THREE.Color('#ffffff'), 0.68)
           : (options.color ?? '#ffffff')
       const mat = new THREE.MeshStandardMaterial({
         color: matColor,
-        roughness: options.roughness ?? 0.5,
-        metalness: options.metalness ?? 0.05,
-        envMapIntensity: options.envMapIntensity ?? 1.0,
+        roughness: isLowColorOnly ? constPbr.roughness : (options.roughness ?? 0.5),
+        metalness: isLowColorOnly ? constPbr.metalness : (options.metalness ?? 0.05),
+        envMapIntensity: isLowColorOnly ? 0.35 : (options.envMapIntensity ?? 1.0),
       })
 
       const basePath = `/textures/pbr/${pbrType}`
 
-      // 1. Color / Albedo Map (sRGB Color Space)
+      // 1. Color / Albedo Map (sRGB Color Space — dimuat di semua tier termasuk Low 512)
       this.loadExternalTexture(
         `${basePath}/color.webp`,
         (tex) => {
@@ -340,6 +478,10 @@ class AssetCache {
         true,
         options.repeat,
       )
+
+      if (isLowColorOnly) {
+        return mat
+      }
 
       // 2. Normal Map (NoColorSpace - Linear Data)
       this.loadExternalTexture(
@@ -355,7 +497,7 @@ class AssetCache {
       )
 
       const ormUrl = `${basePath}/orm.webp`
-      const hasOrmKtx2 = Boolean((ktx2Manifest as Record<string, string>)[ormUrl])
+      const hasOrmKtx2 = Boolean(resolveKtx2ManifestUrl(ormUrl))
 
       if (hasOrmKtx2) {
         if (options.ao) {
@@ -475,6 +617,7 @@ class AssetCache {
     this.materials.clear()
     this.geometryInstances.clear()
     this.materialInstances.clear()
+    this.resourceOwners.clear()
   }
 }
 

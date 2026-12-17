@@ -1,4 +1,4 @@
-import { Suspense, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { Detailed, useGLTF, Text } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
@@ -6,6 +6,7 @@ import type { StatueProps } from './types'
 import { assetCache } from './cache'
 import { createOfficialUndipLogoTexture } from './textures'
 import { assetLoaderPipeline, PILOT_ASSET_CATALOG } from '../runtime'
+import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
 
 interface ExtendedStatueProps extends StatueProps {
   scale?: number
@@ -20,29 +21,43 @@ const STATUE_GLB_URL = PILOT_ASSET_CATALOG['atrium-statue-diponegoro'].url
 const STATUE_LOD1_URL = '/assets/patung_kuda_lod1.glb'
 const STATUE_LOD2_URL = '/assets/patung_kuda_lod2.glb'
 
-function cloneHorseWithPlaster(scene: THREE.Group, plasterMat: THREE.Material, attachGlobal = false) {
+function cloneHorseWithPlaster(scene: THREE.Group, plasterMat: THREE.Material) {
   const clone = scene.clone(true)
   clone.traverse((child) => {
     if ((child as THREE.Mesh).isMesh) {
       child.castShadow = true
       child.receiveShadow = true
-      if (attachGlobal) {
-        ;(window as any).__HORSE_MESH__ = child
-      }
       ;(child as THREE.Mesh).material = plasterMat
     }
   })
   return clone
 }
 
-function HorseStatueGLB({ scale = 2.4 }: { scale?: number }) {
+function HorseSingleLod({ url, scale = 2.4 }: { url: string; scale?: number }) {
+  const gltf = useGLTF(url, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const cloned = useMemo(() => {
+    const plasterMat = assetCache.getPBRMaterial('statue-plaster-white', 'plaster-white', {
+      color: '#faf8f5',
+      repeat: [4, 4],
+      roughness: 0.85,
+      metalness: 0.02,
+      normalScale: 0.45,
+    })
+    return cloneHorseWithPlaster(gltf.scene, plasterMat)
+  }, [gltf.scene])
+
+  return (
+    <group position={[0, 0.55 * scale, 0]} scale={scale} rotation={[0, 0, 0]}>
+      <primitive object={cloned} dispose={null} />
+    </group>
+  )
+}
+
+function HorseDetailedHigh({ scale = 2.4 }: { scale?: number }) {
   const lod0 = useGLTF(STATUE_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
   const lod1 = useGLTF(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-  const lod2 = useGLTF(STATUE_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-  const { camera } = useThree()
-  ;(window as any).__THREE_CAMERA__ = camera
 
-  const [clonedLod0, clonedLod1, clonedLod2] = useMemo(() => {
+  const [clonedLod0, clonedLod1] = useMemo(() => {
     const plasterMat = assetCache.getPBRMaterial('statue-plaster-white', 'plaster-white', {
       color: '#faf8f5',
       repeat: [4, 4],
@@ -51,21 +66,47 @@ function HorseStatueGLB({ scale = 2.4 }: { scale?: number }) {
       normalScale: 0.45,
     })
     return [
-      cloneHorseWithPlaster(lod0.scene, plasterMat, true),
-      cloneHorseWithPlaster(lod1.scene, plasterMat, false),
-      cloneHorseWithPlaster(lod2.scene, plasterMat, false),
+      cloneHorseWithPlaster(lod0.scene, plasterMat),
+      cloneHorseWithPlaster(lod1.scene, plasterMat),
     ]
-  }, [lod0.scene, lod1.scene, lod2.scene])
+  }, [lod0.scene, lod1.scene])
 
-  // Center bottom of patung_kuda sits right on the marble plinth surface
   return (
     <group position={[0, 0.55 * scale, 0]} scale={scale} rotation={[0, 0, 0]}>
-      <Detailed distances={[0, 12, 26]}>
+      <Detailed distances={[0, 14]}>
         <primitive object={clonedLod0} dispose={null} />
         <primitive object={clonedLod1} dispose={null} />
-        <primitive object={clonedLod2} dispose={null} />
       </Detailed>
     </group>
+  )
+}
+
+function HorseStatueGLB({ scale = 2.4 }: { scale?: number }) {
+  const { quality } = useGraphicsQuality()
+  const { camera } = useThree()
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as Record<string, unknown>).__THREE_CAMERA__ = camera
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__THREE_CAMERA__
+    }
+  }, [camera])
+
+  if (quality === 'low') {
+    return <HorseSingleLod url={STATUE_LOD2_URL} scale={scale} />
+  }
+  if (quality === 'medium') {
+    return (
+      <Suspense fallback={<HorseSingleLod url={STATUE_LOD2_URL} scale={scale} />}>
+        <HorseSingleLod url={STATUE_LOD1_URL} scale={scale} />
+      </Suspense>
+    )
+  }
+  return (
+    <Suspense fallback={<HorseSingleLod url={STATUE_LOD1_URL} scale={scale} />}>
+      <HorseDetailedHigh scale={scale} />
+    </Suspense>
   )
 }
 
@@ -528,9 +569,15 @@ export function UndipLogoMonument({ position, rotationY = 0 }: StatueProps) {
 }
 
 try {
-  useGLTF.preload(STATUE_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-  useGLTF.preload(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-  useGLTF.preload(STATUE_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  const initialTier = ZoneGraphicsManager.getQualityMode()
+  if (initialTier === 'low') {
+    useGLTF.preload(STATUE_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  } else if (initialTier === 'medium') {
+    useGLTF.preload(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  } else {
+    useGLTF.preload(STATUE_GLB_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+    useGLTF.preload(STATUE_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  }
 } catch {
   // Ignore in SSR
 }

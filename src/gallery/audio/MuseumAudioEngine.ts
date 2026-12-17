@@ -55,6 +55,13 @@ class MuseumAudioEngine {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
           this.setMovementSfx('idle')
+          if (this.ctx && this.ctx.state === 'running') {
+            void this.ctx.suspend().catch(() => {})
+          }
+        } else if (document.visibilityState === 'visible') {
+          if (this.ctx && this.ctx.state === 'suspended' && !this.muted) {
+            void this.ctx.resume().catch(() => {})
+          }
         }
       })
     }

@@ -48,7 +48,14 @@ export function FirstPersonControls({
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const isNearDirectoryRef = useRef(false)
   const disabledRef = useRef(disabled)
-  ;(window as any).__FPC__ = { pos, yaw, pitch }
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as Record<string, unknown>).__FPC__ = { pos, yaw, pitch }
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__FPC__
+    }
+  }, [])
 
   useEffect(() => {
     pos.current = [...spawnPosition]

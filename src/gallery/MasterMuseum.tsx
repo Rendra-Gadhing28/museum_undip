@@ -9,10 +9,10 @@ import type { AvatarGender } from './shared/RobloxAvatar'
 import { museumAudio } from './audio'
 import { GraphicsDebugHUD, GraphicsQualityProvider, useGraphicsQuality } from './graphics'
 import { MuseumCanvas, SceneLifecycleProvider } from './runtime'
+import { isDebugHudEnabled } from './runtime/sentryMonitor'
 import {
   SESSION_IDLE_TIMEOUT_MS,
   clearPreloaderSession,
-  getPersistedMuseumState,
   hasValidPreloaderSession,
   savePersistedMuseumState,
   touchPreloaderSession,
@@ -183,7 +183,7 @@ function MasterMuseumContent() {
     }
   }, [selectedAvatar])
 
-  const initialSavedZone = useState(() => getPersistedMuseumState()?.zone ?? 'zone1')[0]
+  const initialSavedZone = 'zone1' as const
 
   const {
     currentZone,
@@ -201,6 +201,7 @@ function MasterMuseumContent() {
 
   const handleSwitchZone = useCallback(
     (nextZone: 'zone1' | 'zone2' | 'zone3') => {
+      if (nextZone === 'zone2' || nextZone === 'zone3') return
       if (nextZone !== currentZone) {
         savePersistedMuseumState({
           zone: nextZone,
@@ -235,8 +236,8 @@ function MasterMuseumContent() {
       )}
       {/* Kontrol Aksesibilitas Suara (TTS) Global untuk Disabilitas */}
       <AccessibilityTTSBar />
-      {/* HUD Diagnostik Grafis (Tekan 'G' atau ?hud=1 untuk menampilkan) */}
-      {hasEnteredMuseum && <GraphicsDebugHUD />}
+      {/* HUD Diagnostik Grafis (Hanya aktif di DEV atau ?hud=1) */}
+      {hasEnteredMuseum && isDebugHudEnabled() && <GraphicsDebugHUD />}
       {/* Loading Overlay Transisi Antar-Zona Elegan */}
       <ZoneTransitionLoader phase={phase} targetZone={targetZone} />
 
@@ -298,12 +299,16 @@ function MasterMuseumContent() {
               <div className="gr-zone-sidebar-list">
                 {ZONES_DATA.map((z) => {
                   const isActive = currentZone === z.id
+                  const isZoneDisabled = z.id === 'zone2' || z.id === 'zone3'
                   return (
                     <button
                       key={z.id}
                       type="button"
-                      disabled={isTransitioning}
+                      disabled={isTransitioning || isZoneDisabled}
+                      aria-disabled={isZoneDisabled || undefined}
+                      title={isZoneDisabled ? 'Segera hadir' : undefined}
                       onClick={() => {
+                        if (isZoneDisabled) return
                         museumAudio.unlock()
                         museumAudio.playUiClick()
                         handleSwitchZone(z.id as 'zone1' | 'zone2' | 'zone3')
@@ -312,11 +317,18 @@ function MasterMuseumContent() {
                         }
                       }}
                       className={`gr-zone-item-btn ${isActive ? 'is-active' : ''}`}
+                      style={
+                        isZoneDisabled
+                          ? { opacity: 0.45, cursor: 'not-allowed', pointerEvents: 'none' }
+                          : undefined
+                      }
                     >
                       <span className="gr-zone-item-icon">{z.icon}</span>
                       <div className="gr-zone-item-text">
                         <div className="gr-zone-item-title">{z.title}</div>
-                        <div className="gr-zone-item-subtitle">{z.subtitle}</div>
+                        <div className="gr-zone-item-subtitle">
+                          {isZoneDisabled ? `${z.subtitle} (Segera Hadir)` : z.subtitle}
+                        </div>
                       </div>
                     </button>
                   )

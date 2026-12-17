@@ -4,13 +4,14 @@ import { useFrame } from '@react-three/fiber'
 import { Billboard, Text, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 import { assetLoaderPipeline } from '../runtime'
+import { enhanceAvatarScene } from './avatarEnhancer'
 
 export type AvatarAnimState = 'idle' | 'walk' | 'run' | 'jump'
 export type AvatarGender = 'male' | 'female'
 
 export const AVATAR_MODEL_PATHS: Record<AvatarGender, string> = {
-  male: '/assets/avatar_museum_batik_Laki_Laki.glb',
-  female: '/assets/avatar_museum_batik_perempuan.glb',
+  male: '/assets/models/avatar_Laki_Laki.glb',
+  female: '/assets/models/karakter_perempuan_undip.glb',
 }
 
 export const AVATAR_DISPLAY_NAMES: Record<AvatarGender, string> = {
@@ -76,6 +77,7 @@ export function RobloxAvatar({
 
   const { clonedScene, nameTagY } = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene)
+    enhanceAvatarScene(clone, avatarId)
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh
@@ -89,7 +91,7 @@ export function RobloxAvatar({
     const rawTopY = Number.isFinite(box.max.y) ? box.max.y : 1.85
     const topY = rawTopY >= 1.2 && rawTopY <= 2.4 ? rawTopY : 1.85
     return { clonedScene: clone, nameTagY: topY + 0.25 }
-  }, [gltf.scene])
+  }, [gltf.scene, avatarId])
 
   const mixerRef = useRef<THREE.AnimationMixer | null>(null)
   const actionsRef = useRef<Record<AvatarAnimState, THREE.AnimationAction | null>>({

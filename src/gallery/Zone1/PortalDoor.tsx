@@ -79,7 +79,6 @@ export function PortalDoor({
   }, [onHandleEngage])
 
   const handleDoorOpenStart = useCallback(() => {
-    museumAudio.playDoorCreak(1.9)
     museumAudio.playDoorTransition()
     onOpenStart?.()
   }, [onOpenStart])

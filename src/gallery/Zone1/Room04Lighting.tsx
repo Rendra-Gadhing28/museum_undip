@@ -12,7 +12,6 @@ interface Room04LightingProps {
 const noopRaycast: THREE.Object3D['raycast'] = () => {}
 
 const FRAME_Z_POSITIONS = [-8.0, 0.0, 8.0] as const
-const OUTER_MAQUETTE_Z = [-7.4, 7.4] as const
 
 interface SpotSpec {
   key: string
@@ -136,16 +135,6 @@ function MobileFallbackWashes() {
           />
         )),
       )}
-      {OUTER_MAQUETTE_Z.map((z) => (
-        <mesh
-          key={`r4-maquette-pool-${z}`}
-          name={`r4-maquette-pool-${z}`}
-          position={[0, 0.006, z]}
-          geometry={resources.poolGeo}
-          material={resources.poolMat}
-          raycast={noopRaycast}
-        />
-      ))}
     </group>
   )
 }
@@ -160,7 +149,7 @@ export function Room04Lighting({ active = true, isMobile = false }: Room04Lighti
       pos: [0, 12.6, 0],
       target: [0, 0, 0],
       color: ROOM04_PALETTE.moonlight,
-      intensity: 180,
+      intensity: 220,
       distance: 18,
       angle: 0.25,
       penumbra: 0.65,
@@ -189,21 +178,6 @@ export function Room04Lighting({ active = true, isMobile = false }: Room04Lighti
       }
     }
 
-    // 2 Spotlight hangat sempit untuk maket luar (z = ±7.4)
-    for (const z of OUTER_MAQUETTE_Z) {
-      specs.push({
-        key: `maquette-${z}`,
-        pos: [0, 9.0, z],
-        target: [0, 0.9, z],
-        color: ROOM04_PALETTE.warmSpot,
-        intensity: 55,
-        distance: 13,
-        angle: 0.15,
-        penumbra: 0.5,
-        decay: 1.6,
-      })
-    }
-
     return specs
   }, [])
 
@@ -211,8 +185,8 @@ export function Room04Lighting({ active = true, isMobile = false }: Room04Lighti
 
   return (
     <group name="r4-lighting-rig">
-      <ambientLight color={ROOM04_PALETTE.ambientBlue} intensity={0.35} />
-      <hemisphereLight args={[ROOM04_PALETTE.moonlight, ROOM04_PALETTE.floorBlack, 0.28]} />
+      <ambientLight color={ROOM04_PALETTE.ambientBlue} intensity={0.95} />
+      <hemisphereLight args={[ROOM04_PALETTE.moonlight, ROOM04_PALETTE.floorBlack, 0.75]} />
 
       <SpotLightWithTarget spec={moonlightSpec} />
 

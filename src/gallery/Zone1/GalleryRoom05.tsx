@@ -13,15 +13,25 @@ import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorati
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
 import { assetCache } from './cache'
 import { assetLoaderPipeline } from '../runtime'
-import { useGraphicsQuality } from '../graphics'
+import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
 
 const MULADI_DOME_LOD0_URL = '/assets/models/muladi_dome.glb'
 const MULADI_DOME_LOD1_URL = '/assets/models/muladi_dome_lod1.glb'
 const MULADI_DOME_LOD2_URL = '/assets/models/muladi_dome_lod2.glb'
 
-useGLTF.preload(MULADI_DOME_LOD0_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-useGLTF.preload(MULADI_DOME_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
-useGLTF.preload(MULADI_DOME_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+try {
+  const initialTier = ZoneGraphicsManager.getQualityMode()
+  if (initialTier === 'low') {
+    useGLTF.preload(MULADI_DOME_LOD2_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  } else if (initialTier === 'medium') {
+    useGLTF.preload(MULADI_DOME_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  } else {
+    useGLTF.preload(MULADI_DOME_LOD0_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+    useGLTF.preload(MULADI_DOME_LOD1_URL, false, undefined, assetLoaderPipeline.configureGLTFLoader)
+  }
+} catch {
+  // Ignore in SSR
+}
 
 interface GalleryRoom05Props {
   histories: HistoryExhibit[]
@@ -1550,13 +1560,13 @@ export function GalleryRoom05({
 
   const mats = useMemo(() => {
     return {
-      floorTile: assetCache.getPBRMaterial('r5-floor-marble-dark-warm', 'subroom-marble-black', {
-        color: '#2b2824',
+      floorTile: assetCache.getPBRMaterial('r5-floor-travertine-classic', 'atrium-marble-floor', {
+        color: '#e6dfd3',
         repeat: [5, 6],
-        roughness: 0.16,
-        metalness: 0.06,
-        normalScale: 0.3,
-        envMapIntensity: 0.65,
+        roughness: 0.28,
+        metalness: 0.02,
+        normalScale: 0.35,
+        envMapIntensity: 0.55,
       }),
       vitrineRingStone: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
         color: '#dfd5c5',
@@ -1570,11 +1580,13 @@ export function GalleryRoom05({
         roughness: 0.32,
         metalness: 0.85,
       }),
-      ceilingLinear: assetCache.getMaterial('r5-ceiling-warm-dark', () => new THREE.MeshStandardMaterial({
-        color: '#1e1b18',
-        roughness: 0.92,
+      ceilingLinear: assetCache.getPBRMaterial('r5-ceiling-plaster-ivory', 'atrium-plaster', {
+        color: '#ede7dd',
+        repeat: [6, 6],
+        roughness: 0.82,
         metalness: 0.02,
-      })),
+        normalScale: 0.3,
+      }),
       ledLinearStrip: assetCache.getMaterial('r5-led-linear-warm', () => new THREE.MeshStandardMaterial({
         color: '#fff6e8',
         emissive: '#ffdcb0',
@@ -1603,17 +1615,12 @@ export function GalleryRoom05({
         normalScale: 0.75,
         ao: true,
       }),
-      benchWhite: assetCache.getPBRMaterial('shared-plaster-white', 'plaster-white', { color: '#f8f8fa', repeat: [2, 2], roughness: 0.35 }),
-      benchGlow: assetCache.getMaterial('r5-bench-glow', () => new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        emissive: '#d4e8ff',
-        emissiveIntensity: 1.8,
-      })),
-      floorGuideLed: assetCache.getMaterial('r5-floor-guide-led-warm', () => new THREE.MeshStandardMaterial({
-        color: '#fff8ea',
-        emissive: '#ffdca0',
-        emissiveIntensity: 0.95,
-      })),
+      benchWood: assetCache.getPBRMaterial('r5-bench-walnut', 'atrium-walnut', {
+        color: '#5a412f',
+        repeat: [2, 2],
+        roughness: 0.48,
+        metalness: 0.04,
+      }),
     }
   }, [])
 
@@ -1671,16 +1678,13 @@ export function GalleryRoom05({
 
   return (
     <group>
-      {/* 1. Lantai Marmer Gelap Mengilap + Cincin Batu Vitrine + Garis Pemandu Cahaya */}
+      {/* 1. Lantai Marmer Klasik Hangat + Cincin Batu Vitrine */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={mats.floorTile} geometry={geos.floor} />
       <group position={[0, 0.004, -1.2]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.vitrineRingStone} geometry={geos.vitrineRing} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.brassTrim} geometry={geos.vitrineRingBrassIn} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.brassTrim} geometry={geos.vitrineRingBrassOut} />
       </group>
-      {[-2.9, 2.9].map((gx) => (
-        <mesh key={`r5-guide-${gx}`} rotation={[-Math.PI / 2, 0, 0]} position={[gx, 0.008, 0]} material={mats.floorGuideLed} geometry={geos.floorGuide} />
-      ))}
 
       {/* 2. Dinding Depan: Zona Bawah Batu Hangat (0-2.6m), Zona Atas Netral, Relief & Gerbang Batu */}
       <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.frontWallLower} geometry={geos.frontWallLowerCutout} />
@@ -1766,24 +1770,20 @@ export function GalleryRoom05({
         onHover={onHover}
       />
 
-      {/* 4 Bangku Galeri Modern Berlampu Bawah di Sepanjang Promenade */}
+      {/* 4 Bangku Galeri Kayu Klasik di Sepanjang Promenade */}
       {[-4.8, 4.8].flatMap((bx) =>
         [-1.2, 4.2].map((bz) => (
           <group key={`r5-bench-${bx}-${bz}`} position={[bx, 0, bz]}>
-            <mesh position={[0, 0.46, 0]} material={mats.benchWhite} geometry={geos.benchTop} />
+            <mesh position={[0, 0.46, 0]} material={mats.benchWood} geometry={geos.benchTop} />
             {[-1.4, 0, 1.4].map((legZ, i) => (
-              <mesh key={i} position={[0, 0.2, legZ]} material={mats.benchWhite} geometry={geos.benchLeg} />
+              <mesh key={i} position={[0, 0.2, legZ]} material={mats.benchWood} geometry={geos.benchLeg} />
             ))}
-            <mesh position={[0, 0.05, 0]} geometry={geos.benchGlow} material={mats.benchGlow} />
           </group>
         )),
       )}
 
-      {/* 8. Plafon dengan 6 Jalur Lampu LED Linier + Rangkaian Lampu Hias Royal Blade Paralel */}
+      {/* 8. Plafon Plaster Klasik + Rangkaian Lampu Hias Royal Blade Paralel */}
       <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingLinear} geometry={geos.ceiling} />
-      {[-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((lx) => (
-        <mesh key={lx} position={[lx, roomH - 0.02, 0]} material={mats.ledLinearStrip} geometry={geos.linearLed} />
-      ))}
 
       <VitrineLightHaloRing ceilingY={roomH} />
 

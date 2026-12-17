@@ -3,6 +3,7 @@ import type { GraphicsQualityMode } from '../graphics'
 import type { Zone1RoomId } from '../Zone1/subRooms'
 import { gpuResourceRegistry } from './GPUResourceRegistry'
 import { assetCache } from '../Zone1/cache'
+import { isDebugHudEnabled } from './sentryMonitor'
 
 export type SceneLifecycleState =
   | 'UNLOADED'
@@ -287,6 +288,14 @@ class SceneResidencyManagerClass {
     const disposedGeoms = new Set<THREE.BufferGeometry>()
     const disposedMats = new Set<THREE.Material>()
     root.traverse((obj) => {
+      const troikaLike = obj as THREE.Object3D & { textRenderInfo?: unknown; dispose?: () => void }
+      if (troikaLike.textRenderInfo && typeof troikaLike.dispose === 'function') {
+        try {
+          troikaLike.dispose()
+        } catch {
+          // Ignore troika dispose error
+        }
+      }
       const mesh = obj as THREE.Mesh
       if (mesh.geometry && !assetCache.hasGeometryInstance(mesh.geometry) && !disposedGeoms.has(mesh.geometry)) {
         disposedGeoms.add(mesh.geometry)
@@ -314,6 +323,7 @@ class SceneResidencyManagerClass {
       gpuResourceRegistry.safeDisposeResource(key)
     }
     gpuResourceRegistry.releaseScene(id)
+    assetCache.releaseSceneAssets(id)
     const root = this.sceneRoots.get(id)
     if (root) {
       this.disposeUncachedSceneTree(root)
@@ -394,7 +404,7 @@ class SceneResidencyManagerClass {
 
   private emit() {
     const snap = this.getSnapshot()
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__MUSEUM_RESIDENCY__ = snap
     }
     this.listeners.forEach((l) => l(snap))

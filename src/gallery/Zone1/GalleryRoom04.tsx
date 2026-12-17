@@ -502,25 +502,7 @@ export function GalleryRoom04({
         })}
       </group>
 
-      {/* 7. TRIO MAKET ARSITEKTUR KAMPUS UNDIP SEPANJANG PROMENADE TENGAH */}
-      <group position={[0, 0, 7.4]} scale={1.15}>
-        <ArchitecturalMaquettePedestal
-          position={[0, 0, 0]}
-          rotationY={0}
-          title="MAKET KAMPUS PLEBURAN (1969)"
-          subtitle="Cikal Bakal Kampus Awal Fakultas & Rektorat Lama"
-          modelType="pleburan"
-          goldMaterial={room04Mats.goldPlain}
-          isSelected={selectedHistoryId === 'early-campus-pleburan'}
-          isHovered={hoveredId === 'MAKET KAMPUS PLEBURAN (1969)'}
-          onClick={() => {
-            const ex = histories.find((h) => h.id === 'early-campus-pleburan')
-            if (ex) onSelectHistory(ex)
-          }}
-          onHover={onHover}
-        />
-      </group>
-
+      {/* 7. MAKET IKONIK ARSITEKTUR KAMPUS UNDIP DI TENGAH PROMENADE */}
       <group position={[0, 0, 0]} scale={1.5}>
         <ArchitecturalMaquettePedestal
           position={[0, 0, 0]}
@@ -533,24 +515,6 @@ export function GalleryRoom04({
           isHovered={hoveredId === 'MAKET IKONIK: WIDYA PURAYA (1993)'}
           onClick={() => {
             const ex = histories.find((h) => h.id === 'history-widya-puraya')
-            if (ex) onSelectHistory(ex)
-          }}
-          onHover={onHover}
-        />
-      </group>
-
-      <group position={[0, 0, -7.4]} scale={1.15}>
-        <ArchitecturalMaquettePedestal
-          position={[0, 0, 0]}
-          rotationY={0}
-          title="MAKET RSND & WADUK KONSERVASI"
-          subtitle="Fasilitas Kesehatan Modern & Sabuk Hijau Eco-Campus"
-          modelType="rsnd-waduk"
-          goldMaterial={room04Mats.goldPlain}
-          isSelected={selectedHistoryId === 'history-rsnd'}
-          isHovered={hoveredId === 'MAKET RSND & WADUK KONSERVASI'}
-          onClick={() => {
-            const ex = histories.find((h) => h.id === 'history-rsnd')
             if (ex) onSelectHistory(ex)
           }}
           onHover={onHover}

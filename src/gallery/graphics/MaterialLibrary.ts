@@ -4,6 +4,7 @@ export const QUALITY = {
   current: {
     pixelRatioMax: 1.5,
     physicalMaterials: true,
+    pbrColorOnly: false,
     sheen: true,
     microDetailBump: false,
     particles: 1.0,
@@ -242,31 +243,74 @@ export const MaterialLibrary = {
     return mat
   },
 
-  museumVitrineGlass(): THREE.MeshPhysicalMaterial {
-    const key = 'vitrine-glass'
-    if (materialCache.has(key)) return materialCache.get(key) as THREE.MeshPhysicalMaterial
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#ffffff',
-      transmission: 0.95,
-      opacity: 1,
-      transparent: true,
-      roughness: 0.05,
-      ior: 1.52,
-    })
+  museumVitrineGlass(): THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial {
+    const isHighDesktop =
+      QUALITY.current.physicalMaterials &&
+      QUALITY.current.sheen &&
+      QUALITY.current.pixelRatioMax >= 1.5
+    const key = isHighDesktop
+      ? 'vitrine-glass-high'
+      : QUALITY.current.physicalMaterials
+        ? 'vitrine-glass-mid'
+        : 'vitrine-glass-low'
+    if (materialCache.has(key)) {
+      return materialCache.get(key) as THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial
+    }
+    const mat = isHighDesktop
+      ? new THREE.MeshPhysicalMaterial({
+          color: '#ffffff',
+          transmission: 0.95,
+          opacity: 1,
+          transparent: true,
+          roughness: 0.05,
+          ior: 1.52,
+        })
+      : QUALITY.current.physicalMaterials
+        ? new THREE.MeshPhysicalMaterial({
+            color: '#eef6ff',
+            opacity: 0.22,
+            transparent: true,
+            roughness: 0.06,
+            metalness: 0.1,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.05,
+            depthWrite: false,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: '#e6f2ff',
+            opacity: 0.22,
+            transparent: true,
+            roughness: 0.15,
+            depthWrite: false,
+          })
     materialCache.set(key, mat)
     return mat
   },
 
-  marineWater(): THREE.MeshPhysicalMaterial {
-    const key = 'marine-water'
-    if (materialCache.has(key)) return materialCache.get(key) as THREE.MeshPhysicalMaterial
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: '#0d5c75',
-      transmission: 0.85,
-      transparent: true,
-      roughness: 0.1,
-      ior: 1.33,
-    })
+  marineWater(): THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial {
+    const isHighDesktop =
+      QUALITY.current.physicalMaterials &&
+      QUALITY.current.sheen &&
+      QUALITY.current.pixelRatioMax >= 1.5
+    const key = isHighDesktop ? 'marine-water-high' : 'marine-water-lite'
+    if (materialCache.has(key)) {
+      return materialCache.get(key) as THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial
+    }
+    const mat = isHighDesktop
+      ? new THREE.MeshPhysicalMaterial({
+          color: '#0d5c75',
+          transmission: 0.85,
+          transparent: true,
+          roughness: 0.1,
+          ior: 1.33,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: '#0d5c75',
+          opacity: 0.78,
+          transparent: true,
+          roughness: 0.14,
+          metalness: 0.15,
+        })
     materialCache.set(key, mat)
     return mat
   },

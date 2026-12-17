@@ -5,6 +5,7 @@ import { ContactShadows, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 import museumPreviewImg from '../../assets/hero.png'
 import { AVATAR_DISPLAY_NAMES, AVATAR_MODEL_PATHS, type AvatarGender } from './RobloxAvatar'
+import { enhanceAvatarScene } from './avatarEnhancer'
 import { WebGLErrorBoundary } from './WebGLErrorBoundary'
 import { museumAudio } from '../audio'
 import { useGraphicsQuality } from '../graphics'
@@ -72,6 +73,7 @@ function PreviewAvatarModel({
 
   const clonedScene = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene)
+    enhanceAvatarScene(clone, avatarId)
 
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -100,7 +102,7 @@ function PreviewAvatarModel({
     })
 
     return clone
-  }, [gltf.scene])
+  }, [gltf.scene, avatarId])
 
   // Putar animasi Idle bawaan model di-drive oleh useFrame
   const mixerRef = useRef<THREE.AnimationMixer | null>(null)

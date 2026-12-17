@@ -12,16 +12,16 @@ Paket mentah (`*2K-JPG`, `*4K-JPG`, `slate_floor_2k`, `stone_tiles_2k` — total
 
 > Catatan: 3 file HDRI runtime aktif (`public/textures/hdri/*.exr`, total 8.07 MB) dan tekstur PBR WebP teroptimasi (`public/textures/pbr/`, 40.00 MB) tetap dipertahankan di `public/textures/` karena direferensikan langsung oleh runtime Zona 1–3.
 
-- **Total ukuran `dist/`:** **104.62 MB** (`109,705,265` bytes) — **memenuhi target `< ~150 MB`** (turun dari ~880 MB sebelum pembersihan).
+- **Total ukuran `dist/` (audit O-0):** **83,12 MB** (`87.156.989` bytes, 313 file) — **memenuhi target `< ~95 MB`** (turun dari 104,62 MB pada pengukuran awal Fase 0). Total `public/` = **79,49 MB** (`83.352.125` bytes, 280 file).
 
 | Folder di `dist/` | Ukuran (MB) |
 | --- | ---: |
-| `textures/` | 48.11 |
-| `assets/` | 28.49 |
-| `audio/` | 26.12 |
-| `draco/` | 1.01 |
-| `basis/` | 0.56 |
-| `data/` | 0.03 |
+| `textures/` (KTX2 + HDRI + emblem) | 37,26 |
+| `audio/` (144 MP3 lazy-load) | 17,62 |
+| `assets/` (JS/CSS chunks + GLB + exhibit) | 14,59 |
+| `video/` (`undip-profile.mp4` + poster) | 12,76 |
+| `basis/` (`basis_transcoder.wasm/.js`) | 0,56 |
+| `data/` & root (`og-image.jpg`, `favicon.svg`, `index.html`) | 0,34 |
 
 ---
 
@@ -85,3 +85,74 @@ Perubahan yang diterapkan:
 | `Draw Calls` (akumulasi pass) | `0` *(headless Suspense)* | _Lengkapi setelah `npm run preview`_ |
 | `Triangles` (akumulasi pass) | `0` *(headless Suspense)* | _Lengkapi setelah `npm run preview`_ |
 | `vendor-three-addons` bundle | `185.55 kB` (turun 247.16 kB) | — |
+
+
+---
+
+## 6. Guard Anggaran Performa & Telemetri (O-6)
+
+### A. Cara Menjalankan & Membaca Guard Anggaran (`npm run budget`)
+
+Jalankan pemeriksaan otomatis terhadap `dist/`, `public/`, dan `src/gallery/runtime/ktx2Manifest.json` menggunakan:
+
+```bash
+npm run budget
+```
+
+Skrip `scripts/check-budget.mjs` membandingkan nilai terukur terhadap `perf-budget.json` dan keluar dengan kode `1` apabila ada aturan berstatus `FAIL`.
+
+| Kategori / Aturan | Batas (`perf-budget.json`) | Keterangan |
+| --- | --- | --- |
+| Total `dist/` | `<= 95 MB` | Menjaga ukuran deploy tetap ramping |
+| `dist/textures/`, `audio/`, `video/`, `assets/`, `basis/` | `40 / 19 / 18 / 18 / 1 MB` | Batas per kategori |
+| Chunk JS tunggal terbesar (raw) | `<= 550 KB` | Mencegah bundle vendor/zona membengkak |
+| Total CSS (raw) | `<= 120 KB` | Menjaga CSS jalur kritis tetap ringan |
+| GLB tunggal / total | `<= 1,7 MB` / `<= 6,0 MB` | Batas aset 3D di `public/` |
+| Estimasi jalur kritis (`low` / `mid` / `high`) | `<= 10 / 18 / 22 MB` | Target first-load HP lemah `<= 10 MB` |
+| Resolusi KTX2 | Maks `2048px`; peta linear (`roughness`/`ao`/`metalness`) maks `1024px` | Mencegah tekstur frekuensi-rendah 2K |
+| Kebersihan aset & header | `0` file 0-byte, `0` orphan, `0` broken ref, `0` `immutable` non-hash | Mencegah aset mati dan cache stale |
+
+### B. Anggaran Runtime per Ruang (Pengukuran Perangkat Nyata)
+
+Metrik runtime tidak dapat diuji secara statis oleh CI dan harus diukur melalui `?hud=1` (`window.__ZONE_GFX_METRICS__` & `window.__MUSEUM_GPU__`):
+
+* **Target Mobile (`low`):** `>= 30 FPS`, `drawCalls <= 150`, `vramEstimatedMB <= 250 MB`.
+* **Target Desktop (`high`):** `>= 60 FPS`, `vramEstimatedMB <= 500 MB`.
+
+| Ruang / Zona | Tier | Baseline Draw Calls | Baseline Triangles | `<Text>` | Light Dinamis | Baseline VRAM (MB) | FPS Terukur |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Atrium Utama | Low / High | | | ~2+ | 7 | | |
+| Ruang 1 (`yayasan-pendiri`) | Low / High | | | 2 | — | | |
+| Ruang 2 (`penegerian-soekarno`) | Low / High | | | 4 | 1+ | | |
+| Ruang 3 (`rektorat-pimpinan`) | Low / High | | | 6 | 6+ | | |
+| Ruang 4 (`pembangunan-kampus`) | Low / High | | | 4 | 1+ | | |
+| Ruang 5 (`muladi-dome`) | Low / High | | | 20 | 1+ | | |
+| Zona 2 Hub | Low / High | | | 8 | 4 | | |
+| Zona 3 Theater | Low / High | | | — | 5 | | |
+
+### C. Membaca Dashboard Sentry
+
+Jika `VITE_SENTRY_DSN` aktif, periksa tag dan event berikut:
+* **Tag segmentasi:** `museum.tier`, `device.class`, `device.mem_bucket`, `device.cpu_bucket`, `net.effective_type`, `ua.os_family`, `ua.browser_family`.
+* **Metrik & Event:** `perf.load_lifecycle` (waktu muat & byte kritis), `asset.load_error` (kegagalan KTX2/GLB/video/audio), `webgl.context_event`, `perf.tier_change` (osilasi tier), `room.transition` (durasi mount & plateau GPU), serta `perf.session_summary` (distribusi P50/P95 frame-time & long task).
+
+### D. Bagaimana Mengubah Anggaran Dengan Sengaja
+
+Batas di `perf-budget.json` **tidak boleh** dinaikkan hanya agar CI lolos tanpa alasan teknis. Jika penambahan fitur memang membutuhkan penyesuaian batas:
+1. Dokumentasikan alasan teknis, aset/chunk penyebab kenaikan, dan alternatif optimasi yang sudah dicoba pada deskripsi PR.
+2. Perbarui nilai di `perf-budget.json` dan perbarui tabel baseline di `docs/perf-baseline.md` dalam commit yang sama.
+3. Jalankan `npm run budget` dan verifikasi ulang metrik runtime di `?hud=1` pada perangkat target.
+
+### E. Protokol Uji Perangkat Nyata (HP Lemah & Laptop Standar)
+
+1. **Persiapan URL & Perangkat:**
+   * Buka URL build/preview dengan `?hud=1` (contoh: `https://.../ ?hud=1` atau `http://localhost:4173/?hud=1`).
+   * **Perangkat uji minimal:** 1 HP Android kelas bawah/menengah (RAM 3–4 GB) via `chrome://inspect` dan 1 laptop standar.
+2. **Pengukuran First Load (Throttling Jaringan):**
+   * Buka DevTools → Network → centang *Disable cache* → uji pada profil **Fast 4G** dan **Slow 4G**.
+   * Catat waktu hingga tombol **"Masuk Museum"** aktif dan total transfer (MB).
+3. **Urutan Kunjungan & Siklus 10x:**
+   * Berjalan di **Atrium** (±10 detik) → masuk **Ruang 1** → keluar ke Atrium → masuk **Ruang 5 (Muladi Dome)** → keluar → uji **Zona 2** dan **Zona 3**.
+   * Lakukan siklus masuk-keluar ruang berulang (10x) untuk memverifikasi `geometries` dan `textures` kembali ke plateau yang stabil (`leakSuspected: false`).
+4. **Ekspor Laporan Sesi:**
+   * Buka **GFX HUD** (pojok kiri/tombol HUD) → klik **"Salin Laporan Sesi (JSON)"** → tempelkan JSON ringkas tersebut untuk evaluasi bersama tim.

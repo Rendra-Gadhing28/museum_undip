@@ -1,5 +1,6 @@
 import type { MuseumRoomSceneId } from './SceneResidencyManager'
 import assetManifest from './manifest.json'
+import ktx2Manifest from './ktx2Manifest.json'
 
 const CDN_BASE_URL = (
   (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_CDN_BASE_URL) ||
@@ -102,6 +103,58 @@ export function resolveAssetUrl(logicalUrl: string): string {
 export function getCatalogAssetUrl(id: keyof typeof PILOT_ASSET_CATALOG): string {
   const entry = PILOT_ASSET_CATALOG[id]
   return entry ? resolveAssetUrl(entry.url) : ''
+}
+
+type Ktx2Entry =
+  | string
+  | {
+      url?: string
+      variants?: {
+        low?: { url: string; bytes?: number }
+        mid?: { url: string; bytes?: number }
+        high?: { url: string; bytes?: number }
+      }
+    }
+
+/**
+ * Menghitung total byte jalur kritis (Atrium KTX2 + Basis + Avatar + Patung LOD + HDRI)
+ * dari manifest sesuai tier kualitas untuk progress bar berbobot byte (O-3).
+ */
+export function getKtx2VariantBytes(ktx2Url: string): number {
+  for (const entry of Object.values(ktx2Manifest as Record<string, Ktx2Entry>)) {
+    if (typeof entry === 'object' && entry.variants) {
+      for (const v of Object.values(entry.variants)) {
+        if (v?.url === ktx2Url && typeof v.bytes === 'number') {
+          return v.bytes
+        }
+      }
+    }
+  }
+  return 250_000
+}
+
+export function getCriticalPathBytesForTier(tier: 'low' | 'medium' | 'high'): number {
+  let ktx2Bytes = 0
+  for (const [logical, entry] of Object.entries(ktx2Manifest as Record<string, Ktx2Entry>)) {
+    if (!logical.includes('/atrium-')) continue
+    if (tier === 'low' && !logical.includes('/color.')) continue
+    if (typeof entry === 'object' && entry.variants) {
+      const v =
+        tier === 'low'
+          ? entry.variants.low
+          : tier === 'medium'
+            ? entry.variants.mid ?? entry.variants.high
+            : entry.variants.high
+      ktx2Bytes += v?.bytes ?? (tier === 'low' ? 60_000 : 450_000)
+    } else {
+      ktx2Bytes += tier === 'low' ? 60_000 : 580_000
+    }
+  }
+  const basisBytes = 584_862
+  const avatarBytes = 1_615_616
+  const statueBytes = tier === 'low' ? 289_644 : tier === 'medium' ? 400_392 : 1_015_440
+  const hdriBytes = tier === 'low' ? 0 : 1_369_633
+  return ktx2Bytes + basisBytes + avatarBytes + statueBytes + hdriBytes
 }
 
 export const PILOT_ASSET_CATALOG: Record<string, AssetCatalogEntry> = {

@@ -13,9 +13,6 @@ export function DesktopHints() {
       <span>
         <kbd>Shift</kbd> lari
       </span>
-      <span>
-        <kbd>Spasi</kbd> lompat
-      </span>
       <span>klik & geser / klik kanan putar kamera</span>
       <span>gulir perbesar kamera</span>
       <span>

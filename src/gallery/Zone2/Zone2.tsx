@@ -23,6 +23,7 @@ import {
 import type { Zone2Exhibit } from './types'
 import { museumAudio } from '../audio'
 import { savePersistedMuseumState } from '../shared/sessionTimeout'
+import { useTapProtect } from '../shared/tapProtect'
 import { ResidencySceneGroup, sceneResidencyManager, useSceneLifecycle } from '../runtime'
 import { useZone2Store } from './useZone2Store'
 import '../Zone1/gallery.css'
@@ -44,6 +45,7 @@ export function Zone2Scene() {
     draggedRef,
     registerPointerMissedHandler,
   } = useSceneLifecycle()
+  const { canProceed: canTap } = useTapProtect(500)
 
   const {
     selectedExhibit,
@@ -87,7 +89,7 @@ export function Zone2Scene() {
 
   const handleSelectExhibit = useCallback(
     (exhibit: Zone2Exhibit) => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('interact')) return
       museumAudio.unlock()
       museumAudio.playModalOpen()
       setSelectedExhibit({
@@ -95,12 +97,12 @@ export function Zone2Scene() {
         data: exhibit,
       })
     },
-    [draggedRef, setSelectedExhibit],
+    [canTap, draggedRef, setSelectedExhibit],
   )
 
   const handleEnterRoom = useCallback(
     (portal: Zone2PortalDoor) => {
-      if (draggedRef.current) return
+      if (draggedRef.current || !canTap('room')) return
       museumAudio.unlock()
       museumAudio.playDoorTransition()
       const exhibits = getZone2RoomExhibits(portal)
@@ -130,7 +132,7 @@ export function Zone2Scene() {
   )
 
   const handleExitRoom = useCallback(() => {
-    if (draggedRef.current) return
+    if (draggedRef.current || !canTap('room')) return
     museumAudio.playDoorTransition()
     const lastPortal = ZONE2_PORTAL_DOORS.find((p) => p.id === activeRoomId)
     setSelectedExhibit(null)

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { QUALITY } from './MaterialLibrary'
 import { getQualityPreset } from './zoneGfxConfig'
 import { ZoneGraphicsManager } from './ZoneGraphicsManager'
+import { recordInitialTier } from '../runtime/sentryMonitor'
 
 export type GraphicsQualityMode = 'high' | 'medium' | 'low'
 
@@ -22,6 +23,39 @@ function detectDeviceDefaultQuality(): GraphicsQualityMode {
     return 'medium'
   }
   return 'high'
+}
+
+function detectDeviceCeiling(): GraphicsQualityMode {
+  if (typeof window === 'undefined') return 'high'
+  const isCoarseOrSmall =
+    window.innerWidth <= 820 ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+  if (!isCoarseOrSmall) return 'high'
+
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const ua = navigator.userAgent || ''
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1)
+
+  if (isIOS) {
+    // Safari/iOS tidak mengekspos deviceMemory: izinkan naik ke medium hanya pada iPad/perangkat >=6 core
+    const minScreen = Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0)
+    if ((nav.hardwareConcurrency ?? 0) >= 6 || minScreen >= 768) {
+      return 'medium'
+    }
+    return 'low'
+  }
+
+  // Android / mobile lain: hanya izinkan medium jika RAM >= 6GB dan >= 6 core
+  if (
+    typeof nav.deviceMemory === 'number' &&
+    nav.deviceMemory >= 6 &&
+    (nav.hardwareConcurrency ?? 0) >= 6
+  ) {
+    return 'medium'
+  }
+  return 'low'
 }
 
 function readInitialQuality(): GraphicsQualityMode {
@@ -74,11 +108,12 @@ function hasSavedQualityPreference(): boolean {
 }
 
 export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
-  const [deviceCeiling] = useState<GraphicsQualityMode>(() => detectDeviceDefaultQuality())
+  const [deviceCeiling] = useState<GraphicsQualityMode>(() => detectDeviceCeiling())
   const [isManualOverride, setIsManualOverride] = useState<boolean>(() => hasSavedQualityPreference())
   const [quality, setQualityState] = useState<GraphicsQualityMode>(() => {
     const initial = readInitialQuality()
     syncQualityGlobals(initial)
+    recordInitialTier(initial, hasSavedQualityPreference() ? 'manual' : 'detected')
     return initial
   })
 

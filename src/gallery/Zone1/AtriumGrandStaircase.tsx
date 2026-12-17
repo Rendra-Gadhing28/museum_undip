@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HALL, MEZZANINE_HEIGHT, MEZZANINE_Z_BRIDGE, MEZZANINE_Z_BACK } from './layout'
 import { assetCache } from './cache'
 import { createPhysicalRefractiveGlassMaterial } from './GlassRefraction'
+import { useGraphicsQuality } from '../graphics'
+import { useSceneLifecycle } from '../runtime'
 
 /**
  * AtriumGrandStaircase — Tangga Imperial Melengkung (S-Curve Flush Landing) & Mezzanine Lantai 2
@@ -13,6 +15,9 @@ import { createPhysicalRefractiveGlassMaterial } from './GlassRefraction'
  * - Draw calls terpangkas dari ~336 menjadi ~6 draw calls.
  */
 export function AtriumGrandStaircase() {
+  const { quality } = useGraphicsQuality()
+  const { isMobile } = useSceneLifecycle()
+
   const mats = useMemo(() => {
     return {
       marbleFloor: assetCache.getPBRMaterial('shared-floor-light', 'marble-light', {
@@ -44,6 +49,8 @@ export function AtriumGrandStaircase() {
         ior: 1.52,
         thickness: 0.35,
         tint: '#e8f4fa',
+        tier: quality,
+        isMobile,
       }),
       underSoffit: assetCache.getMaterial('atr-under-soffit', () => new THREE.MeshStandardMaterial({
         color: '#dfd7c8',
@@ -55,7 +62,7 @@ export function AtriumGrandStaircase() {
         roughness: 0.25,
       }),
     }
-  }, [])
+  }, [quality, isMobile])
 
   const stepsCount = 21
   const mezzanineDepth = Math.abs(MEZZANINE_Z_BACK - MEZZANINE_Z_BRIDGE) // 7.8m

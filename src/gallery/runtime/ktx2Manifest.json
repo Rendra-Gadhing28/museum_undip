@@ -1,90 +1,1870 @@
 {
-  "/textures/pbr/atrium-brass-aged/color.webp": "/textures/pbr-ktx2/atrium-brass-aged-color.f25e7c82e2.ktx2",
-  "/textures/pbr/atrium-brass-aged/normal.webp": "/textures/pbr-ktx2/atrium-brass-aged-normal.73b4d3ff04.ktx2",
-  "/textures/pbr/atrium-brass-aged/roughness.webp": "/textures/pbr-ktx2/atrium-brass-aged-roughness.08cbc0e5f0.ktx2",
-  "/textures/pbr/atrium-brass-aged/metalness.webp": "/textures/pbr-ktx2/atrium-brass-aged-metalness.6be862dfa7.ktx2",
-  "/textures/pbr/atrium-bronze-dark/color.webp": "/textures/pbr-ktx2/atrium-bronze-dark-color.26400e2ead.ktx2",
-  "/textures/pbr/atrium-bronze-dark/normal.webp": "/textures/pbr-ktx2/atrium-bronze-dark-normal.290564e3e4.ktx2",
-  "/textures/pbr/atrium-bronze-dark/roughness.webp": "/textures/pbr-ktx2/atrium-bronze-dark-roughness.acc1a56879.ktx2",
-  "/textures/pbr/atrium-bronze-dark/metalness.webp": "/textures/pbr-ktx2/atrium-bronze-dark-metalness.3603ec4d77.ktx2",
-  "/textures/pbr/atrium-marble-accent/color.webp": "/textures/pbr-ktx2/atrium-marble-accent-color.cbcaa5003f.ktx2",
-  "/textures/pbr/atrium-marble-accent/normal.webp": "/textures/pbr-ktx2/atrium-marble-accent-normal.beda780b8f.ktx2",
-  "/textures/pbr/atrium-marble-accent/roughness.webp": "/textures/pbr-ktx2/atrium-marble-accent-roughness.e7d4fb9f88.ktx2",
-  "/textures/pbr/atrium-marble-emperador/color.webp": "/textures/pbr-ktx2/atrium-marble-emperador-color.637a3056e3.ktx2",
-  "/textures/pbr/atrium-marble-emperador/normal.webp": "/textures/pbr-ktx2/atrium-marble-emperador-normal.df2fe74362.ktx2",
-  "/textures/pbr/atrium-marble-emperador/roughness.webp": "/textures/pbr-ktx2/atrium-marble-emperador-roughness.050b09c819.ktx2",
-  "/textures/pbr/atrium-marble-floor/color.webp": "/textures/pbr-ktx2/atrium-marble-floor-color.79fa844232.ktx2",
-  "/textures/pbr/atrium-marble-floor/normal.webp": "/textures/pbr-ktx2/atrium-marble-floor-normal.406aa20a30.ktx2",
-  "/textures/pbr/atrium-marble-floor/roughness.webp": "/textures/pbr-ktx2/atrium-marble-floor-roughness.9e7bb2d8b8.ktx2",
-  "/textures/pbr/atrium-plaster/color.webp": "/textures/pbr-ktx2/atrium-plaster-color.2ab81aab01.ktx2",
-  "/textures/pbr/atrium-plaster/normal.webp": "/textures/pbr-ktx2/atrium-plaster-normal.e83f466841.ktx2",
-  "/textures/pbr/atrium-plaster/roughness.webp": "/textures/pbr-ktx2/atrium-plaster-roughness.fe33f8a44c.ktx2",
-  "/textures/pbr/atrium-travertine-primary/color.webp": "/textures/pbr-ktx2/atrium-travertine-primary-color.8094110184.ktx2",
-  "/textures/pbr/atrium-travertine-primary/normal.webp": "/textures/pbr-ktx2/atrium-travertine-primary-normal.306264ba9e.ktx2",
-  "/textures/pbr/atrium-travertine-primary/ao.webp": "/textures/pbr-ktx2/atrium-travertine-primary-ao.54af21d2f5.ktx2",
-  "/textures/pbr/atrium-travertine-primary/roughness.webp": "/textures/pbr-ktx2/atrium-travertine-primary-roughness.6ee268e592.ktx2",
-  "/textures/pbr/atrium-travertine-secondary/color.webp": "/textures/pbr-ktx2/atrium-travertine-secondary-color.2b9f87a9de.ktx2",
-  "/textures/pbr/atrium-travertine-secondary/normal.webp": "/textures/pbr-ktx2/atrium-travertine-secondary-normal.1611be6026.ktx2",
-  "/textures/pbr/atrium-travertine-secondary/ao.webp": "/textures/pbr-ktx2/atrium-travertine-secondary-ao.f0f045cef3.ktx2",
-  "/textures/pbr/atrium-travertine-secondary/roughness.webp": "/textures/pbr-ktx2/atrium-travertine-secondary-roughness.0cf68bf2ee.ktx2",
-  "/textures/pbr/atrium-walnut/color.webp": "/textures/pbr-ktx2/atrium-walnut-color.aa4d88f9e0.ktx2",
-  "/textures/pbr/atrium-walnut/normal.webp": "/textures/pbr-ktx2/atrium-walnut-normal.853da51984.ktx2",
-  "/textures/pbr/atrium-walnut/roughness.webp": "/textures/pbr-ktx2/atrium-walnut-roughness.47af96f10e.ktx2",
-  "/textures/pbr/coffee-table/color.webp": "/textures/pbr-ktx2/coffee-table-color.6615cba206.ktx2",
-  "/textures/pbr/fabric-velvet/color.webp": "/textures/pbr-ktx2/fabric-velvet-color.74f70a967a.ktx2",
-  "/textures/pbr/fabric-velvet/normal.webp": "/textures/pbr-ktx2/fabric-velvet-normal.e7eef27aae.ktx2",
-  "/textures/pbr/fabric-velvet/roughness.webp": "/textures/pbr-ktx2/fabric-velvet-roughness.23d916a0e6.ktx2",
-  "/textures/pbr/granite-dark/color.webp": "/textures/pbr-ktx2/granite-dark-color.f1f96f5eb9.ktx2",
-  "/textures/pbr/granite-dark/normal.webp": "/textures/pbr-ktx2/granite-dark-normal.5fbb5d61cc.ktx2",
-  "/textures/pbr/granite-dark/roughness.webp": "/textures/pbr-ktx2/granite-dark-roughness.00022c6931.ktx2",
-  "/textures/pbr/marble-accent/color.webp": "/textures/pbr-ktx2/marble-accent-color.9a639addf3.ktx2",
-  "/textures/pbr/marble-accent/normal.webp": "/textures/pbr-ktx2/marble-accent-normal.db0be5d858.ktx2",
-  "/textures/pbr/marble-accent/roughness.webp": "/textures/pbr-ktx2/marble-accent-roughness.5ce6736d1e.ktx2",
-  "/textures/pbr/marble-light/color.webp": "/textures/pbr-ktx2/marble-light-color.8a30c76317.ktx2",
-  "/textures/pbr/marble-light/normal.webp": "/textures/pbr-ktx2/marble-light-normal.db0be5d858.ktx2",
-  "/textures/pbr/marble-light/roughness.webp": "/textures/pbr-ktx2/marble-light-roughness.8af7576526.ktx2",
-  "/textures/pbr/marble-undip/color.webp": "/textures/pbr-ktx2/marble-undip-color.53dcdeafe3.ktx2",
-  "/textures/pbr/marble-undip/normal.webp": "/textures/pbr-ktx2/marble-undip-normal.9c8586d0a1.ktx2",
-  "/textures/pbr/marble-undip/roughness.webp": "/textures/pbr-ktx2/marble-undip-roughness.a789b9ea91.ktx2",
-  "/textures/pbr/metal-gold/color.webp": "/textures/pbr-ktx2/metal-gold-color.bc01c5ddcb.ktx2",
-  "/textures/pbr/metal-gold/normal.webp": "/textures/pbr-ktx2/metal-gold-normal.7fc7a3efa7.ktx2",
-  "/textures/pbr/metal-gold/roughness.webp": "/textures/pbr-ktx2/metal-gold-roughness.efebef2862.ktx2",
-  "/textures/pbr/plaster-white/color.webp": "/textures/pbr-ktx2/plaster-white-color.a1756fee59.ktx2",
-  "/textures/pbr/plaster-white/normal.webp": "/textures/pbr-ktx2/plaster-white-normal.47bde9ea5f.ktx2",
-  "/textures/pbr/plaster-white/roughness.webp": "/textures/pbr-ktx2/plaster-white-roughness.46a8243bbd.ktx2",
-  "/textures/pbr/subroom-brass-antique/color.webp": "/textures/pbr-ktx2/subroom-brass-antique-color.a9bf6b5ade.ktx2",
-  "/textures/pbr/subroom-brass-antique/normal.webp": "/textures/pbr-ktx2/subroom-brass-antique-normal.51943f0027.ktx2",
-  "/textures/pbr/subroom-brass-antique/roughness.webp": "/textures/pbr-ktx2/subroom-brass-antique-roughness.36121a1bb6.ktx2",
-  "/textures/pbr/subroom-brass-antique/metalness.webp": "/textures/pbr-ktx2/subroom-brass-antique-metalness.38fc7ecaa9.ktx2",
-  "/textures/pbr/subroom-concrete-charcoal/color.webp": "/textures/pbr-ktx2/subroom-concrete-charcoal-color.c59f9d951a.ktx2",
-  "/textures/pbr/subroom-concrete-charcoal/normal.webp": "/textures/pbr-ktx2/subroom-concrete-charcoal-normal.5eb219af9d.ktx2",
-  "/textures/pbr/subroom-concrete-charcoal/roughness.webp": "/textures/pbr-ktx2/subroom-concrete-charcoal-roughness.a9e888fab9.ktx2",
-  "/textures/pbr/subroom-marble-black/color.webp": "/textures/pbr-ktx2/subroom-marble-black-color.4178b22297.ktx2",
-  "/textures/pbr/subroom-marble-black/normal.webp": "/textures/pbr-ktx2/subroom-marble-black-normal.db0be5d858.ktx2",
-  "/textures/pbr/subroom-marble-black/roughness.webp": "/textures/pbr-ktx2/subroom-marble-black-roughness.d19f5e9e17.ktx2",
-  "/textures/pbr/subroom-slate-floor/color.webp": "/textures/pbr-ktx2/subroom-slate-floor-color.ec5a135796.ktx2",
-  "/textures/pbr/subroom-slate-floor/normal.webp": "/textures/pbr-ktx2/subroom-slate-floor-normal.7df2aabe48.ktx2",
-  "/textures/pbr/subroom-slate-floor/ao.webp": "/textures/pbr-ktx2/subroom-slate-floor-ao.801cdeb46e.ktx2",
-  "/textures/pbr/subroom-slate-floor/roughness.webp": "/textures/pbr-ktx2/subroom-slate-floor-roughness.c7db3c7d0d.ktx2",
-  "/textures/pbr/wood-dark/color.webp": "/textures/pbr-ktx2/wood-dark-color.382d91b8d7.ktx2",
-  "/textures/pbr/wood-dark/normal.webp": "/textures/pbr-ktx2/wood-dark-normal.4a5ab7eb93.ktx2",
-  "/textures/pbr/wood-dark/roughness.webp": "/textures/pbr-ktx2/wood-dark-roughness.cd4108e1b8.ktx2",
-  "/textures/pbr/wood-light/color.webp": "/textures/pbr-ktx2/wood-light-color.cef728edf1.ktx2",
-  "/textures/pbr/wood-light/normal.webp": "/textures/pbr-ktx2/wood-light-normal.de07ea5dd3.ktx2",
-  "/textures/pbr/wood-light/roughness.webp": "/textures/pbr-ktx2/wood-light-roughness.dee327a00a.ktx2",
-  "/textures/pbr/zona2-fabric/color.webp": "/textures/pbr-ktx2/zona2-fabric-color.7588ed23e0.ktx2",
-  "/textures/pbr/zona2-fabric/normal.webp": "/textures/pbr-ktx2/zona2-fabric-normal.3e1b7d2383.ktx2",
-  "/textures/pbr/zona2-fabric/roughness.webp": "/textures/pbr-ktx2/zona2-fabric-roughness.caa1212584.ktx2",
-  "/textures/pbr/zona2-tiles/color.webp": "/textures/pbr-ktx2/zona2-tiles-color.9823481e68.ktx2",
-  "/textures/pbr/zona2-tiles/normal.webp": "/textures/pbr-ktx2/zona2-tiles-normal.b82de468d0.ktx2",
-  "/textures/pbr/zona2-tiles/roughness.webp": "/textures/pbr-ktx2/zona2-tiles-roughness.c687ec233e.ktx2",
-  "/textures/pbr/zona2-wicker/color.webp": "/textures/pbr-ktx2/zona2-wicker-color.3d2ad0decc.ktx2",
-  "/textures/pbr/zona2-wicker/normal.webp": "/textures/pbr-ktx2/zona2-wicker-normal.7d79bafd85.ktx2",
-  "/textures/pbr/zona2-wicker/roughness.webp": "/textures/pbr-ktx2/zona2-wicker-roughness.7beb48efe8.ktx2",
-  "/textures/pbr/zona2-wood/color.webp": "/textures/pbr-ktx2/zona2-wood-color.c6f14089df.ktx2",
-  "/textures/pbr/zona2-wood/normal.webp": "/textures/pbr-ktx2/zona2-wood-normal.0aa086280a.ktx2",
-  "/textures/pbr/zona2-wood/roughness.webp": "/textures/pbr-ktx2/zona2-wood-roughness.b3e6815533.ktx2",
-  "/textures/pbr/zona3-fabric-dark/color.webp": "/textures/pbr-ktx2/zona3-fabric-dark-color.6b6bd94e5b.ktx2",
-  "/textures/pbr/zona3-fabric-dark/normal.webp": "/textures/pbr-ktx2/zona3-fabric-dark-normal.1049b8e687.ktx2",
-  "/textures/pbr/zona3-fabric-dark/roughness.webp": "/textures/pbr-ktx2/zona3-fabric-dark-roughness.019a18de9f.ktx2"
+  "/textures/pbr/atrium-brass-aged/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-brass-aged-color-1024.f25e7c82e2.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-color-1024.f25e7c82e2.ktx2",
+        "bytes": 186679,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-color-1024.f25e7c82e2.ktx2",
+        "bytes": 186679,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-color-512.556b4109e7.ktx2",
+        "bytes": 56996,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-brass-aged/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-brass-aged-normal-1024.73b4d3ff04.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-normal-1024.73b4d3ff04.ktx2",
+        "bytes": 369063,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-normal-1024.73b4d3ff04.ktx2",
+        "bytes": 369063,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-brass-aged/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-brass-aged-roughness-1024.08cbc0e5f0.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-roughness-1024.08cbc0e5f0.ktx2",
+        "bytes": 924454,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-roughness-1024.08cbc0e5f0.ktx2",
+        "bytes": 924454,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-brass-aged/metalness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-brass-aged-metalness-1024.6be862dfa7.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-metalness-1024.6be862dfa7.ktx2",
+        "bytes": 110913,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-brass-aged-metalness-1024.6be862dfa7.ktx2",
+        "bytes": 110913,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-bronze-dark/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-bronze-dark-color-1024.26400e2ead.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-color-1024.26400e2ead.ktx2",
+        "bytes": 203387,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-color-1024.26400e2ead.ktx2",
+        "bytes": 203387,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-color-512.e416087c59.ktx2",
+        "bytes": 61322,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-bronze-dark/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-bronze-dark-normal-1024.290564e3e4.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-normal-1024.290564e3e4.ktx2",
+        "bytes": 1192846,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-normal-1024.290564e3e4.ktx2",
+        "bytes": 1192846,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-bronze-dark/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-bronze-dark-roughness-1024.acc1a56879.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-roughness-1024.acc1a56879.ktx2",
+        "bytes": 872282,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-roughness-1024.acc1a56879.ktx2",
+        "bytes": 872282,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-bronze-dark/metalness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-bronze-dark-metalness-1024.3603ec4d77.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-metalness-1024.3603ec4d77.ktx2",
+        "bytes": 990336,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-bronze-dark-metalness-1024.3603ec4d77.ktx2",
+        "bytes": 990336,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-accent/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-accent-color-1024.cbcaa5003f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-color-1024.cbcaa5003f.ktx2",
+        "bytes": 198522,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-color-1024.cbcaa5003f.ktx2",
+        "bytes": 198522,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-color-512.73d3cc7a22.ktx2",
+        "bytes": 60220,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-accent/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-accent-normal-1024.beda780b8f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-normal-1024.beda780b8f.ktx2",
+        "bytes": 19142,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-normal-1024.beda780b8f.ktx2",
+        "bytes": 19142,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-accent/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-accent-roughness-1024.e7d4fb9f88.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-roughness-1024.e7d4fb9f88.ktx2",
+        "bytes": 820083,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-accent-roughness-1024.e7d4fb9f88.ktx2",
+        "bytes": 820083,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-emperador/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-emperador-color-1024.637a3056e3.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-color-1024.637a3056e3.ktx2",
+        "bytes": 179518,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-color-1024.637a3056e3.ktx2",
+        "bytes": 179518,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-color-512.b1ef8ace78.ktx2",
+        "bytes": 54623,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-emperador/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-emperador-normal-1024.df2fe74362.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-normal-1024.df2fe74362.ktx2",
+        "bytes": 38451,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-normal-1024.df2fe74362.ktx2",
+        "bytes": 38451,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-emperador/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-emperador-roughness-1024.050b09c819.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-roughness-1024.050b09c819.ktx2",
+        "bytes": 281268,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-emperador-roughness-1024.050b09c819.ktx2",
+        "bytes": 281268,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-floor/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-floor-color-2048.79fa844232.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-color-1024.1221057c62.ktx2",
+        "bytes": 184078,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-color-2048.79fa844232.ktx2",
+        "bytes": 708147,
+        "w": 2048,
+        "h": 2048,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-color-512.0e8c30a0c8.ktx2",
+        "bytes": 56002,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-floor/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-floor-normal-2048.406aa20a30.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-normal-1024.8b75202ac3.ktx2",
+        "bytes": 57596,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-normal-2048.406aa20a30.ktx2",
+        "bytes": 138662,
+        "w": 2048,
+        "h": 2048,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-marble-floor/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-marble-floor-roughness-1024.9fca60ed21.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-roughness-1024.9fca60ed21.ktx2",
+        "bytes": 843799,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-marble-floor-roughness-1024.9fca60ed21.ktx2",
+        "bytes": 843799,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-plaster/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-plaster-color-1024.2ab81aab01.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-color-1024.2ab81aab01.ktx2",
+        "bytes": 167252,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-color-1024.2ab81aab01.ktx2",
+        "bytes": 167252,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-color-512.16b01b7d4b.ktx2",
+        "bytes": 47272,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-plaster/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-plaster-normal-1024.e83f466841.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-normal-1024.e83f466841.ktx2",
+        "bytes": 1279094,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-normal-1024.e83f466841.ktx2",
+        "bytes": 1279094,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-plaster/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-plaster-roughness-1024.fe33f8a44c.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-roughness-1024.fe33f8a44c.ktx2",
+        "bytes": 598868,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-plaster-roughness-1024.fe33f8a44c.ktx2",
+        "bytes": 598868,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-primary/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-primary-color-2048.8094110184.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-color-1024.3de66dbd66.ktx2",
+        "bytes": 190858,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-color-2048.8094110184.ktx2",
+        "bytes": 726678,
+        "w": 2048,
+        "h": 2048,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-color-512.11cf4de2b9.ktx2",
+        "bytes": 58334,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-primary/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-primary-normal-2048.306264ba9e.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-normal-1024.295f160899.ktx2",
+        "bytes": 3981,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-normal-2048.306264ba9e.ktx2",
+        "bytes": 7232,
+        "w": 2048,
+        "h": 2048,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-primary/ao.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-primary-ao-1024.9cd33e2a20.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-ao-1024.9cd33e2a20.ktx2",
+        "bytes": 27161,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-ao-1024.9cd33e2a20.ktx2",
+        "bytes": 27161,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-primary/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-primary-roughness-1024.4bff95b461.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-roughness-1024.4bff95b461.ktx2",
+        "bytes": 483573,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-primary-roughness-1024.4bff95b461.ktx2",
+        "bytes": 483573,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-secondary/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-secondary-color-2048.2b9f87a9de.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-color-1024.368a88e35f.ktx2",
+        "bytes": 182878,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-color-2048.2b9f87a9de.ktx2",
+        "bytes": 691767,
+        "w": 2048,
+        "h": 2048,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-color-512.482baa186a.ktx2",
+        "bytes": 54501,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-secondary/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-secondary-normal-2048.1611be6026.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-normal-1024.a74c89d1b0.ktx2",
+        "bytes": 6017,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-normal-2048.1611be6026.ktx2",
+        "bytes": 10418,
+        "w": 2048,
+        "h": 2048,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-secondary/ao.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-secondary-ao-1024.c08fdbcd33.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-ao-1024.c08fdbcd33.ktx2",
+        "bytes": 46510,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-ao-1024.c08fdbcd33.ktx2",
+        "bytes": 46510,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-travertine-secondary/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-travertine-secondary-roughness-1024.0d000df6c4.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-roughness-1024.0d000df6c4.ktx2",
+        "bytes": 672745,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-travertine-secondary-roughness-1024.0d000df6c4.ktx2",
+        "bytes": 672745,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-walnut/color.webp": {
+    "url": "/textures/pbr-ktx2/atrium-walnut-color-1024.aa4d88f9e0.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-color-1024.aa4d88f9e0.ktx2",
+        "bytes": 180688,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-color-1024.aa4d88f9e0.ktx2",
+        "bytes": 180688,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-color-512.a1949c9e74.ktx2",
+        "bytes": 52879,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/atrium-walnut/normal.webp": {
+    "url": "/textures/pbr-ktx2/atrium-walnut-normal-1024.853da51984.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-normal-1024.853da51984.ktx2",
+        "bytes": 636993,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-normal-1024.853da51984.ktx2",
+        "bytes": 636993,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/atrium-walnut/roughness.webp": {
+    "url": "/textures/pbr-ktx2/atrium-walnut-roughness-1024.47af96f10e.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-roughness-1024.47af96f10e.ktx2",
+        "bytes": 785600,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/atrium-walnut-roughness-1024.47af96f10e.ktx2",
+        "bytes": 785600,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/coffee-table/color.webp": {
+    "url": "/textures/pbr-ktx2/coffee-table-color-512.6615cba206.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/coffee-table-color-512.6615cba206.ktx2",
+        "bytes": 44053,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/coffee-table-color-512.6615cba206.ktx2",
+        "bytes": 44053,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/coffee-table-color-512.6615cba206.ktx2",
+        "bytes": 44053,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/fabric-velvet/color.webp": {
+    "url": "/textures/pbr-ktx2/fabric-velvet-color-512.74f70a967a.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-color-512.74f70a967a.ktx2",
+        "bytes": 53897,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-color-512.74f70a967a.ktx2",
+        "bytes": 53897,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-color-512.74f70a967a.ktx2",
+        "bytes": 53897,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/fabric-velvet/normal.webp": {
+    "url": "/textures/pbr-ktx2/fabric-velvet-normal-512.e7eef27aae.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-normal-512.e7eef27aae.ktx2",
+        "bytes": 166151,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-normal-512.e7eef27aae.ktx2",
+        "bytes": 166151,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/fabric-velvet/roughness.webp": {
+    "url": "/textures/pbr-ktx2/fabric-velvet-roughness-512.23d916a0e6.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-roughness-512.23d916a0e6.ktx2",
+        "bytes": 121204,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/fabric-velvet-roughness-512.23d916a0e6.ktx2",
+        "bytes": 121204,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/granite-dark/color.webp": {
+    "url": "/textures/pbr-ktx2/granite-dark-color-512.f1f96f5eb9.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/granite-dark-color-512.f1f96f5eb9.ktx2",
+        "bytes": 66246,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/granite-dark-color-512.f1f96f5eb9.ktx2",
+        "bytes": 66246,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/granite-dark-color-512.f1f96f5eb9.ktx2",
+        "bytes": 66246,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/granite-dark/normal.webp": {
+    "url": "/textures/pbr-ktx2/granite-dark-normal-512.5fbb5d61cc.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/granite-dark-normal-512.5fbb5d61cc.ktx2",
+        "bytes": 1061,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/granite-dark-normal-512.5fbb5d61cc.ktx2",
+        "bytes": 1061,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/granite-dark/roughness.webp": {
+    "url": "/textures/pbr-ktx2/granite-dark-roughness-512.00022c6931.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/granite-dark-roughness-512.00022c6931.ktx2",
+        "bytes": 231804,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/granite-dark-roughness-512.00022c6931.ktx2",
+        "bytes": 231804,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-accent/color.webp": {
+    "url": "/textures/pbr-ktx2/marble-accent-color-1024.9a639addf3.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-accent-color-1024.9a639addf3.ktx2",
+        "bytes": 199006,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-accent-color-1024.9a639addf3.ktx2",
+        "bytes": 199006,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/marble-accent-color-512.f643e71473.ktx2",
+        "bytes": 60816,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/marble-accent/normal.webp": {
+    "url": "/textures/pbr-ktx2/marble-accent-normal-1024.db0be5d858.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-accent-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-accent-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-accent/roughness.webp": {
+    "url": "/textures/pbr-ktx2/marble-accent-roughness-1024.5ce6736d1e.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-accent-roughness-1024.5ce6736d1e.ktx2",
+        "bytes": 322908,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-accent-roughness-1024.5ce6736d1e.ktx2",
+        "bytes": 322908,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-light/color.webp": {
+    "url": "/textures/pbr-ktx2/marble-light-color-1024.8a30c76317.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-light-color-1024.8a30c76317.ktx2",
+        "bytes": 187574,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-light-color-1024.8a30c76317.ktx2",
+        "bytes": 187574,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/marble-light-color-512.1d918eb00d.ktx2",
+        "bytes": 58560,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/marble-light/normal.webp": {
+    "url": "/textures/pbr-ktx2/marble-light-normal-1024.db0be5d858.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-light-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-light-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-light/roughness.webp": {
+    "url": "/textures/pbr-ktx2/marble-light-roughness-1024.8af7576526.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-light-roughness-1024.8af7576526.ktx2",
+        "bytes": 656264,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-light-roughness-1024.8af7576526.ktx2",
+        "bytes": 656264,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-undip/color.webp": {
+    "url": "/textures/pbr-ktx2/marble-undip-color-1024.53dcdeafe3.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-undip-color-1024.53dcdeafe3.ktx2",
+        "bytes": 157575,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-undip-color-1024.53dcdeafe3.ktx2",
+        "bytes": 157575,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/marble-undip-color-512.81389eec63.ktx2",
+        "bytes": 53773,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/marble-undip/normal.webp": {
+    "url": "/textures/pbr-ktx2/marble-undip-normal-1024.9c8586d0a1.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-undip-normal-1024.9c8586d0a1.ktx2",
+        "bytes": 361855,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-undip-normal-1024.9c8586d0a1.ktx2",
+        "bytes": 361855,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/marble-undip/roughness.webp": {
+    "url": "/textures/pbr-ktx2/marble-undip-roughness-1024.a789b9ea91.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/marble-undip-roughness-1024.a789b9ea91.ktx2",
+        "bytes": 857965,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/marble-undip-roughness-1024.a789b9ea91.ktx2",
+        "bytes": 857965,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/metal-gold/color.webp": {
+    "url": "/textures/pbr-ktx2/metal-gold-color-512.bc01c5ddcb.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-gold-color-512.bc01c5ddcb.ktx2",
+        "bytes": 11192,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-gold-color-512.bc01c5ddcb.ktx2",
+        "bytes": 11192,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/metal-gold-color-512.bc01c5ddcb.ktx2",
+        "bytes": 11192,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/metal-gold/normal.webp": {
+    "url": "/textures/pbr-ktx2/metal-gold-normal-512.7fc7a3efa7.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-gold-normal-512.7fc7a3efa7.ktx2",
+        "bytes": 909,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-gold-normal-512.7fc7a3efa7.ktx2",
+        "bytes": 909,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/metal-gold/roughness.webp": {
+    "url": "/textures/pbr-ktx2/metal-gold-roughness-512.efebef2862.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-gold-roughness-512.efebef2862.ktx2",
+        "bytes": 10990,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-gold-roughness-512.efebef2862.ktx2",
+        "bytes": 10990,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/plaster-white/color.webp": {
+    "url": "/textures/pbr-ktx2/plaster-white-color-512.a1756fee59.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/plaster-white-color-512.a1756fee59.ktx2",
+        "bytes": 47964,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/plaster-white-color-512.a1756fee59.ktx2",
+        "bytes": 47964,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/plaster-white-color-512.a1756fee59.ktx2",
+        "bytes": 47964,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/plaster-white/normal.webp": {
+    "url": "/textures/pbr-ktx2/plaster-white-normal-512.47bde9ea5f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/plaster-white-normal-512.47bde9ea5f.ktx2",
+        "bytes": 312536,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/plaster-white-normal-512.47bde9ea5f.ktx2",
+        "bytes": 312536,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/plaster-white/roughness.webp": {
+    "url": "/textures/pbr-ktx2/plaster-white-roughness-512.46a8243bbd.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/plaster-white-roughness-512.46a8243bbd.ktx2",
+        "bytes": 117356,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/plaster-white-roughness-512.46a8243bbd.ktx2",
+        "bytes": 117356,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-brass-antique/color.webp": {
+    "url": "/textures/pbr-ktx2/subroom-brass-antique-color-512.a9bf6b5ade.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-color-512.a9bf6b5ade.ktx2",
+        "bytes": 10820,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-color-512.a9bf6b5ade.ktx2",
+        "bytes": 10820,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-color-512.a9bf6b5ade.ktx2",
+        "bytes": 10820,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/subroom-brass-antique/normal.webp": {
+    "url": "/textures/pbr-ktx2/subroom-brass-antique-normal-512.51943f0027.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-normal-512.51943f0027.ktx2",
+        "bytes": 812,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-normal-512.51943f0027.ktx2",
+        "bytes": 812,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-brass-antique/roughness.webp": {
+    "url": "/textures/pbr-ktx2/subroom-brass-antique-roughness-512.36121a1bb6.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-roughness-512.36121a1bb6.ktx2",
+        "bytes": 12430,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-roughness-512.36121a1bb6.ktx2",
+        "bytes": 12430,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-brass-antique/metalness.webp": {
+    "url": "/textures/pbr-ktx2/subroom-brass-antique-metalness-512.38fc7ecaa9.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-metalness-512.38fc7ecaa9.ktx2",
+        "bytes": 1170,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-brass-antique-metalness-512.38fc7ecaa9.ktx2",
+        "bytes": 1170,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-concrete-charcoal/color.webp": {
+    "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-color-1024.c59f9d951a.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-color-1024.c59f9d951a.ktx2",
+        "bytes": 196783,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-color-1024.c59f9d951a.ktx2",
+        "bytes": 196783,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-color-512.723021c8a5.ktx2",
+        "bytes": 59277,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/subroom-concrete-charcoal/normal.webp": {
+    "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-normal-1024.5eb219af9d.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-normal-1024.5eb219af9d.ktx2",
+        "bytes": 886853,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-normal-1024.5eb219af9d.ktx2",
+        "bytes": 886853,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-concrete-charcoal/roughness.webp": {
+    "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-roughness-1024.a9e888fab9.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-roughness-1024.a9e888fab9.ktx2",
+        "bytes": 907756,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-concrete-charcoal-roughness-1024.a9e888fab9.ktx2",
+        "bytes": 907756,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-marble-black/color.webp": {
+    "url": "/textures/pbr-ktx2/subroom-marble-black-color-1024.4178b22297.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-color-1024.4178b22297.ktx2",
+        "bytes": 206032,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-color-1024.4178b22297.ktx2",
+        "bytes": 206032,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-color-512.020ce9910f.ktx2",
+        "bytes": 62426,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/subroom-marble-black/normal.webp": {
+    "url": "/textures/pbr-ktx2/subroom-marble-black-normal-1024.db0be5d858.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-normal-1024.db0be5d858.ktx2",
+        "bytes": 949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-marble-black/roughness.webp": {
+    "url": "/textures/pbr-ktx2/subroom-marble-black-roughness-1024.d19f5e9e17.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-roughness-1024.d19f5e9e17.ktx2",
+        "bytes": 890897,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-marble-black-roughness-1024.d19f5e9e17.ktx2",
+        "bytes": 890897,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-slate-floor/color.webp": {
+    "url": "/textures/pbr-ktx2/subroom-slate-floor-color-1024.ec5a135796.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-color-1024.ec5a135796.ktx2",
+        "bytes": 180335,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-color-1024.ec5a135796.ktx2",
+        "bytes": 180335,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-color-512.46d2b9d1c6.ktx2",
+        "bytes": 52863,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/subroom-slate-floor/normal.webp": {
+    "url": "/textures/pbr-ktx2/subroom-slate-floor-normal-1024.7df2aabe48.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-normal-1024.7df2aabe48.ktx2",
+        "bytes": 1146923,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-normal-1024.7df2aabe48.ktx2",
+        "bytes": 1146923,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-slate-floor/ao.webp": {
+    "url": "/textures/pbr-ktx2/subroom-slate-floor-ao-1024.801cdeb46e.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-ao-1024.801cdeb46e.ktx2",
+        "bytes": 1046813,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-ao-1024.801cdeb46e.ktx2",
+        "bytes": 1046813,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/subroom-slate-floor/roughness.webp": {
+    "url": "/textures/pbr-ktx2/subroom-slate-floor-roughness-1024.c7db3c7d0d.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-roughness-1024.c7db3c7d0d.ktx2",
+        "bytes": 999913,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/subroom-slate-floor-roughness-1024.c7db3c7d0d.ktx2",
+        "bytes": 999913,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-dark/color.webp": {
+    "url": "/textures/pbr-ktx2/wood-dark-color-1024.382d91b8d7.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-dark-color-1024.382d91b8d7.ktx2",
+        "bytes": 165712,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-dark-color-1024.382d91b8d7.ktx2",
+        "bytes": 165712,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/wood-dark-color-512.078b87fbb1.ktx2",
+        "bytes": 51247,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/wood-dark/normal.webp": {
+    "url": "/textures/pbr-ktx2/wood-dark-normal-1024.4a5ab7eb93.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-dark-normal-1024.4a5ab7eb93.ktx2",
+        "bytes": 657860,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-dark-normal-1024.4a5ab7eb93.ktx2",
+        "bytes": 657860,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-dark/roughness.webp": {
+    "url": "/textures/pbr-ktx2/wood-dark-roughness-1024.cd4108e1b8.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-dark-roughness-1024.cd4108e1b8.ktx2",
+        "bytes": 596029,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-dark-roughness-1024.cd4108e1b8.ktx2",
+        "bytes": 596029,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-light/color.webp": {
+    "url": "/textures/pbr-ktx2/wood-light-color-1024.cef728edf1.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-light-color-1024.cef728edf1.ktx2",
+        "bytes": 153278,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-light-color-1024.cef728edf1.ktx2",
+        "bytes": 153278,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/wood-light-color-512.b524c586a8.ktx2",
+        "bytes": 51147,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/wood-light/normal.webp": {
+    "url": "/textures/pbr-ktx2/wood-light-normal-1024.de07ea5dd3.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-light-normal-1024.de07ea5dd3.ktx2",
+        "bytes": 623766,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-light-normal-1024.de07ea5dd3.ktx2",
+        "bytes": 623766,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-light/roughness.webp": {
+    "url": "/textures/pbr-ktx2/wood-light-roughness-1024.dee327a00a.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-light-roughness-1024.dee327a00a.ktx2",
+        "bytes": 489897,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-light-roughness-1024.dee327a00a.ktx2",
+        "bytes": 489897,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-fabric/color.webp": {
+    "url": "/textures/pbr-ktx2/zona2-fabric-color-512.7588ed23e0.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-color-512.7588ed23e0.ktx2",
+        "bytes": 52570,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-color-512.7588ed23e0.ktx2",
+        "bytes": 52570,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-color-512.7588ed23e0.ktx2",
+        "bytes": 52570,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/zona2-fabric/normal.webp": {
+    "url": "/textures/pbr-ktx2/zona2-fabric-normal-512.3e1b7d2383.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-normal-512.3e1b7d2383.ktx2",
+        "bytes": 227095,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-normal-512.3e1b7d2383.ktx2",
+        "bytes": 227095,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-fabric/roughness.webp": {
+    "url": "/textures/pbr-ktx2/zona2-fabric-roughness-512.caa1212584.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-roughness-512.caa1212584.ktx2",
+        "bytes": 91662,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-fabric-roughness-512.caa1212584.ktx2",
+        "bytes": 91662,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-tiles/color.webp": {
+    "url": "/textures/pbr-ktx2/zona2-tiles-color-1024.9823481e68.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-color-1024.9823481e68.ktx2",
+        "bytes": 178714,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-color-1024.9823481e68.ktx2",
+        "bytes": 178714,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-color-512.7102d029fb.ktx2",
+        "bytes": 59883,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/zona2-tiles/normal.webp": {
+    "url": "/textures/pbr-ktx2/zona2-tiles-normal-1024.b82de468d0.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-normal-1024.b82de468d0.ktx2",
+        "bytes": 20876,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-normal-1024.b82de468d0.ktx2",
+        "bytes": 20876,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-tiles/roughness.webp": {
+    "url": "/textures/pbr-ktx2/zona2-tiles-roughness-1024.c687ec233e.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-roughness-1024.c687ec233e.ktx2",
+        "bytes": 654612,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-tiles-roughness-1024.c687ec233e.ktx2",
+        "bytes": 654612,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wicker/color.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wicker-color-512.3d2ad0decc.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-color-512.3d2ad0decc.ktx2",
+        "bytes": 60045,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-color-512.3d2ad0decc.ktx2",
+        "bytes": 60045,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-color-512.3d2ad0decc.ktx2",
+        "bytes": 60045,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wicker/normal.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wicker-normal-512.7d79bafd85.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-normal-512.7d79bafd85.ktx2",
+        "bytes": 297515,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-normal-512.7d79bafd85.ktx2",
+        "bytes": 297515,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wicker/roughness.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wicker-roughness-512.7beb48efe8.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-roughness-512.7beb48efe8.ktx2",
+        "bytes": 255367,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wicker-roughness-512.7beb48efe8.ktx2",
+        "bytes": 255367,
+        "w": 512,
+        "h": 512,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wood/color.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wood-color-1024.c6f14089df.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wood-color-1024.c6f14089df.ktx2",
+        "bytes": 154789,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wood-color-1024.c6f14089df.ktx2",
+        "bytes": 154789,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/zona2-wood-color-512.40c3aa37a1.ktx2",
+        "bytes": 52236,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wood/normal.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wood-normal-1024.0aa086280a.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wood-normal-1024.0aa086280a.ktx2",
+        "bytes": 467349,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wood-normal-1024.0aa086280a.ktx2",
+        "bytes": 467349,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona2-wood/roughness.webp": {
+    "url": "/textures/pbr-ktx2/zona2-wood-roughness-1024.b3e6815533.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona2-wood-roughness-1024.b3e6815533.ktx2",
+        "bytes": 627831,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona2-wood-roughness-1024.b3e6815533.ktx2",
+        "bytes": 627831,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona3-fabric-dark/color.webp": {
+    "url": "/textures/pbr-ktx2/zona3-fabric-dark-color-1024.6b6bd94e5b.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-color-1024.6b6bd94e5b.ktx2",
+        "bytes": 168336,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-color-1024.6b6bd94e5b.ktx2",
+        "bytes": 168336,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-color-512.1a5120a94c.ktx2",
+        "bytes": 50227,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/zona3-fabric-dark/normal.webp": {
+    "url": "/textures/pbr-ktx2/zona3-fabric-dark-normal-1024.1049b8e687.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-normal-1024.1049b8e687.ktx2",
+        "bytes": 1048270,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-normal-1024.1049b8e687.ktx2",
+        "bytes": 1048270,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/zona3-fabric-dark/roughness.webp": {
+    "url": "/textures/pbr-ktx2/zona3-fabric-dark-roughness-1024.019a18de9f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-roughness-1024.019a18de9f.ktx2",
+        "bytes": 412268,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/zona3-fabric-dark-roughness-1024.019a18de9f.ktx2",
+        "bytes": 412268,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  }
 }

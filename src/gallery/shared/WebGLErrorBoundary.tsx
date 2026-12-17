@@ -34,6 +34,9 @@ export class WebGLErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[WebGLErrorBoundary]', error, info.componentStack)
+    void import('../runtime/sentryMonitor').then((m) =>
+      m.recordWebGLContextEvent('boundary', { message: error?.message }),
+    )
   }
 
   private handleReload = () => {

@@ -13,6 +13,7 @@ import {
 import { sceneResidencyManager } from './SceneResidencyManager'
 import { progressiveLoader } from './ProgressiveLoader'
 import { assetLoaderPipeline } from './AssetLoaderPipeline'
+import { isDebugHudEnabled, markLoadStage, recordWebGLContextEvent, setTelemetryContext } from './sentryMonitor'
 
 const checkIsMobile = () =>
   typeof window !== 'undefined' &&
@@ -97,7 +98,15 @@ export function SceneLifecycleProvider({
 
   useEffect(() => {
     panelOpenRef.current = false
-  }, [currentZone])
+    setTelemetryContext({ zone: currentZone, tier: quality })
+  }, [currentZone, quality])
+
+  useEffect(() => {
+    if (hasEnteredMuseum && isCanvasReady) {
+      const id = window.requestAnimationFrame(() => markLoadStage('first_stable'))
+      return () => window.cancelAnimationFrame(id)
+    }
+  }, [hasEnteredMuseum, isCanvasReady])
 
   const markCanvasReady = useCallback(() => {
     setIsCanvasReady(true)
@@ -122,7 +131,7 @@ export function SceneLifecycleProvider({
         initCount: prev.initCount + 1,
         isContextLost: false,
       }
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && isDebugHudEnabled()) {
         ;(window as unknown as Record<string, unknown>).__MUSEUM_RUNTIME__ = {
           rendererInitCount: next.initCount,
           contextLossCount: next.contextLossCount,
@@ -134,6 +143,7 @@ export function SceneLifecycleProvider({
   }, [isMobile, quality])
 
   const registerContextLoss = useCallback(() => {
+    recordWebGLContextEvent('lost')
     setRendererStats((prev) => ({
       ...prev,
       contextLossCount: prev.contextLossCount + 1,
@@ -142,6 +152,7 @@ export function SceneLifecycleProvider({
   }, [])
 
   const registerContextRestore = useCallback(() => {
+    recordWebGLContextEvent('restored')
     if (rendererInstanceRef.current) {
       assetLoaderPipeline.initWithRenderer(rendererInstanceRef.current, {
         skipHdriPreload: isMobile || quality === 'low',

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { ZoneGraphicsManager, type GfxMetrics } from './ZoneGraphicsManager'
 import type { GFXMode } from './zoneGfxConfig'
+import { getSessionPerformanceReport } from '../runtime/sentryMonitor'
+import { gpuResourceRegistry } from '../runtime/GPUResourceRegistry'
 import './debugHud.css'
 
 export function GraphicsDebugHUD() {
@@ -9,6 +11,7 @@ export function GraphicsDebugHUD() {
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).has('hud') : false,
   )
   const [isMinimized, setIsMinimized] = useState(false)
+  const [copiedReport, setCopiedReport] = useState(false)
 
   useEffect(() => {
     const unsub = ZoneGraphicsManager.subscribe((m) => {
@@ -183,6 +186,29 @@ export function GraphicsDebugHUD() {
               }}
             >
               Log Top 15 VRAM Textures (Console)
+            </button>
+            <button
+              type="button"
+              className="gfx-icon-btn"
+              style={{ marginBottom: 6, width: '100%', fontSize: 11 }}
+              onClick={() => {
+                const report = {
+                  ...getSessionPerformanceReport(),
+                  currentMetrics: ZoneGraphicsManager.getMetrics(),
+                  gpuRegistry: gpuResourceRegistry.getSnapshot(),
+                }
+                const json = JSON.stringify(report, null, 2)
+                if (navigator.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(json).then(() => {
+                    setCopiedReport(true)
+                    window.setTimeout(() => setCopiedReport(false), 1800)
+                  })
+                } else {
+                  console.log('[SessionPerformanceReport]', json)
+                }
+              }}
+            >
+              {copiedReport ? 'Laporan Sesi Tersalin!' : 'Salin Laporan Sesi (JSON)'}
             </button>
             <small>
               <em>Klik <strong>EXAGGERATE 3X</strong> untuk pembuktian visual seketika. Tekan <strong>'G'</strong> untuk sembunyikan.</em>

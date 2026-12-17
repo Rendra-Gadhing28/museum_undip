@@ -6,7 +6,7 @@ import {
   type ZoneId,
 } from './zoneGfxConfig'
 import { estimateSceneVRAMBytes } from '../runtime/GPUResourceRegistry'
-import { recordFramePerformance } from '../runtime/sentryMonitor'
+import { isDebugHudEnabled, recordFramePerformance } from '../runtime/sentryMonitor'
 
 export function vramReport(scene: THREE.Scene) {
   const seen = new Map<THREE.Texture, string>()
@@ -130,7 +130,7 @@ class ZoneGraphicsManagerClass {
 
   private notify() {
     const snapshot = { ...this.metrics }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__ZONE_GFX_METRICS__ = snapshot
     }
     this.listeners.forEach((l) => l(snapshot))
@@ -159,7 +159,7 @@ class ZoneGraphicsManagerClass {
     _camera: THREE.Camera,
     overrideMode?: GFXMode
   ) {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__THREE_SCENE__ = scene
       ;(window as unknown as Record<string, unknown>).__VRAM_REPORT__ = () => vramReport(scene)
     }

@@ -24,24 +24,46 @@ export default defineConfig({
   ],
   build: {
     chunkSizeWarningLimit: 1200,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('three') || id.includes('@react-three')) {
-            if (id.includes('three/examples') || id.includes('three-stdlib')) {
-              return 'vendor-three-addons'
-            }
-            if (id.includes('@react-three/drei')) {
-              return 'vendor-drei'
-            }
-            if (id.includes('@react-three/fiber')) {
-              return 'vendor-r3f'
-            }
-            return 'vendor-three-core'
-          }
-          if (id.includes('react') || id.includes('react-dom')) {
-            return 'vendor-react'
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-three-core',
+              test: /three\.core/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-three',
+              test: /three\.module/,
+              priority: 35,
+            },
+            {
+              name: 'vendor-three-addons',
+              test: /node_modules[\\/](three[\\/]examples|three-stdlib)/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-troika',
+              test: /node_modules[\\/](troika-|webgl-sdf-generator|bidi-js)/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-drei',
+              test: /node_modules[\\/]@react-three[\\/]drei/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-r3f',
+              test: /@react-three[\\/]fiber/,
+              priority: 35,
+            },
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },

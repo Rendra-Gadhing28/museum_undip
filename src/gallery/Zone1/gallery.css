@@ -314,7 +314,7 @@
   overflow-y: auto !important;
   flex: 1 1 auto;
   min-height: 0;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -540,7 +540,7 @@
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -693,7 +693,7 @@
   padding: 18px 16px;
   box-sizing: border-box;
   display: block;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -790,7 +790,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -1219,7 +1219,7 @@
     min-height: 0 !important;
     overflow-y: auto !important;
     padding: 16px 20px 24px !important;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }

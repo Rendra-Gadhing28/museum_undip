@@ -4,6 +4,7 @@ import { getRoom01NeutralMaterials } from '../Zone1/room01/room01Materials'
 import { QUALITY, type GraphicsQualityMode } from '../graphics'
 import { sceneResidencyManager, type MuseumRoomSceneId } from './SceneResidencyManager'
 import { PILOT_ASSET_CATALOG } from './AssetCatalog'
+import { isDebugHudEnabled } from './sentryMonitor'
 
 export type ParseState = 'idle' | 'parsing' | 'parsed' | 'error'
 
@@ -125,7 +126,7 @@ class ProgressiveLoaderClass {
 
   private emit() {
     const snap = this.getAll()
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__MUSEUM_LOADING__ = snap
     }
     this.listeners.forEach((l) => l(snap))
@@ -137,6 +138,16 @@ class ProgressiveLoaderClass {
    */
   public prefetchRoom(sceneId: MuseumRoomSceneId): Promise<void> {
     if (sceneId !== 'yayasan-pendiri') {
+      const st = this.states[sceneId]
+      if (st && !st.essentialReady) {
+        st.essentialReady = true
+        st.optionalReady = true
+        st.parseState = 'parsed'
+        st.networkProgress = 100
+        st.activeReady = st.shaderReady
+        sceneResidencyManager.markSceneReady(sceneId)
+        this.emit()
+      }
       return Promise.resolve()
     }
 
@@ -208,7 +219,7 @@ class ProgressiveLoaderClass {
 
       // Priority 2-4: Optional exhibition & archive assets (non-blocking)
       const optionalStart = performance.now()
-      await Promise.all(optionalList.map(trackAsset))
+      await Promise.allSettled(optionalList.map(trackAsset))
 
       if (!this.cancelledTokens.has(sceneId)) {
         st.optionalReady = true

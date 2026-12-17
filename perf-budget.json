@@ -1,0 +1,42 @@
+{
+  "$schema_note": "Anggaran performa aset & bundle untuk Museum Virtual Undip (O-6). Ubah hanya melalui PR yang disertai alasan & pengukuran.",
+  "dist": {
+    "maxTotalMB": 95,
+    "categoriesMaxMB": {
+      "textures": 40,
+      "audio": 19,
+      "video": 18,
+      "assets": 18,
+      "basis": 1
+    },
+    "maxSingleJsChunkKB": 550,
+    "maxTotalCssKB": 120
+  },
+  "glb": {
+    "maxSingleMB": 1.7,
+    "maxTotalMB": 6.0
+  },
+  "criticalPathMaxMB": {
+    "low": 10.0,
+    "mid": 18.0,
+    "high": 22.0
+  },
+  "textures": {
+    "maxDimensionPx": 2048,
+    "linearMapsMaxDimensionPx": 1024
+  },
+  "hygiene": {
+    "maxZeroByteFiles": 0,
+    "maxOrphanAssets": 0,
+    "maxBrokenReferences": 0,
+    "forbidImmutableOnNonHashedPaths": true
+  },
+  "knownSharedOrExcludedPublicFiles": [
+    "favicon.svg",
+    "og-image.jpg",
+    "_headers",
+    "data/diorama-exhibits.json",
+    "textures/pbr/ATTRIBUTION.md",
+    "textures/undip-emblem.webp"
+  ]
+}

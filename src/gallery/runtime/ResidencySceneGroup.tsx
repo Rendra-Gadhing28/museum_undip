@@ -92,6 +92,11 @@ export function ResidencySceneGroup({
         }
       }
     })
+
+    if (!useClip && cache.size > 0) {
+      cache.forEach((m) => m.dispose())
+      cache.clear()
+    }
   }, [active, mounted, clipPlane])
 
   useEffect(() => {

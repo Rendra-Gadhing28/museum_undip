@@ -17,9 +17,9 @@ export const ROOM04_WALL_REPEAT: [number, number] = [
   Number((4 * (ROOM_HEIGHT / ROOM04_LEGACY_WALL_HEIGHT)).toFixed(3)),
 ]
 
-/** Colonnade Korintus Emas (8 kolom lepas di sisi kiri & kanan) */
+/** Colonnade Korintus Emas (4 kolom lepas di sudut depan & belakang) */
 export const COLONNADE_X = 8.8
-export const COLONNADE_Z_POSITIONS = [-12.0, -4.0, 4.0, 12.0] as const
+export const COLONNADE_Z_POSITIONS = [-12.0, 12.0] as const
 export const COLUMN_BASE_HEIGHT = 0.35
 export const COLUMN_SHAFT_HEIGHT = 4.3
 export const COLUMN_CAPITAL_HEIGHT = 0.75
@@ -67,9 +67,7 @@ export const COLUMN_OBSTACLE_HALF = 0.4
 export const PEDESTAL_BASE_HALF_X = 0.85
 export const PEDESTAL_BASE_HALF_Z = 0.82
 export const ROOM04_PEDESTAL_SPECS = [
-  { z: 7.4, scale: 1.15, maxY: 2.2 },
   { z: 0.0, scale: 1.5, maxY: 2.8 },
-  { z: -7.4, scale: 1.15, maxY: 2.2 },
 ] as const
 export const BENCH_X_POSITIONS = [-5.4, 5.4] as const
 export const BENCH_Z_POSITIONS = [-3.7, 3.7] as const

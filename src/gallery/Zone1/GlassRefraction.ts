@@ -15,17 +15,52 @@ export function createPhysicalRefractiveGlassMaterial(
     ior?: number
     thickness?: number
     tint?: string
+    tier?: 'low' | 'medium' | 'high'
+    isMobile?: boolean
   } = {},
-): THREE.MeshPhysicalMaterial {
+): THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial {
   const {
     transmission = 0.95,
     roughness = 0.04,
     ior = 1.52, // Indeks bias kaca arsitektural (Crown Glass)
     thickness = 0.45,
     tint = '#eef7fc',
+    tier = 'high',
+    isMobile = false,
   } = options
 
-  return assetCache.getMaterial(`glass-refract-${id}`, () => {
+  const useTransmission = tier === 'high' && !isMobile && transmission > 0
+  const cacheKey = `glass-refract-${id}-${useTransmission ? 'high' : tier}`
+
+  return assetCache.getMaterial(cacheKey, () => {
+    if (!useTransmission) {
+      if (tier === 'low') {
+        return new THREE.MeshStandardMaterial({
+          color: new THREE.Color(tint),
+          roughness: 0.14,
+          metalness: 0.1,
+          transparent: true,
+          opacity: 0.24,
+          depthWrite: false,
+          envMapIntensity: 0.65,
+        })
+      }
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(tint),
+        roughness: Math.max(roughness, 0.06),
+        metalness: 0.12,
+        ior,
+        specularIntensity: 1.0,
+        specularColor: new THREE.Color('#ffffff'),
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        envMapIntensity: 1.25,
+      })
+    }
+
     return new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(tint),
       transmission,
@@ -40,7 +75,7 @@ export function createPhysicalRefractiveGlassMaterial(
       depthWrite: false,
       envMapIntensity: 1.3,
     })
-  }) as THREE.MeshPhysicalMaterial
+  })
 }
 
 /**

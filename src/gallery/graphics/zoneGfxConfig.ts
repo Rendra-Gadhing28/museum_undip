@@ -8,6 +8,7 @@ export type QualityPresetTier = 'low' | 'medium' | 'high' | 'ultra'
 export interface QualityPresetConfig {
   pixelRatioMax: number
   physicalMaterials: boolean
+  pbrColorOnly: boolean
   sheen: boolean
   microDetailBump: boolean
   particles: number
@@ -22,7 +23,8 @@ export interface QualityPresetConfig {
 export const QUALITY_PRESETS: Record<QualityPresetTier, QualityPresetConfig> = {
   low: {
     pixelRatioMax: 1.0,
-    physicalMaterials: false,
+    physicalMaterials: true,
+    pbrColorOnly: true,
     sheen: false,
     microDetailBump: false,
     particles: 0,
@@ -36,6 +38,7 @@ export const QUALITY_PRESETS: Record<QualityPresetTier, QualityPresetConfig> = {
   medium: {
     pixelRatioMax: 1.25,
     physicalMaterials: true,
+    pbrColorOnly: false,
     sheen: false,
     microDetailBump: false,
     particles: 0.5,
@@ -49,6 +52,7 @@ export const QUALITY_PRESETS: Record<QualityPresetTier, QualityPresetConfig> = {
   high: {
     pixelRatioMax: 1.5,
     physicalMaterials: true,
+    pbrColorOnly: false,
     sheen: true,
     microDetailBump: false,
     particles: 1.0,
@@ -62,6 +66,7 @@ export const QUALITY_PRESETS: Record<QualityPresetTier, QualityPresetConfig> = {
   ultra: {
     pixelRatioMax: 2.0,
     physicalMaterials: true,
+    pbrColorOnly: false,
     sheen: true,
     microDetailBump: true,
     particles: 1.0,

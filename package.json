@@ -13,6 +13,7 @@
     "assets:upload": "node scripts/upload-assets.mjs",
     "build:cdn": "node scripts/upload-assets.mjs && npm run build",
     "ci:check": "node scripts/ci-check.mjs",
+    "budget": "node scripts/check-budget.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

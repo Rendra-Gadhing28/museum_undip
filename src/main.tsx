@@ -2,9 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { initSentry } from './gallery/runtime/sentryMonitor'
+import { initSentry, markLoadStage } from './gallery/runtime/sentryMonitor'
 
 initSentry()
+markLoadStage('shell')
 
 // Suppress known upstream deprecation warning from @react-three/fiber's internal THREE.Clock usage in Three.js r187+
 const originalWarn = console.warn

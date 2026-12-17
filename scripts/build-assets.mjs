@@ -1,15 +1,16 @@
 /**
- * Fase 5: Pipeline Tekstur KTX2 (ktx create, KTX-Software v4.4+/v5)
+ * Pipeline Tekstur KTX2 per Tier (O-3: 512-color / 1K / 2K)
  *
- *   node scripts/build-assets.mjs [--only-atrium] [--set=nama-set] [--force]
+ *   node scripts/build-assets.mjs [--only-atrium] [--set=nama-set] [--force] [--eval]
  *
  * - Sumber: pakai cadangan di assets-src/pbr-backup bila ada (kualitas asli),
  *   kalau tidak pakai public/textures/pbr.
- * - Resize ke power-of-two sesuai tier, lalu encode:
- *     color/emissive -> basis-lz (ETC1S, sRGB)
- *     normal/ao/roughness/metalness/orm -> uastc (linear, RDO, zstd)
- * - ORM (R=AO, G=Roughness, B=Metalness) hanya untuk set yang punya ketiganya.
- * - Output .ktx2 berhash ke public/textures/pbr-ktx2/ + manifest JSON.
+ * - Varian per tier:
+ *     low  : color/emissive saja -> max 512x512, basis-lz (ETC1S, qlevel 160)
+ *     mid  : semua map           -> max 1024x1024 (1K)
+ *     high : color/normal        -> sesuai TIER_MAX_SIZE (2K untuk 3 set Atrium),
+ *            roughness/ao/metal  -> tetap max 1024x1024 (1K, frekuensi rendah)
+ * - Output .ktx2 berhash ke public/textures/pbr-ktx2/ + manifest JSON (dengan bytes, w, h, codec).
  */
 import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
@@ -17,9 +18,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 
-sharp.cache(false) // hindari file terkunci di Windows
+sharp.cache(false)
 
 const PBR_SRC_DIR = path.resolve('public/textures/pbr')
+const ASSETS_SRC_WEBP_DIR = path.resolve('assets-src/textures/pbr-webp')
 const BACKUP_DIR = path.resolve('assets-src/pbr-backup')
 const KTX2_OUT_DIR = path.resolve('public/textures/pbr-ktx2')
 const MANIFEST_PATH = path.resolve('src/gallery/runtime/ktx2Manifest.json')
@@ -27,6 +29,7 @@ const TMP_DIR = path.resolve('.tmp-ktx2-build')
 
 const onlyAtrium = process.argv.includes('--only-atrium')
 const force = process.argv.includes('--force')
+const evalOnly = process.argv.includes('--eval')
 const onlySet = process.argv.find((a) => a.startsWith('--set='))?.slice(6)
 
 const TIER_MAX_SIZE = {
@@ -80,14 +83,22 @@ function runKtx(args) {
   }
 }
 
-function ktxArgs(kind) {
+function ktxArgs(kind, qlevel = 160, forceEtc1sLinear = false) {
   const common = ['create', '--generate-mipmap', '--mipmap-filter', 'lanczos4']
   if (kind === 'color') {
     return [
       ...common,
       '--format', 'R8G8B8_SRGB',
       '--assign-tf', 'srgb',
-      '--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160',
+      '--encode', 'basis-lz', '--clevel', '2', '--qlevel', String(qlevel),
+    ]
+  }
+  if (forceEtc1sLinear) {
+    return [
+      ...common,
+      '--format', 'R8G8B8_UNORM',
+      '--assign-tf', 'linear',
+      '--encode', 'basis-lz', '--clevel', '2', '--qlevel', String(qlevel),
     ]
   }
   return [
@@ -119,22 +130,9 @@ async function toRgbPng(srcPath, outPng, w, h) {
   await sharp(fs.readFileSync(srcPath))
     .resize(w, h, { fit: 'fill' })
     .removeAlpha()
-    .toColourspace('srgb') // paksa 3 kanal 8-bit (tanpa konversi gamma)
+    .toColourspace('srgb')
     .png()
     .toFile(outPng)
-}
-
-async function packOrmPng(aoPath, roughPath, metalPath, outPng, w, h) {
-  const grey = (p) =>
-    sharp(fs.readFileSync(p)).resize(w, h, { fit: 'fill' }).greyscale().raw().toBuffer()
-  const [ao, rough, metal] = await Promise.all([grey(aoPath), grey(roughPath), grey(metalPath)])
-  const rgb = Buffer.alloc(w * h * 3)
-  for (let i = 0; i < w * h; i++) {
-    rgb[i * 3] = ao[i]
-    rgb[i * 3 + 1] = rough[i]
-    rgb[i * 3 + 2] = metal[i]
-  }
-  await sharp(rgb, { raw: { width: w, height: h, channels: 3 } }).png().toFile(outPng)
 }
 
 function sha10(filePath) {
@@ -142,7 +140,12 @@ function sha10(filePath) {
 }
 
 function findSlot(setName, slot) {
-  for (const dir of [path.join(BACKUP_DIR, setName), path.join(PBR_SRC_DIR, setName)]) {
+  for (const dir of [
+    path.join(BACKUP_DIR, setName),
+    path.join(ASSETS_SRC_WEBP_DIR, setName),
+    path.join(PBR_SRC_DIR, setName),
+  ]) {
+    if (!fs.existsSync(dir)) continue
     for (const ext of ['webp', 'png', 'jpg', 'jpeg']) {
       const p = path.join(dir, `${slot}.${ext}`)
       if (fs.existsSync(p)) return p
@@ -151,94 +154,138 @@ function findSlot(setName, slot) {
   return null
 }
 
+function discoverSetNames() {
+  const names = new Set()
+  for (const dir of [BACKUP_DIR, ASSETS_SRC_WEBP_DIR, PBR_SRC_DIR]) {
+    if (!fs.existsSync(dir)) continue
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (d.isDirectory()) names.add(d.name)
+    }
+  }
+  for (const k of Object.keys(TIER_MAX_SIZE)) names.add(k)
+  return Array.from(names).filter((n) => (onlySet ? n === onlySet : !onlyAtrium || n.startsWith('atrium-')))
+}
+
+async function runEvaluation() {
+  const sampleSet = 'atrium-marble-floor'
+  const colorSrc = findSlot(sampleSet, 'color')
+  const roughSrc = findSlot(sampleSet, 'roughness')
+  if (!colorSrc || !roughSrc) {
+    console.log('[eval] Sumber atrium-marble-floor tidak ditemukan di assets-src/pbr-backup atau public/textures/pbr.')
+    return
+  }
+  const pngColor = path.join(TMP_DIR, 'eval-color-512.png')
+  const pngRough = path.join(TMP_DIR, 'eval-rough-1024.png')
+  await toRgbPng(colorSrc, pngColor, 512, 512)
+  await toRgbPng(roughSrc, pngRough, 1024, 1024)
+
+  const jobs = [
+    ['color 512 ETC1S q=160', ktxArgs('color', 160), pngColor, 'eval-c160.ktx2'],
+    ['color 512 ETC1S q=128', ktxArgs('color', 128), pngColor, 'eval-c128.ktx2'],
+    ['roughness 1K UASTC+zstd', ktxArgs('linear'), pngRough, 'eval-ruastc.ktx2'],
+    ['roughness 1K ETC1S q=160', ktxArgs('linear', 160, true), pngRough, 'eval-retc1s.ktx2'],
+  ]
+  console.log('\n=== EVALUASI KOMPRESI (O-3) ===')
+  for (const [label, args, src, outName] of jobs) {
+    const out = path.join(TMP_DIR, outName)
+    runKtx([...args, src, out])
+    const kb = (fs.statSync(out).size / 1024).toFixed(1)
+    console.log(`  ${label.padEnd(28)}: ${kb} KB`)
+  }
+}
+
 async function main() {
   ensureKtx()
   fs.mkdirSync(KTX2_OUT_DIR, { recursive: true })
   fs.mkdirSync(TMP_DIR, { recursive: true })
   fs.mkdirSync(path.dirname(MANIFEST_PATH), { recursive: true })
 
-  const manifest =
-    fs.existsSync(MANIFEST_PATH) && !force ? JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) : {}
-
-  const sets = fs
-    .readdirSync(PBR_SRC_DIR, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .filter((n) => (onlySet ? n === onlySet : !onlyAtrium || n.startsWith('atrium-')))
-
-  let count = 0
-  let skipped = 0
-  let rawBytes = 0
-  let ktxBytes = 0
-
-  const finish = (setName, slot, tmpPng, kind, w, h) => {
-    const key = `/textures/pbr/${setName}/${slot}.webp`
-    const tmpKtx = path.join(TMP_DIR, `${setName}-${slot}.ktx2`)
-    runKtx([...ktxArgs(kind), tmpPng, tmpKtx])
-    const outName = `${setName}-${slot}.${sha10(tmpKtx)}.ktx2`
-    fs.copyFileSync(tmpKtx, path.join(KTX2_OUT_DIR, outName))
-    manifest[key] = `/textures/pbr-ktx2/${outName}`
-    const kb = (fs.statSync(path.join(KTX2_OUT_DIR, outName)).size / 1024).toFixed(1)
-    rawBytes += Math.round(w * h * 4 * 1.333)
-    ktxBytes += Math.round(w * h * 1 * 1.333)
-    count++
-    console.log(`  ok  ${setName}/${slot} (${w}x${h}, ${kind}) -> ${outName} (${kb} KB)`)
-  }
-
-  const alreadyDone = (setName, slot) => {
-    const v = manifest[`/textures/pbr/${setName}/${slot}.webp`]
-    return !force && v && fs.existsSync(path.join(KTX2_OUT_DIR, path.basename(v)))
-  }
-
   try {
+    if (evalOnly) {
+      await runEvaluation()
+      return
+    }
+
+    const oldManifest =
+      fs.existsSync(MANIFEST_PATH) ? JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) : {}
+    const manifest = { ...oldManifest }
+    const sets = discoverSetNames()
+
+    let encodedCount = 0
+
+    const encodeVariant = async (setName, slot, srcPath, kind, maxCap, qlevel = 160) => {
+      const { w, h } = await targetSize(srcPath, maxCap)
+      const tmpPng = path.join(TMP_DIR, `${setName}-${slot}-${w}.png`)
+      const tmpKtx = path.join(TMP_DIR, `${setName}-${slot}-${w}.ktx2`)
+      await toRgbPng(srcPath, tmpPng, w, h)
+      runKtx([...ktxArgs(kind, qlevel), tmpPng, tmpKtx])
+      const outName = `${setName}-${slot}-${w}.${sha10(tmpKtx)}.ktx2`
+      const outAbs = path.join(KTX2_OUT_DIR, outName)
+      fs.copyFileSync(tmpKtx, outAbs)
+      encodedCount++
+      return {
+        url: `/textures/pbr-ktx2/${outName}`,
+        bytes: fs.statSync(outAbs).size,
+        w,
+        h,
+        codec: kind === 'color' ? 'etc1s' : 'uastc',
+      }
+    }
+
     for (const setName of sets) {
-      const maxCap = TIER_MAX_SIZE[setName] ?? 1024
-      console.log(`[${setName}] max ${maxCap}px`)
+      const highCap = TIER_MAX_SIZE[setName] ?? 1024
+      const slots = [
+        ['color', 'color'],
+        ['emissive', 'color'],
+        ['normal', 'normal'],
+        ['ao', 'linear'],
+        ['roughness', 'linear'],
+        ['metalness', 'linear'],
+      ]
 
-      const files = {
-        color: findSlot(setName, 'color'),
-        emissive: findSlot(setName, 'emissive'),
-        normal: findSlot(setName, 'normal'),
-        ao: findSlot(setName, 'ao'),
-        roughness: findSlot(setName, 'roughness'),
-        metalness: findSlot(setName, 'metalness'),
-      }
+      for (const [slot, kind] of slots) {
+        const src = findSlot(setName, slot)
+        if (!src) continue
 
-      const single = async (slot, kind) => {
-        if (!files[slot]) return
-        if (alreadyDone(setName, slot)) { skipped++; return }
-        const { w, h } = await targetSize(files[slot], maxCap)
-        const png = path.join(TMP_DIR, `${setName}-${slot}.png`)
-        await toRgbPng(files[slot], png, w, h)
-        finish(setName, slot, png, kind, w, h)
-      }
-
-      await single('color', 'color')
-      await single('emissive', 'color')
-      await single('normal', 'normal')
-
-      if (files.ao && files.roughness && files.metalness) {
-        if (alreadyDone(setName, 'orm')) {
-          skipped++
-        } else {
-          const { w, h } = await targetSize(files.roughness, maxCap)
-          const png = path.join(TMP_DIR, `${setName}-orm.png`)
-          await packOrmPng(files.ao, files.roughness, files.metalness, png, w, h)
-          finish(setName, 'orm', png, 'linear', w, h)
+        const key = `/textures/pbr/${setName}/${slot}.webp`
+        if (!force && typeof manifest[key] === 'object' && manifest[key]?.variants) {
+          continue
         }
-      } else {
-        await single('ao', 'linear')
-        await single('roughness', 'linear')
-        await single('metalness', 'linear')
+
+        const isLinear = kind === 'linear'
+        const effectiveHighCap = isLinear ? Math.min(highCap, 1024) : highCap
+        const midCap = Math.min(effectiveHighCap, 1024)
+
+        const highMeta = await encodeVariant(setName, slot, src, kind, effectiveHighCap, 160)
+        const midMeta =
+          midCap === effectiveHighCap
+            ? highMeta
+            : await encodeVariant(setName, slot, src, kind, midCap, 160)
+
+        const variants = {
+          mid: midMeta,
+          high: highMeta,
+        }
+        if (kind === 'color') {
+          variants.low = await encodeVariant(setName, slot, src, 'color', 512, 160)
+        }
+
+        manifest[key] = {
+          url: highMeta.url,
+          variants,
+        }
+        console.log(`  ok  ${setName}/${slot} -> high=${highMeta.w}px (${(highMeta.bytes / 1024).toFixed(1)} KB)`)
       }
     }
 
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n')
-    const mb = (b) => (b / 1048576).toFixed(1)
-    console.log(`\n[build-assets] ${count} tekstur di-encode, ${skipped} dilewati.`)
-    console.log(`[build-assets] Estimasi VRAM: RGBA8 ${mb(rawBytes)} MB -> terkompresi ~${mb(ktxBytes)} MB`)
+    console.log(`\n[build-assets] Selesai: ${encodedCount} varian di-encode ke ${MANIFEST_PATH}`)
   } finally {
-    fs.rmSync(TMP_DIR, { recursive: true, force: true })
+    try {
+      fs.rmSync(TMP_DIR, { recursive: true, force: true })
+    } catch {
+      // Ignore Windows transient lock on temp dir
+    }
   }
 }
 

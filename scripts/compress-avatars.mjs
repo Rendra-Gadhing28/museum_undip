@@ -18,8 +18,8 @@ import draco3d from 'draco3dgltf'
 import { validateBytes } from 'gltf-validator'
 
 const AVATARS = [
-  'public/assets/avatar_museum_batik_Laki_Laki.glb',
-  'public/assets/avatar_museum_batik_perempuan.glb',
+  'public/assets/models/avatar_Laki_Laki.glb',
+  'public/assets/models/karakter_perempuan_undip.glb',
 ]
 const force = process.argv.includes('--force')
 const CLI = path.resolve('node_modules/@gltf-transform/cli/bin/cli.js')
@@ -63,6 +63,42 @@ function stripDracoExtension(doc) {
   }
 }
 
+function fixMissingTexCoords(doc) {
+  for (const mat of doc.getRoot().listMaterials()) {
+    const infos = [
+      mat.getBaseColorTextureInfo(),
+      mat.getNormalTextureInfo(),
+      mat.getMetallicRoughnessTextureInfo(),
+      mat.getOcclusionTextureInfo(),
+      mat.getEmissiveTextureInfo(),
+    ]
+    for (const info of infos) {
+      if (info && info.getTexCoord() < 0) info.setTexCoord(0)
+    }
+  }
+
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const mat = prim.getMaterial()
+      if (!mat) continue
+      const hasAnyTexture =
+        mat.getBaseColorTexture() ||
+        mat.getNormalTexture() ||
+        mat.getMetallicRoughnessTexture() ||
+        mat.getOcclusionTexture() ||
+        mat.getEmissiveTexture()
+      if (hasAnyTexture && !prim.getAttribute('TEXCOORD_0')) {
+        const pos = prim.getAttribute('POSITION')
+        if (pos) {
+          const uvData = new Float32Array(pos.getCount() * 2)
+          const uvAcc = doc.createAccessor().setType('VEC2').setArray(uvData).setBuffer(pos.getBuffer())
+          prim.setAttribute('TEXCOORD_0', uvAcc)
+        }
+      }
+    }
+  }
+}
+
 const MB = (n) => (n / 1048576).toFixed(2) + ' MB'
 const ktxAvailable = hasKtxCli()
 
@@ -84,6 +120,7 @@ for (const rel of AVATARS) {
   try {
     const doc = await io.read(file)
     stripDracoExtension(doc)
+    fixMissingTexCoords(doc)
 
     // 1–5: prune → dedup → weld → simplify → quantize
     await doc.transform(

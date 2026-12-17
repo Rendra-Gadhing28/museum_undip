@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useGraphicsQuality } from '../../graphics'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
 const UNDIP_PROFILE_VIDEO_URL = '/video/undip-profile.mp4'
+// Sumber asli sudah 960x540 @ 399 kbps (12.72 MB); pakai URL yang sama agar tidak ada request 404
+const UNDIP_PROFILE_VIDEO_720_URL = UNDIP_PROFILE_VIDEO_URL
+const UNDIP_PROFILE_VIDEO_480_URL = UNDIP_PROFILE_VIDEO_URL
 const UNDIP_PROFILE_POSTER_URL = '/video/undip-profile-poster.webp'
 import { assetCache } from '../../Zone1/cache'
 import { ZONE3_PALETTE, ZONE3_THEATER } from '../layout'
@@ -151,6 +155,7 @@ export function CurvedProjectionScreen({
     [],
   )
 
+  const { quality } = useGraphicsQuality()
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const videoTexRef = useRef<THREE.VideoTexture | null>(null)
   const [activeVideoTexture, setActiveVideoTexture] = useState<THREE.VideoTexture | null>(null)
@@ -163,7 +168,14 @@ export function CurvedProjectionScreen({
     if (videoRef.current) return videoRef.current
 
     const video = document.createElement('video')
-    video.src = UNDIP_PROFILE_VIDEO_URL
+    const preferredSrc =
+      quality === 'low'
+        ? UNDIP_PROFILE_VIDEO_480_URL
+        : quality === 'medium'
+          ? UNDIP_PROFILE_VIDEO_720_URL
+          : UNDIP_PROFILE_VIDEO_URL
+    let triedFallback = preferredSrc === UNDIP_PROFILE_VIDEO_URL
+    video.src = preferredSrc
     video.poster = UNDIP_PROFILE_POSTER_URL
     video.crossOrigin = 'anonymous'
     video.playsInline = true
@@ -202,6 +214,12 @@ export function CurvedProjectionScreen({
       emitState()
     })
     video.addEventListener('error', () => {
+      if (!triedFallback) {
+        triedFallback = true
+        video.src = UNDIP_PROFILE_VIDEO_URL
+        void video.play().catch(() => {})
+        return
+      }
       setHasError(true)
       setIsPlaying(false)
       onStateChange({

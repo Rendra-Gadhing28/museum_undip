@@ -19,7 +19,6 @@ import {
   DEFAULT_CAM_DISTANCE,
   DEFAULT_CAM_PITCH,
   GRAVITY,
-  JUMP_VELOCITY,
   MAX_CAM_DISTANCE,
   MAX_CAM_PITCH,
   MIN_CAM_DISTANCE,
@@ -165,6 +164,9 @@ export function ThirdPersonControls({
   const focusAnimatorRef = useRef(new FrameFocusAnimator())
   const onFocusArrivedRef = useRef(onFocusArrived)
   const onPositionChangeRef = useRef(onPositionChange)
+  const boundsRef = useRef(bounds)
+  boundsRef.current = bounds
+  const lastEffectiveDistRef = useRef(DEFAULT_CAM_DISTANCE)
   const lastSavedTimeRef = useRef(0)
   const restCamPosRef = useRef(new THREE.Vector3())
   const restLookAtRef = useRef(new THREE.Vector3())
@@ -187,7 +189,7 @@ export function ThirdPersonControls({
         camYaw.current,
         camPitch.current,
         camDistance.current,
-        bounds,
+        boundsRef.current,
         restCamPosRef.current,
         restLookAtRef.current,
       )
@@ -200,7 +202,7 @@ export function ThirdPersonControls({
     } else {
       focusAnimatorRef.current.startReturn(camera.position)
     }
-  }, [focusTarget, bounds, camera])
+  }, [focusTarget, camera])
 
   useEffect(() => {
     const floorY = !isSubRoom && ((spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8) ? 4.94 : 0
@@ -277,16 +279,6 @@ export function ThirdPersonControls({
           } catch {
             // pointer lock error handle
           }
-        }
-        return
-      }
-
-      if (event.code === 'Space') {
-        event.preventDefault()
-        if (Math.abs(pos.current[1] - floorYRef.current) <= 0.12 && !panelOpenRef.current) {
-          vy.current = JUMP_VELOCITY
-          museumAudio.unlock()
-          museumAudio.playJump()
         }
         return
       }
@@ -388,9 +380,13 @@ export function ThirdPersonControls({
     const onWheel = (event: WheelEvent) => {
       if (disabledRef.current || cinematicLockedRef.current || panelOpenRef.current || focusAnimatorRef.current.phase !== 'idle') return
       event.preventDefault()
+      const baseDist =
+        event.deltaY < 0
+          ? Math.min(camDistance.current, lastEffectiveDistRef.current)
+          : camDistance.current
       camDistance.current = Math.max(
         MIN_CAM_DISTANCE,
-        Math.min(MAX_CAM_DISTANCE, camDistance.current + event.deltaY * 0.004),
+        Math.min(MAX_CAM_DISTANCE, baseDist + event.deltaY * 0.004),
       )
     }
 
@@ -511,11 +507,6 @@ export function ThirdPersonControls({
 
     if (moveInputRef.current?.jump) {
       moveInputRef.current.jump = false
-      if (!panelOpenRef.current && !isCameraFocusing && Math.abs(pos.current[1] - floorYRef.current) <= 0.15) {
-        vy.current = JUMP_VELOCITY
-        museumAudio.unlock()
-        museumAudio.playJump()
-      }
     }
 
     const currentSpeed = isSprinting ? RUN_SPEED : WALK_SPEED
@@ -725,6 +716,7 @@ export function ThirdPersonControls({
       restCamPosRef.current,
       restLookAtRef.current,
     )
+    lastEffectiveDistRef.current = restPose.position.distanceTo(restPose.lookAt)
 
     // Let FrameFocusAnimator glide the camera if focusing on a bingkai or returning
     if (!focusAnimatorRef.current.step(dt, camera, restPose.position, restPose.lookAt)) {

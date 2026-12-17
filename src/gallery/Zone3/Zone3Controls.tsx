@@ -19,7 +19,6 @@ import {
   DEFAULT_CAM_DISTANCE,
   DEFAULT_CAM_PITCH,
   GRAVITY,
-  JUMP_VELOCITY,
   MAX_CAM_DISTANCE,
   MAX_CAM_PITCH,
   MIN_CAM_DISTANCE,
@@ -157,17 +156,6 @@ export function Zone3Controls({
           } catch {
             // ignore pointer lock rejection
           }
-        }
-        return
-      }
-
-      if (e.code === 'Space' && !seatedTargetRef.current) {
-        e.preventDefault()
-        const groundY = getZone3FloorHeight(pos.current[0], pos.current[2])
-        if (pos.current[1] <= groundY + 0.05) {
-          vy.current = JUMP_VELOCITY
-          museumAudio.unlock()
-          museumAudio.playJump()
         }
         return
       }
@@ -326,14 +314,6 @@ export function Zone3Controls({
 
       if (moveInputRef.current?.jump) {
         moveInputRef.current.jump = false
-        if (!panelOpenRef.current && !seatedTargetRef.current) {
-          const groundY = getZone3FloorHeight(pos.current[0], pos.current[2])
-          if (pos.current[1] <= groundY + 0.08) {
-            vy.current = JUMP_VELOCITY
-            museumAudio.unlock()
-            museumAudio.playJump()
-          }
-        }
       }
 
       const speed = (isRunning ? ZONE3_RUN_SPEED : ZONE3_WALK_SPEED) * dt

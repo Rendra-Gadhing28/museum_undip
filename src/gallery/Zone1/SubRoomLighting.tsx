@@ -39,8 +39,8 @@ function ArcheologyGalleryLighting({
       <object3D ref={targetRef} position={[0, 0.85, -1.2]} />
       {!isPreviewMode && (
         <>
-          <ambientLight color="#fff2de" intensity={isMobile || isLowQuality ? 0.95 : 0.65} />
-          <hemisphereLight args={['#ffe8c8', '#4a3b2c', 0.55]} />
+          <ambientLight color="#fff6e6" intensity={isMobile || isLowQuality ? 1.35 : 1.15} />
+          <hemisphereLight args={['#fff2db', '#6e5c48', 0.85]} />
           <directionalLight position={[4, 8, 5]} color="#ffe6c2" intensity={0.42} castShadow={false} />
           <spotLight
             ref={spotRef}

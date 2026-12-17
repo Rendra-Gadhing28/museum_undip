@@ -18,6 +18,7 @@ const PRELOAD_TIMEOUT_MS = 5000
 const TRIGGER_ZONE_DIST_M = 1.85 // Rentang 1.5–2.0m sebelum pintu
 const APPROACH_WALK_SPEED = 2.35
 const TRAVERSAL_DURATION_SEC = 0.68
+const EXIT_SETTLE_MS = 380
 const VEIL_REVEAL_MS = 220
 
 function prefersReducedMotion(): boolean {
@@ -167,6 +168,11 @@ export function DoorTransitionController({
     const roomId = targetRoomId
 
     const runPreload = async () => {
+      const wasReady = Boolean(useZone1Store.getState().readyRooms[roomId])
+      const usedVeil = !wasReady
+      if (usedVeil) {
+        setRoomCinematicVeil('covered')
+      }
       try {
         await Promise.race([
           progressiveLoader.prefetchRoom(roomId),
@@ -187,9 +193,15 @@ export function DoorTransitionController({
         await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
         if (tokenRef.current !== activeToken) return
 
+        if (usedVeil) {
+          setRoomCinematicVeil('hidden')
+        }
         setTransitionPhase('APPROACHING')
       } catch (err) {
         if (tokenRef.current !== activeToken) return
+        if (usedVeil) {
+          setRoomCinematicVeil('hidden')
+        }
         const msg = err instanceof Error ? err.message : 'Gagal memuat aset ruangan.'
         setTransitionError(msg)
         setRoomDoorTransitionPending(false)
@@ -401,11 +413,15 @@ export function DoorTransitionController({
         setRoomCinematicVeil('covered')
         if (isExiting) {
           completeExitRef.current()
-          setRoomCinematicVeil('fading-in')
+          // Beri jeda di balik layar hitam agar Main Atrium selesai re-render & shader stabil sebelum veil dibuka
           window.setTimeout(() => {
             if (tokenRef.current !== activeToken) return
-            setRoomCinematicVeil('hidden')
-          }, VEIL_REVEAL_MS)
+            setRoomCinematicVeil('fading-in')
+            window.setTimeout(() => {
+              if (tokenRef.current !== activeToken) return
+              setRoomCinematicVeil('hidden')
+            }, VEIL_REVEAL_MS)
+          }, EXIT_SETTLE_MS)
         } else {
           const roomId = portal.id
           const isFirstVisit =

@@ -568,7 +568,7 @@ export function Room04Architecture({ materials }: Room04ArchitectureProps) {
       <instancedMesh
         ref={columnsRef}
         name="r4-column"
-        args={[geos.column, materials.goldPatina, 8]}
+        args={[geos.column, materials.goldPatina, COLONNADE_Z_POSITIONS.length * 2]}
         raycast={noopRaycast}
         matrixAutoUpdate={false}
       />
@@ -593,7 +593,7 @@ export function Room04Architecture({ materials }: Room04ArchitectureProps) {
       <instancedMesh
         ref={pilastersRef}
         name="r4-pilaster"
-        args={[geos.pilaster, materials.pilaster, 8]}
+        args={[geos.pilaster, materials.pilaster, COLONNADE_Z_POSITIONS.length * 2]}
         raycast={noopRaycast}
         matrixAutoUpdate={false}
       />

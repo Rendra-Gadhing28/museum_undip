@@ -1,7 +1,6 @@
-import { Suspense, useEffect, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { PerformanceMonitor } from '@react-three/drei'
-import { ZoneGraphicsController, useGraphicsQuality, type GraphicsQualityMode } from '../graphics'
+import { ZoneGraphicsController, useGraphicsQuality } from '../graphics'
 import { useSceneLifecycle } from './SceneLifecycleContext'
 
 function RendererLifecycleMonitor() {
@@ -42,8 +41,7 @@ interface MuseumCanvasProps {
  * Never unmounts when transitioning between Main Atrium and Room 01-05, or across Zone 1-3.
  */
 export function MuseumCanvas({ sceneContent, overlayContent }: MuseumCanvasProps) {
-  const { quality, isLowQuality, isMediumQuality, isManualOverride, deviceCeiling, setAutoQuality } =
-    useGraphicsQuality()
+  const { isLowQuality, isMediumQuality } = useGraphicsQuality()
   const {
     currentZone,
     isMobile,
@@ -54,14 +52,30 @@ export function MuseumCanvas({ sceneContent, overlayContent }: MuseumCanvasProps
     registerRendererInit,
   } = useSceneLifecycle()
 
-  const rank = (m: GraphicsQualityMode) => (m === 'low' ? 0 : m === 'medium' ? 1 : 2)
+  const [isTabHidden, setIsTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false,
+  )
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      setIsTabHidden(document.hidden)
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
+
+  const activeFrameloop = isTabHidden
+    ? 'never'
+    : !hasEnteredMuseum && isCanvasReady && currentZone === 'zone1'
+      ? 'demand'
+      : 'always'
 
   return (
     <div
       className={`gr-root${currentZone === 'zone3' ? ' gr-zone3-root' : ''}${isMobile ? ' is-mobile' : ''}`}
     >
       <Canvas
-        frameloop={!hasEnteredMuseum && isCanvasReady && currentZone === 'zone1' ? 'demand' : 'always'}
+        frameloop={activeFrameloop}
         shadows={!isMobile && !isLowQuality}
         dpr={isLowQuality ? [1, 1] : isMobile || isMediumQuality ? [1, 1.25] : [1, 1.5]}
         gl={{
@@ -80,23 +94,6 @@ export function MuseumCanvas({ sceneContent, overlayContent }: MuseumCanvasProps
         onPointerMissed={triggerPointerMissed}
       >
         <RendererLifecycleMonitor />
-        <PerformanceMonitor
-          flipflops={3}
-          onDecline={() => {
-            if (isManualOverride || !hasEnteredMuseum) return
-            const next: GraphicsQualityMode | null =
-              quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : null
-            if (next) setAutoQuality(next)
-          }}
-          onIncline={() => {
-            if (isManualOverride || !hasEnteredMuseum) return
-            const next: GraphicsQualityMode | null =
-              quality === 'low' ? 'medium' : quality === 'medium' ? 'high' : null
-            if (next && rank(next) <= rank(deviceCeiling)) {
-              setAutoQuality(next)
-            }
-          }}
-        />
         <ZoneGraphicsController zone={currentZone} />
         <Suspense fallback={null}>{sceneContent}</Suspense>
       </Canvas>
