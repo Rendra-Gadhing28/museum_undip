@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { assetCache } from '../cache'
 import { COLUMN_Z, NAVE, ORDER, RESPOND_Z } from './atriumLayout'
@@ -115,7 +115,7 @@ export function ClassicalColumns({ isLowQuality = false }: ClassicalColumnsProps
   const shaftRef = useRef<THREE.InstancedMesh>(null)
   const capRef = useRef<THREE.InstancedMesh>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const apply = (mesh: THREE.InstancedMesh | null, matsArr: THREE.Matrix4[]) => {
       if (!mesh) return
       matsArr.forEach((m, i) => mesh.setMatrixAt(i, m))
@@ -132,7 +132,7 @@ export function ClassicalColumns({ isLowQuality = false }: ClassicalColumnsProps
     apply(baseRef.current, instances.atticBase)
     apply(shaftRef.current, instances.flutedShaft)
     apply(capRef.current, instances.capital)
-  }, [instances])
+  }, [instances, geoms, mats])
 
   return (
     <group name="ClassicalColonnade">

@@ -160,7 +160,7 @@ export function useZone1Actions() {
             'Pemberian nama langsung oleh Presiden Sukarno pada 9 Januari 1960',
             'Nilai luhur: Kejujuran, Keberanian, dan Kepedulian Sosial',
           ],
-          imagePath: '/textures/undip-emblem.webp',
+          imagePath: '/textures/undip-emblem.png',
         },
       })
     },

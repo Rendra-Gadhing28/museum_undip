@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { HALL, MEZZANINE_HEIGHT, MEZZANINE_Z_BRIDGE, MEZZANINE_Z_BACK } from './layout'
@@ -245,7 +245,7 @@ export function AtriumGrandStaircase() {
     }
   }, [allSteps, mezzanineTopY, stairWidth, treadDepth])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (goldTrimInstRef.current) {
       instanceData.goldTrimMats.forEach((m, i) => goldTrimInstRef.current!.setMatrixAt(i, m))
       goldTrimInstRef.current.instanceMatrix.needsUpdate = true
@@ -270,7 +270,7 @@ export function AtriumGrandStaircase() {
       instanceData.mallPostBaseMats.forEach((m, i) => mallPostBaseInstRef.current!.setMatrixAt(i, m))
       mallPostBaseInstRef.current.instanceMatrix.needsUpdate = true
     }
-  }, [instanceData])
+  }, [instanceData, geoms, mats])
 
   return (
     <group>

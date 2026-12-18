@@ -84,12 +84,12 @@ function collectAssetMappings() {
       entries.push({ abs, logical, targetPrefix: src.prefix, relName })
     }
   }
-  if (fs.existsSync('public/textures/undip-emblem.webp')) {
+  if (fs.existsSync('public/textures/undip-emblem.png')) {
     entries.push({
-      abs: path.resolve('public/textures/undip-emblem.webp'),
-      logical: '/textures/undip-emblem.webp',
+      abs: path.resolve('public/textures/undip-emblem.png'),
+      logical: '/textures/undip-emblem.png',
       targetPrefix: 'textures/ktx2',
-      relName: 'undip-emblem.webp',
+      relName: 'undip-emblem.png',
     })
   }
 

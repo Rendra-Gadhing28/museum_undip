@@ -41,14 +41,19 @@ export function ZoneGraphicsController({ zone }: ZoneGraphicsControllerProps) {
   const resumeSkipFrames = useRef(0)
 
   useEffect(() => {
-    ZoneGraphicsManager.applyZone(zone, gl, scene, camera)
-    ZoneGraphicsManager.requestShadowUpdate(gl)
+    const ok = ZoneGraphicsManager.applyZone(zone, gl, scene, camera)
+    if (!ok && quality !== 'low') {
+      recordTierChange({ fromTier: quality, toTier: 'low', reason: 'apply_zone_fallback' })
+      setAutoQuality('low')
+    } else {
+      ZoneGraphicsManager.requestShadowUpdate(gl)
+    }
     invalidate()
 
     return () => {
       ZoneGraphicsManager.releaseZone(zone)
     }
-  }, [zone, quality, gl, scene, camera, invalidate])
+  }, [zone, quality, gl, scene, camera, invalidate, setAutoQuality])
 
   // Reset hysteresis counters when quality or zone changes
   useEffect(() => {

@@ -20,7 +20,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.(glb|gltf|ktx2|webp|wasm|mp3|opus|hdr|mp4)",
+      "source": "/(.*)\\.(glb|gltf|ktx2|webp|png|wasm|mp3|opus|hdr|mp4)",
       "headers": [
         {
           "key": "Cache-Control",

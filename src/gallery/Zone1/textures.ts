@@ -1789,7 +1789,7 @@ export function getCleanOfficialUndipLogo(onReady: (cleanCanvas: HTMLCanvasEleme
 
   const img = new Image()
   img.crossOrigin = 'anonymous'
-  img.src = '/textures/undip-emblem.webp'
+  img.src = '/textures/undip-emblem.png'
   img.onload = () => {
     const w = img.naturalWidth || 800
     const h = img.naturalHeight || 800

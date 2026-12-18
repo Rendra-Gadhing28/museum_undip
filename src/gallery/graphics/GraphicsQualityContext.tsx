@@ -83,6 +83,7 @@ interface GraphicsQualityContextValue {
   deviceCeiling: GraphicsQualityMode
   setQuality: (mode: GraphicsQualityMode) => void
   setAutoQuality: (mode: GraphicsQualityMode) => void
+  fallbackToSafeQuality: (forceLow?: boolean) => void
   toggleQuality: () => void
 }
 
@@ -94,6 +95,7 @@ const GraphicsQualityContext = createContext<GraphicsQualityContextValue>({
   deviceCeiling: 'high',
   setQuality: () => {},
   setAutoQuality: () => {},
+  fallbackToSafeQuality: () => {},
   toggleQuality: () => {},
 })
 
@@ -136,6 +138,14 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
     setQualityState((prev) => (prev === mode ? prev : mode))
   }, [])
 
+  const fallbackToSafeQuality = useCallback((forceLow = false) => {
+    setQualityState((prev) => {
+      if (forceLow || prev === 'medium') return 'low'
+      if (prev === 'high') return 'medium'
+      return 'low'
+    })
+  }, [])
+
   const toggleQuality = useCallback(() => {
     setIsManualOverride(true)
     setQualityState((prev) => (prev === 'high' ? 'medium' : prev === 'medium' ? 'low' : 'high'))
@@ -150,9 +160,10 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
       deviceCeiling,
       setQuality,
       setAutoQuality,
+      fallbackToSafeQuality,
       toggleQuality,
     }),
-    [quality, isManualOverride, deviceCeiling, setQuality, setAutoQuality, toggleQuality],
+    [quality, isManualOverride, deviceCeiling, setQuality, setAutoQuality, fallbackToSafeQuality, toggleQuality],
   )
 
   return (

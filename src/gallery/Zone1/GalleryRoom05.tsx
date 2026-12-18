@@ -169,11 +169,29 @@ function PanoramicPhotoRibbon({
         emissive: '#dbeeff',
         emissiveIntensity: 3.2,
       })),
+      wallLowerStone: assetCache.getPBRMaterial('r5-wall-travertine-primary', 'atrium-travertine-primary', {
+        color: '#d8cbb8',
+        repeat: [6, 1.5],
+        roughness: 0.72,
+        metalness: 0.02,
+        normalScale: 0.45,
+        ao: true,
+      }),
+      wallUpperPlaster: assetCache.getPBRMaterial('r5-wall-upper-plaster', 'atrium-plaster', {
+        color: '#e6dfd3',
+        repeat: [6, 2],
+        roughness: 0.8,
+        metalness: 0.02,
+        normalScale: 0.35,
+      }),
     }
   }, [])
 
   const geos = useMemo(() => {
     return {
+      wallLower: assetCache.getGeometry(`r5-pr-wall-lower-${length}`, () => new THREE.BoxGeometry(length, 2.6, 0.08)),
+      wallUpper: assetCache.getGeometry(`r5-pr-wall-upper-${length}`, () => new THREE.BoxGeometry(length, 4.0, 0.08)),
+      waistRail: assetCache.getGeometry(`r5-pr-waist-rail-${length}`, () => new THREE.BoxGeometry(length, 0.08, 0.12)),
       backdrop: assetCache.getGeometry(`r5-pr-backdrop-v2-${length}`, () => new THREE.BoxGeometry(length - 2.0, 4.4, 0.06)),
       photoStrip: assetCache.getGeometry(`r5-pr-photo-strip-${length}`, () => new THREE.BoxGeometry(length - 2.4, 1.0, 0.03)),
       photoPlane: assetCache.getGeometry('r5-pr-photo-plane', () => new THREE.PlaneGeometry(1.45, 0.9)),
@@ -189,6 +207,11 @@ function PanoramicPhotoRibbon({
 
   return (
     <group position={[wallX, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* 0. Dinding Struktur Utama Penuh (0..6.6m x length 27m) agar tidak nembus di sudut/atas/bawah */}
+      <mesh position={[0, 1.3, -0.02]} material={mats.wallLowerStone} geometry={geos.wallLower} />
+      <mesh position={[0, 4.6, -0.02]} material={mats.wallUpperPlaster} geometry={geos.wallUpper} />
+      <mesh position={[0, 2.6, 0.0]} material={mats.goldTrim} geometry={geos.waistRail} />
+
       {/* 1. Panel Dinding Latar Belakang Putih Gading */}
       <mesh position={[0, 2.8, 0.04]} material={mats.ribbonBackdrop} geometry={geos.backdrop} />
 
@@ -463,9 +486,9 @@ function IlluminatedArtifactNiches({
 
   const geos = useMemo(() => {
     return {
-      wallLower: assetCache.getGeometry(`r5-ian-wall-lower-${length}`, () => new THREE.BoxGeometry(length - 0.4, 2.6, 0.08)),
-      wallUpper: assetCache.getGeometry(`r5-ian-wall-upper-${length}`, () => new THREE.BoxGeometry(length - 0.4, 4.0, 0.08)),
-      waistRail: assetCache.getGeometry(`r5-ian-waist-rail-${length}`, () => new THREE.BoxGeometry(length - 0.4, 0.08, 0.12)),
+      wallLower: assetCache.getGeometry(`r5-ian-wall-lower-${length}`, () => new THREE.BoxGeometry(length, 2.6, 0.08)),
+      wallUpper: assetCache.getGeometry(`r5-ian-wall-upper-${length}`, () => new THREE.BoxGeometry(length, 4.0, 0.08)),
+      waistRail: assetCache.getGeometry(`r5-ian-waist-rail-${length}`, () => new THREE.BoxGeometry(length, 0.08, 0.12)),
       reliefBand: assetCache.getGeometry(`r5-ian-relief-band-${length}`, () => new THREE.BoxGeometry(length - 1.2, 1.15, 0.06)),
       reliefTrim: assetCache.getGeometry(`r5-ian-relief-trim-${length}`, () => new THREE.BoxGeometry(length - 1.2, 0.04, 0.08)),
       nicheBackingNavy: assetCache.getGeometry('r5-ian-niche-navy-back', () => new THREE.BoxGeometry(8.0, 3.6, 0.04)),

@@ -14,7 +14,7 @@ import type { ScriptedAvatarPose } from '../Zone1/types'
 import { useZone1Store } from '../Zone1/useZone1Store'
 import { quinticEaseInOut } from './CameraMotionEngine'
 
-const PRELOAD_TIMEOUT_MS = 5000
+const PRELOAD_TIMEOUT_MS = 12000
 const TRIGGER_ZONE_DIST_M = 1.85 // Rentang 1.5–2.0m sebelum pintu
 const APPROACH_WALK_SPEED = 2.35
 const TRAVERSAL_DURATION_SEC = 0.68

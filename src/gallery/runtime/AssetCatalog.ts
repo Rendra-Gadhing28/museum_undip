@@ -10,7 +10,7 @@ const CDN_BASE_URL = (
 export const ASSET_MANIFEST_VERSION = '2026.12.1'
 
 export type AssetCategory = 'glb' | 'pbr-set' | 'hdri' | 'texture' | 'archive' | 'video'
-export type AssetCompression = 'meshopt+webp' | 'meshopt+ktx2' | 'webp' | 'ktx2+basis' | 'hdr' | 'exr' | 'jpg' | 'mp4'
+export type AssetCompression = 'meshopt+webp' | 'meshopt+ktx2' | 'webp' | 'png' | 'ktx2+basis' | 'hdr' | 'exr' | 'jpg' | 'mp4'
 export type ResolutionTier = 'hero' | 'architecture' | 'secondary' | 'distant'
 
 export interface ResolutionPolicyRule {
@@ -335,17 +335,17 @@ export const PILOT_ASSET_CATALOG: Record<string, AssetCatalogEntry> = {
   },
   'emblem-undip': {
     id: 'emblem-undip',
-    url: '/textures/undip-emblem.webp',
+    url: '/textures/undip-emblem.png',
     category: 'texture',
     owner: 'shared',
     sharedWith: ['main-atrium', 'yayasan-pendiri'],
     estimatedSizeKB: 120,
-    compression: 'webp',
+    compression: 'png',
     resolutionTier: 'hero',
     qualityVariants: {
-      high: '/textures/undip-emblem.webp',
-      medium: '/textures/undip-emblem.webp',
-      low: '/textures/undip-emblem.webp',
+      high: '/textures/undip-emblem.png',
+      medium: '/textures/undip-emblem.png',
+      low: '/textures/undip-emblem.png',
     },
     priority: 2,
     essential: false,

@@ -150,7 +150,8 @@ class ZoneGraphicsManagerClass {
   }
 
   /**
-   * Menerapkan konfigurasi zona aktif pada WebGLRenderer dan Scene
+   * Menerapkan konfigurasi zona aktif pada WebGLRenderer dan Scene.
+   * Mengembalikan `true` jika tier aktif berhasil diterapkan, atau `false` jika fallback ke `low`.
    */
   public applyZone(
     zoneId: ZoneId,
@@ -158,7 +159,7 @@ class ZoneGraphicsManagerClass {
     scene: THREE.Scene,
     _camera: THREE.Camera,
     overrideMode?: GFXMode
-  ) {
+  ): boolean {
     if (typeof window !== 'undefined' && isDebugHudEnabled()) {
       ;(window as unknown as Record<string, unknown>).__THREE_SCENE__ = scene
       ;(window as unknown as Record<string, unknown>).__VRAM_REPORT__ = () => vramReport(scene)
@@ -168,28 +169,48 @@ class ZoneGraphicsManagerClass {
     this.currentMode = mode
     const cfg = ZONE_GFX[zoneId]
 
+    let appliedOk = true
+    try {
+      const isLow = this.qualityMode === 'low'
+      const preset = getQualityPreset(this.qualityMode)
+
+      // 1. Konfigurasi Renderer Utama (Khusus Zona 1: high-fidelity HDR ACES Filmic + pixel ratio tajam)
+      gl.outputColorSpace = THREE.SRGBColorSpace
+      gl.toneMapping = zoneId === 'zone1' ? THREE.ACESFilmicToneMapping : cfg.toneMapping
+      gl.toneMappingExposure = zoneId === 'zone1' && !isLow ? 0.92 : 1.0
+      gl.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, zoneId === 'zone1' ? preset.pixelRatioMax : Math.min(preset.pixelRatioMax, 1.25)),
+      )
+
+      // 2. Aktifkan PCFShadowMap saat High/Medium, matikan sepenuhnya saat Low.
+      // Gunakan autoUpdate = false agar shadow map statis dirender ulang hanya saat needsUpdate = true.
+      gl.shadowMap.enabled = !isLow
+      if (!isLow) {
+        gl.shadowMap.type = zoneId === 'zone1' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap
+        gl.shadowMap.autoUpdate = false
+        gl.shadowMap.needsUpdate = true
+      } else {
+        gl.shadowMap.autoUpdate = false
+        gl.setRenderTarget(null)
+      }
+      if (isLow && scene.environment) {
+        scene.environment = null
+      }
+    } catch (err) {
+      console.warn('[ZoneGraphicsManager] Gagal menerapkan preset grafis, fallback ke low:', err)
+      appliedOk = false
+      this.qualityMode = 'low'
+      gl.shadowMap.enabled = false
+      gl.shadowMap.autoUpdate = false
+      gl.setPixelRatio(1)
+      gl.setRenderTarget(null)
+      if (scene.environment) {
+        scene.environment = null
+      }
+    }
+
     const isLow = this.qualityMode === 'low'
     const preset = getQualityPreset(this.qualityMode)
-
-    // 1. Konfigurasi Renderer Utama (Khusus Zona 1: high-fidelity HDR ACES Filmic + pixel ratio tajam)
-    gl.outputColorSpace = THREE.SRGBColorSpace
-    gl.toneMapping = zoneId === 'zone1' ? THREE.ACESFilmicToneMapping : cfg.toneMapping
-    gl.toneMappingExposure = zoneId === 'zone1' && !isLow ? 0.92 : 1.0
-    gl.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, zoneId === 'zone1' ? preset.pixelRatioMax : Math.min(preset.pixelRatioMax, 1.25)),
-    )
-
-    // 2. Aktifkan PCFShadowMap saat High, matikan sepenuhnya saat Low.
-    // Gunakan autoUpdate = false agar shadow map statis dirender ulang hanya saat needsUpdate = true.
-    gl.shadowMap.enabled = !isLow
-    if (!isLow) {
-      gl.shadowMap.type = zoneId === 'zone1' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap
-      gl.shadowMap.autoUpdate = false
-      gl.shadowMap.needsUpdate = true
-    }
-    if (isLow && scene.environment) {
-      scene.environment = null
-    }
 
     // 3. Refresh Telemetry Metrik ringan (tanpa scene.traverse needsUpdate = true)
     const counts = this.collectSceneCounts(scene)
@@ -218,6 +239,7 @@ class ZoneGraphicsManagerClass {
     }
 
     this.notify()
+    return appliedOk
   }
 
   private collectSceneCounts(scene: THREE.Scene): {

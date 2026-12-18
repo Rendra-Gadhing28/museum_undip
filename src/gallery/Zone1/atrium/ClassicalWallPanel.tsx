@@ -177,15 +177,6 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
                 <mesh position={[inward * 0.08, 4.9, 0]} receiveShadow material={mats.recessField}>
                   <WorldUVBox args={[0.06, 5.7, 4.9]} metersPerTile={3.0} />
                 </mesh>
-                {/* Classical Laurel Medallion Relief centered above bay */}
-                {!isLowQuality && (
-                  <mesh
-                    position={[inward * 0.09, 7.1, 0]}
-                    rotation={[0, faceRotY, 0]}
-                    geometry={medallionGeom}
-                    material={mats.trimStone}
-                  />
-                )}
               </group>
             ))}
 
@@ -332,6 +323,33 @@ export function ClassicalWallPanel({ isLowQuality = false }: { isLowQuality?: bo
         </mesh>
       </group>
       </StaticMergeGroup>
+
+      {/* Classical Laurel Medallion Reliefs kept outside StaticMergeGroup so quality switches never mutate merged chunks */}
+      {!isLowQuality &&
+        [-1, 1].map((side) => {
+          const wallX = side * HALL.halfWidth
+          const inward = -side
+          const faceRotY = side === -1 ? Math.PI / 2 : -Math.PI / 2
+          return sideRecessBayZs
+            .filter(
+              (bz) =>
+                !ZONE1_PORTAL_DOORS.some(
+                  (p) =>
+                    p.wall === (side === -1 ? 'left' : 'right') &&
+                    p.position[1] <= 0.01 &&
+                    Math.abs(p.position[2] - bz) < 4.0,
+                ),
+            )
+            .map((bz) => (
+              <mesh
+                key={`side-bay-medallion-${side}-${bz}`}
+                position={[wallX + inward * 0.12, 7.1, bz]}
+                rotation={[0, faceRotY, 0]}
+                geometry={medallionGeom}
+                material={mats.trimStone}
+              />
+            ))
+        })}
     </group>
   )
 }

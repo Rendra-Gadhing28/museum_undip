@@ -4,6 +4,7 @@ interface WebGLErrorBoundaryProps {
   children: ReactNode
   fallbackTitle?: string
   fallbackMessage?: string
+  retryLabel?: string
   onRetry?: () => void
 }
 
@@ -122,7 +123,7 @@ export class WebGLErrorBoundary extends Component<
                 cursor: 'pointer',
               }}
             >
-              Muat Ulang
+              {this.props.retryLabel ?? 'Muat Ulang'}
             </button>
           </div>
         </div>

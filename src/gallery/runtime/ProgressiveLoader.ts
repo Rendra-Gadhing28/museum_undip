@@ -191,14 +191,19 @@ class ProgressiveLoaderClass {
 
       const trackAsset = async (spec: AssetSpec) => {
         if (this.cancelledTokens.has(sceneId)) return
-        await assetCache.prefetchTexture(spec.url, spec.isColor, spec.repeat, spec.priority, tag)
+        try {
+          await assetCache.prefetchTexture(spec.url, spec.isColor, spec.repeat, spec.priority, tag)
+        } catch {
+          if (this.cancelledTokens.has(sceneId)) return
+        }
+        if (this.cancelledTokens.has(sceneId)) return
         completedCount += 1
         st.networkProgress = Math.min(100, Math.round((completedCount / totalCount) * 100))
         this.emit()
       }
 
       if (essentialList.length > 0) {
-        await Promise.all(essentialList.map(trackAsset))
+        await Promise.allSettled(essentialList.map(trackAsset))
       } else {
         st.networkProgress = Math.round((1 / totalCount) * 100)
       }
@@ -217,17 +222,17 @@ class ProgressiveLoaderClass {
       sceneResidencyManager.markSceneReady(sceneId)
       this.emit()
 
-      // Priority 2-4: Optional exhibition & archive assets (non-blocking)
+      // Priority 2-4: Optional exhibition & archive assets (non-blocking background stream)
       const optionalStart = performance.now()
-      await Promise.allSettled(optionalList.map(trackAsset))
-
-      if (!this.cancelledTokens.has(sceneId)) {
-        st.optionalReady = true
-        st.networkProgress = 100
-        st.metrics.optionalMs = Math.round(performance.now() - optionalStart)
-      }
-      st.isPrefetching = false
-      this.emit()
+      void Promise.allSettled(optionalList.map(trackAsset)).then(() => {
+        if (!this.cancelledTokens.has(sceneId)) {
+          st.optionalReady = true
+          st.networkProgress = 100
+          st.metrics.optionalMs = Math.round(performance.now() - optionalStart)
+        }
+        st.isPrefetching = false
+        this.emit()
+      })
     } catch (err) {
       if (this.cancelledTokens.has(sceneId)) {
         st.isPrefetching = false
@@ -253,6 +258,7 @@ class ProgressiveLoaderClass {
   public cancelPrefetch(sceneId: MuseumRoomSceneId) {
     if (sceneResidencyManager.isSceneActive(sceneId)) return
     this.cancelledTokens.add(sceneId)
+    this.activePrefetches.delete(sceneId)
     const removed = assetCache.cancelQueuedByTag(`${sceneId}-prefetch`)
     const st = this.states[sceneId]
     if (st) {

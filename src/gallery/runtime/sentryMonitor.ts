@@ -379,7 +379,7 @@ export function recordWebGLContextEvent(
 export function recordTierChange(info: {
   fromTier: GraphicsQualityMode
   toTier: GraphicsQualityMode
-  reason: 'ema_frame_time' | 'vram_budget'
+  reason: 'ema_frame_time' | 'vram_budget' | 'apply_zone_fallback'
 }) {
   const now = performance.now()
   state.tierChangeTimestamps.push(now)

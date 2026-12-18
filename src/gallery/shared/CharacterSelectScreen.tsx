@@ -3,7 +3,6 @@ import * as THREE from 'three'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, useGLTF } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
-import museumPreviewImg from '../../assets/hero.png'
 import { AVATAR_DISPLAY_NAMES, AVATAR_MODEL_PATHS, type AvatarGender } from './RobloxAvatar'
 import { enhanceAvatarScene } from './avatarEnhancer'
 import { WebGLErrorBoundary } from './WebGLErrorBoundary'
@@ -359,7 +358,7 @@ export function CharacterSelectScreen({ onSelect }: CharacterSelectScreenProps) 
     <div className={`char-select-root ${isExiting ? 'is-exiting' : ''}`}>
       <div
         className="char-select-bg"
-        style={{ backgroundImage: `url(${museumPreviewImg})` }}
+        style={{ backgroundImage: `` }}
       />
       <div className="char-select-overlay" />
 
