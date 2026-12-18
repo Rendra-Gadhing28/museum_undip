@@ -25,3 +25,7 @@ dist-ssr
 
 .agent/
 assets-src/
+
+# Data Pendukung Diorama (dokumen arsip sumber)
+src/assets/Data-Dukung-Diorama-Arsip-UNDIP/*.pdf
+src/assets/Data-Dukung-Diorama-Arsip-UNDIP/*.docx

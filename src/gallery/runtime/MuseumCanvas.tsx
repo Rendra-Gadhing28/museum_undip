@@ -6,12 +6,16 @@ import { useSceneLifecycle } from './SceneLifecycleContext'
 function RendererLifecycleMonitor() {
   const { gl } = useThree()
   const { registerRendererInit, registerContextLoss, registerContextRestore } = useSceneLifecycle()
+  const { quality, fallbackToSafeQuality } = useGraphicsQuality()
 
   useEffect(() => {
     registerRendererInit(gl)
     const canvas = gl.domElement
     const handleLost = (e: Event) => {
       e.preventDefault()
+      if (quality !== 'low') {
+        fallbackToSafeQuality(true)
+      }
       registerContextLoss()
     }
     const handleRestored = () => {
@@ -23,7 +27,7 @@ function RendererLifecycleMonitor() {
       canvas.removeEventListener('webglcontextlost', handleLost)
       canvas.removeEventListener('webglcontextrestored', handleRestored)
     }
-  }, [gl, registerRendererInit, registerContextLoss, registerContextRestore])
+  }, [gl, quality, fallbackToSafeQuality, registerRendererInit, registerContextLoss, registerContextRestore])
 
   return null
 }

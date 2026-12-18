@@ -236,7 +236,7 @@ export function RoomIntroBoard({
 
   useEffect(() => {
     let active = true
-    const cached = assetCache.loadExternalTexture('/textures/undip-emblem.webp', (tex) => {
+    const cached = assetCache.loadExternalTexture('/textures/undip-emblem.png', (tex) => {
       if (active) setEmblemTexture(tex)
     })
     if (cached) setEmblemTexture(cached)

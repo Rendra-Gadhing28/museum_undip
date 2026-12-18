@@ -1,5 +1,4 @@
-import imamImg from '../../../assets/imam.webp'
-import sudartoImg from '../../../assets/sudarto.webp'
+
 import rektor1Img from '../../../assets/rektorat/1.webp'
 import rektor2Img from '../../../assets/rektorat/2.webp'
 import rektor3Img from '../../../assets/rektorat/3.webp'
@@ -57,7 +56,6 @@ export const UNDIP_FOUNDERS_8: Founder[] = [
     tenure: '1956',
     role: 'Ketua pertama Yayasan Universitas Semarang (1956) serta salah satu dari empat jaksa perintis pendiri.',
     description: 'Mr. Soedarto adalah tokoh sentral di balik pendirian Yayasan Universitas Semarang pada tanggal 21 Desember 1956. Beliau bersama Mr. Dan Sulaiman dan Mr. Susanto Kartoatmodjo menghadap Notaris R.M. Soeprapto untuk mendirikan yayasan, di mana beliau ditetapkan sebagai Ketua pertama pengurus yayasan.',
-    imagePath: sudartoImg,
     category: 'pendiri-utama',
   },
   {
@@ -98,7 +96,6 @@ export const UNDIP_FOUNDERS_8: Founder[] = [
     tenure: '1956–1957',
     role: 'Presiden pertama Universitas Semarang yang meresmikan pembukaan perkuliahan perdana pada 9 Januari 1957 dan salah satu dari empat jaksa perintis pendiri.',
     description: 'Berdasarkan dokumen resmi Narasi Sejarah Pendirian Undip, pada 9 Januari 1957 Universitas Semarang resmi dibuka dengan Presiden Universitas yang pertama adalah Mr. Imam Bardjo. Beliau bersama para jaksa di Kejaksaan Negeri Semarang memperjuangkan berdirinya perguruan tinggi di Semarang.',
-    imagePath: imamImg,
     category: 'pendiri-utama',
   },
   {

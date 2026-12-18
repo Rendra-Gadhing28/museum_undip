@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { assetCache } from '../cache'
 import type { Zone1PortalDoor } from '../subRooms'
@@ -216,7 +216,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
   const astragalInstRef = useRef<THREE.InstancedMesh>(null)
   const dentilInstRef = useRef<THREE.InstancedMesh>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const apply = (mesh: THREE.InstancedMesh | null, list: THREE.Matrix4[]) => {
       if (!mesh || list.length === 0) return
       list.forEach((m, i) => mesh.setMatrixAt(i, m))
@@ -228,7 +228,7 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
     apply(capInstRef.current, columnMatrices.capMats)
     apply(astragalInstRef.current, columnMatrices.astragalMats)
     apply(dentilInstRef.current, columnMatrices.dentilMats)
-  }, [columnMatrices])
+  }, [columnMatrices, geoms, mats, isLowQuality])
 
   return (
     <group name="MonumentalDoorSurrounds">
@@ -389,9 +389,6 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
             {isTriangular && (
               <group position={[0, 6.30, 0.26]}>
                 <mesh geometry={geoms.triPediment} material={mats.stone} castShadow receiveShadow />
-                {!isLowQuality && (
-                  <mesh position={[0, 0.42, 0.26]} geometry={geoms.medallion} material={mats.stoneDark} />
-                )}
               </group>
             )}
 
@@ -425,6 +422,20 @@ export function MonumentalDoorSurround({ portals, isLowQuality = false }: Monume
         )
       })}
       </StaticMergeGroup>
+
+      {/* Pediment laurel medallions kept outside StaticMergeGroup so quality switches never mutate merged chunks */}
+      {!isLowQuality &&
+        portals
+          .filter((portal) => portal.id === 'yayasan-pendiri' || portal.id === 'rektorat-pimpinan')
+          .map((portal) => (
+            <group
+              key={`surround-medallion-${portal.id}`}
+              position={portal.position}
+              rotation={[0, portal.rotationY, 0]}
+            >
+              <mesh position={[0, 6.72, 0.52]} geometry={geoms.medallion} material={mats.stoneDark} />
+            </group>
+          ))}
     </group>
   )
 }

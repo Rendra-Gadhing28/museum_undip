@@ -9,7 +9,7 @@
  * Activates strictly during Room 1-5 cinematic playback on High/Medium desktop.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -152,21 +152,24 @@ const _focusVec = new THREE.Vector3()
 export function CinematicColorGrading({ active, roomId, shot = null }: CinematicColorGradingProps) {
   const { isLowQuality } = useGraphicsQuality()
   const { isMobile } = useSceneLifecycle()
+  const [composerFailed, setComposerFailed] = useState(false)
 
-  const enabled = active && roomId !== null && !isLowQuality && !isMobile
+  const enabled = active && roomId !== null && !isLowQuality && !isMobile && !composerFailed
   if (!enabled || !roomId) return null
 
-  return <CinematicColorGradingComposer roomId={roomId} shot={shot} />
+  return <CinematicColorGradingComposer roomId={roomId} shot={shot} onError={() => setComposerFailed(true)} />
 }
 
 function CinematicColorGradingComposer({
   roomId,
   shot,
+  onError,
 }: {
   roomId: Zone1RoomId
   shot: RoomCinematicShot | null
+  onError: () => void
 }) {
-  const { gl, scene, camera, size } = useThree()
+  const { gl, scene, camera, size, invalidate } = useThree()
   const { isMediumQuality } = useGraphicsQuality()
 
   const isHighTier = !isMediumQuality
@@ -183,78 +186,97 @@ function CinematicColorGradingComposer({
   }, [shot])
 
   useEffect(() => {
-    const rt = new THREE.WebGLRenderTarget(
-      Math.max(1, size.width),
-      Math.max(1, size.height),
-      {
-        type: THREE.HalfFloatType,
-        samples: 0,
-      },
-    )
-
-    const composer = new EffectComposer(gl, rt)
-    composer.setPixelRatio(gl.getPixelRatio())
-    composer.setSize(size.width, size.height)
-
-    const renderPass = new RenderPass(scene, camera)
-    composer.addPass(renderPass)
-
+    const prevAutoReset = gl.info.autoReset
+    let composer: EffectComposer | null = null
     let bloomPass: UnrealBloomPass | null = null
     let bokehPass: BokehPass | null = null
+    let gradePass: ShaderPass | null = null
+    let outputPass: OutputPass | null = null
 
-    if (isHighTier) {
-      // Restrained highlight bloom (threshold 1.48 prevents glowing walls)
-      bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
-        0.045,
-        0.22,
-        1.48,
-      )
-      composer.addPass(bloomPass)
-
-      // Selective shallow DoF (enabled dynamically only on 50mm / 85mm detail shots)
-      bokehPass = new BokehPass(scene, camera, {
-        focus: 5.0,
-        aperture: 0.00018,
-        maxblur: 0.0045,
-      })
-      bokehPass.enabled = false
-      composer.addPass(bokehPass)
-    }
-
-    const gradePass = new ShaderPass(WarmSoftGradeShader)
-    const outputPass = new OutputPass()
-
-    composer.addPass(gradePass)
-    composer.addPass(outputPass)
-
-    pipelineRef.current = { composer, gradePass, bloomPass, bokehPass }
-
-    gpuResourceRegistry.acquire(
-      'cinematic-color-grading-rt',
-      {
-        dispose: () => {
-          bloomPass?.dispose()
-          bokehPass?.dispose()
-          gradePass.dispose()
-          outputPass.dispose()
-          composer.dispose()
+    try {
+      const rt = new THREE.WebGLRenderTarget(
+        Math.max(1, size.width),
+        Math.max(1, size.height),
+        {
+          type: THREE.HalfFloatType,
+          samples: 0,
         },
-      },
-      {
-        type: 'render-target',
-        category: 'temporary',
-        owner: 'main-atrium',
-      },
-    )
+      )
 
-    const prevAutoReset = gl.info.autoReset
-    gl.info.autoReset = false
+      composer = new EffectComposer(gl, rt)
+      composer.setPixelRatio(gl.getPixelRatio())
+      composer.setSize(size.width, size.height)
+
+      const renderPass = new RenderPass(scene, camera)
+      composer.addPass(renderPass)
+
+      if (isHighTier) {
+        // Restrained highlight bloom (threshold 1.48 prevents glowing walls)
+        bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
+          0.045,
+          0.22,
+          1.48,
+        )
+        composer.addPass(bloomPass)
+
+        // Selective shallow DoF (enabled dynamically only on 50mm / 85mm detail shots)
+        bokehPass = new BokehPass(scene, camera, {
+          focus: 5.0,
+          aperture: 0.00018,
+          maxblur: 0.0045,
+        })
+        bokehPass.enabled = false
+        composer.addPass(bokehPass)
+      }
+
+      gradePass = new ShaderPass(WarmSoftGradeShader)
+      outputPass = new OutputPass()
+
+      composer.addPass(gradePass)
+      composer.addPass(outputPass)
+
+      pipelineRef.current = { composer, gradePass, bloomPass, bokehPass }
+
+      gpuResourceRegistry.acquire(
+        'cinematic-color-grading-rt',
+        {
+          dispose: () => {
+            bloomPass?.dispose()
+            bokehPass?.dispose()
+            gradePass?.dispose()
+            outputPass?.dispose()
+            composer?.dispose()
+          },
+        },
+        {
+          type: 'render-target',
+          category: 'temporary',
+          owner: 'main-atrium',
+        },
+      )
+
+      gl.info.autoReset = false
+    } catch (err) {
+      console.warn('[CinematicColorGrading] Inisialisasi EffectComposer gagal, fallback ke render standar:', err)
+      bloomPass?.dispose()
+      bokehPass?.dispose()
+      gradePass?.dispose()
+      outputPass?.dispose()
+      composer?.dispose()
+      pipelineRef.current = null
+      gl.setRenderTarget(null)
+      onError()
+      invalidate()
+      return
+    }
 
     return () => {
       gl.info.autoReset = prevAutoReset
+      gl.setRenderTarget(null)
       pipelineRef.current = null
       gpuResourceRegistry.releaseResource('cinematic-color-grading-rt', 'main-atrium')
+      invalidate()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHighTier, gl, scene, camera])
@@ -285,7 +307,11 @@ function CinematicColorGradingComposer({
 
   useFrame((_, delta) => {
     const p = pipelineRef.current
-    if (!p) return
+    if (!p) {
+      gl.setRenderTarget(null)
+      gl.render(scene, camera)
+      return
+    }
 
     if (p.bokehPass) {
       const activeShot = shotRef.current

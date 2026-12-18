@@ -401,7 +401,10 @@ function MasterMuseumContent() {
             isIntroActive={isIntroActive}
             onCanvasReady={handleZone1CanvasReady}
           >
-            <WebGLErrorBoundary>
+            <WebGLErrorBoundary
+              retryLabel={quality !== 'low' ? 'Turunkan ke Grafis Rendah & Coba Lagi' : 'Muat Ulang'}
+              onRetry={quality !== 'low' ? () => setQuality('low') : undefined}
+            >
               <MuseumCanvas
                 sceneContent={
                   <>

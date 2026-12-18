@@ -254,7 +254,12 @@ class AssetCache {
     this.loadQueue = this.loadQueue.filter((item) => {
       if (item.tag === tag) {
         removed++
+        const entry = this.inFlightCallbacks.get(item.cacheKey)
         this.inFlightCallbacks.delete(item.cacheKey)
+        if (entry) {
+          const cancelErr = new Error('Prefetch cancelled')
+          entry.errorCallbacks.forEach((cb) => cb(cancelErr))
+        }
         return false
       }
       return true
