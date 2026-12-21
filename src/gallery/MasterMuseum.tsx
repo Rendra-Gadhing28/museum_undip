@@ -28,7 +28,7 @@ const Zone3Scene = lazy(() => import('./Zone3/Zone3').then((m) => ({ default: m.
 const Zone3HUD = lazy(() => import('./Zone3/Zone3').then((m) => ({ default: m.Zone3HUD })))
 
 export const ZONES_DATA: ZoneDisplayInfo[] = [
-  { id: 'zone1', title: 'Zona 1', subtitle: 'Sejarah & Rektorat', icon: '' },
+  { id: 'zone1', title: 'Zona 1', subtitle: 'Sejarah & Rektor', icon: '' },
   { id: 'zone2', title: 'Zona 2', subtitle: 'Riset & Transformasi', icon: '' },
   { id: 'zone3', title: 'Zona 3', subtitle: 'Inovasi & Masa Depan', icon: '' },
 ]

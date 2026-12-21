@@ -25,7 +25,7 @@ export interface NarrativeSlide {
 export const NARRATIVE_SLIDES: NarrativeSlide[] = [
   {
     heading: 'Ruang Sejarah Digital Universitas Diponegoro',
-    body: 'Menghadirkan perjalanan Universitas Diponegoro sejak prakarsa pendirian tahun 1956, kepemimpinan rektorat dari masa ke masa, hingga transformasi fisik menuju universitas riset berkelas dunia dalam diorama 3D interaktif.',
+    body: 'Menghadirkan perjalanan Universitas Diponegoro sejak prakarsa pendirian tahun 1956 dari masa ke masa, hingga transformasi fisik menuju universitas riset berkelas dunia dalam diorama 3D interaktif.',
   },
 ]
 

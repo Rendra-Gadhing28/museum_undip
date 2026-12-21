@@ -136,7 +136,7 @@ export const CHAPTERS: ChapterConfig[] = [
     title: 'Ruang Dharma Kepemimpinan',
     description:
       'Jejak pengabdian para rektor dalam menjaga marwah Tri Dharma Perguruan Tinggi.',
-    telemetryLabel: 'PINTU 03 • KEPEMIMPINAN REKTORAT',
+    telemetryLabel: 'PINTU 03 • KEPEMIMPINAN REKTOR',
     duration: 4.8,
     cameraPoints: [
       [13.8, 2.7, 12.0],

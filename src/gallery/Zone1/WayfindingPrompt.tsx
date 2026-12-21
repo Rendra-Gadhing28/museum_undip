@@ -65,8 +65,8 @@ export function WayfindingPrompt({
             >
               <span className="gr-btn-icon">•</span>
               <div className="gr-btn-text">
-                <strong>5 Pendiri & 13 Rektorat</strong>
-                <small>Sayap Kiri • 5 Tokoh Utama & 13 Rektorat</small>
+                <strong>5 Pendiri & 13 Rektor</strong>
+                <small>Sayap Kiri • 5 Tokoh Utama & 13 Rektor</small>
               </div>
             </button>
 

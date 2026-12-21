@@ -529,7 +529,7 @@ export function GalleryRoom03({
         <group position={[-halfW + 0.15, 4.4, 0]} rotation={[0, Math.PI / 2, 0]}>
           <mesh material={mats.bannerNavy} geometry={geos.sideBanner} />
           <Text position={[0, 0, 0.04]} fontSize={0.24} color={C.gold} anchorX="center" anchorY="middle">
-            KEPRESIDENAN &amp; REKTORAT UNIVERSITAS DIPONEGORO
+            KEPRESIDENAN &amp; REKTOR UNIVERSITAS DIPONEGORO
           </Text>
         </group>
 
@@ -569,7 +569,7 @@ export function GalleryRoom03({
         <group position={[halfW - 0.15, 4.4, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <mesh material={mats.bannerNavy} geometry={geos.sideBanner} />
           <Text position={[0, 0, 0.04]} fontSize={0.24} color={C.gold} anchorX="center" anchorY="middle">
-            KEPRESIDENAN &amp; REKTORAT UNIVERSITAS DIPONEGORO
+            KEPRESIDENAN &amp; REKTOR UNIVERSITAS DIPONEGORO
           </Text>
         </group>
 

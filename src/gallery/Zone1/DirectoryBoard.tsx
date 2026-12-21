@@ -146,7 +146,7 @@ function createDirectoryTexture(): THREE.CanvasTexture {
   const rightDoors = [
     { num: 'PINTU 05 (Lt. 2)', title: 'Puncak Jaya Wijaya', sub: 'Prestasi Nasional & Dunia', y: mapY + 30 },
     { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
-    { num: 'PINTU 03', title: 'Dharma Rektorat', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
+    { num: 'PINTU 03', title: 'Dharma Rektor', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
   ]
   rightDoors.forEach((d) => {
     ctx.fillStyle = '#182638'

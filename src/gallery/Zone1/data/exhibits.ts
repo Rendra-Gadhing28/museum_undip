@@ -201,7 +201,7 @@ export const UNDIP_LEADERSHIP_13: Founder[] = [
   // 6. Suroyo (1966–1976)
   {
     id: 'prof-suroyo',
-    name: 'Prof. Dr. dr. A. Suroyo',
+    name: 'Brigjen Dr. dr. A. Suroyo',
     title: 'Rektor Universitas Diponegoro 1966–1976',
     years: '1966–1976',
     tenure: '1966–1976',
@@ -370,7 +370,6 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     description: 'Dokumen pendirian badan hukum Yayasan Universitas Semarang yang menjadi pijakan awal kelahiran perguruan tinggi di Kota Semarang.',
     galleryImages: [
       '/assets/archives/akta_notaris_page_1.webp',
-      '/assets/archives/akta_notaris_page_5.webp',
     ],
     imagePath: '/assets/archives/akta_notaris_page_1.webp',
     fullContent: 'Akta Nomor 59 merupakan dokumen legalitas pendirian Yayasan Universitas Semarang yang disahkan di hadapan Wakil Notaris Raden Mas Soeprapto pada tanggal 21 Desember 1956, dan mulai berlaku sejak 4 Desember 1956.\n\nDokumen ini memuat ketentuan dasar pembentukan yayasan sampai dengan pasal mengenai susunan pengurus pertama atau para pendiri (The Founders) yang terdiri atas Ketua, Wakil Ketua, Panitera, Bendahara, serta para pembantu pengurus.\n\nKeberadaan Akta Nomor 59 menjadi tonggak administratif yang memungkinkan dibukanya Fakultas Hukum dan penyelenggaraan perkuliahan perdana Universitas Semarang pada awal tahun 1957.',
@@ -721,7 +720,7 @@ export const HISTORY_EXHIBITS: HistoryExhibit[] = [
     title: 'Kronologi Pengangkatan Rektor Universitas Diponegoro (1961–2019)',
     category: 'archive',
     period: '1961–2019',
-    shortLabel: 'Arsip SK Rektorat (1961–2019)',
+    shortLabel: 'Arsip SK Rektor (1961–2019)',
     description:
       'Dokumen arsip Kantor Kearsipan Universitas Diponegoro mengenai kronologi pengangkatan, pelantikan, pemberhentian, dan perpanjangan masa jabatan pimpinan Universitas Diponegoro tahun 1961–2019.',
     highlights: [

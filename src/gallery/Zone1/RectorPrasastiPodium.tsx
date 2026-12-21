@@ -146,7 +146,7 @@ export function RectorPrasastiPodium({
               anchorX="center"
               anchorY="middle"
             >
-              ARSIP REKTORAT
+              ARSIP REKTOR
             </Text>
             <Text
               position={[0, 0.025, 0.03]}

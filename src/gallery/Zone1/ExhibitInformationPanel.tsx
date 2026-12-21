@@ -394,7 +394,7 @@ export function ExhibitInformationPanel({
                     ? 'Pendiri Universitas Diponegoro'
                     : founderData?.id === 'prof-mr-imam-bardjo'
                     ? 'Presiden Universitas Diponegoro'
-                    : 'Rektorat Universitas Diponegoro')}
+                    : 'Rektor Universitas Diponegoro')}
                 {isHistory && historyData?.period}
                 {isMap && 'Pusat Utama Gedung Muladi Dome • Kawasan Tembalang'}
                 {isPodium && 'Simbol Wibawa & Nilai Perjuangan Diponegoro'}
@@ -568,7 +568,7 @@ export function ExhibitInformationPanel({
                           ? 'Pendiri Undip'
                           : founderData.id === 'prof-mr-imam-bardjo'
                           ? 'Presiden Universitas'
-                          : 'Rektorat Undip'}
+                          : 'Rektor Undip'}
                       </td>
                     </tr>
                   </tbody>
