@@ -1866,5 +1866,171 @@
         "codec": "uastc"
       }
     }
+  },
+  "/textures/pbr/metal-anodized-black/color.webp": {
+    "url": "/textures/pbr-ktx2/metal-anodized-black-color-1024.3fd8879636.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-color-1024.3fd8879636.ktx2",
+        "bytes": 98989,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-color-1024.3fd8879636.ktx2",
+        "bytes": 98989,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-color-512.b9c63013e8.ktx2",
+        "bytes": 21575,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/metal-anodized-black/normal.webp": {
+    "url": "/textures/pbr-ktx2/metal-anodized-black-normal-1024.4a88e0b049.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-normal-1024.4a88e0b049.ktx2",
+        "bytes": 341759,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-normal-1024.4a88e0b049.ktx2",
+        "bytes": 341759,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/metal-anodized-black/roughness.webp": {
+    "url": "/textures/pbr-ktx2/metal-anodized-black-roughness-1024.6312a412bd.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-roughness-1024.6312a412bd.ktx2",
+        "bytes": 538709,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-roughness-1024.6312a412bd.ktx2",
+        "bytes": 538709,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/metal-anodized-black/metalness.webp": {
+    "url": "/textures/pbr-ktx2/metal-anodized-black-metalness-1024.3dfcc2d62f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-metalness-1024.3dfcc2d62f.ktx2",
+        "bytes": 5249,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/metal-anodized-black-metalness-1024.3dfcc2d62f.ktx2",
+        "bytes": 5249,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-oak-natural/color.webp": {
+    "url": "/textures/pbr-ktx2/wood-oak-natural-color-1024.0d4e36446c.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-color-1024.0d4e36446c.ktx2",
+        "bytes": 175091,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-color-1024.0d4e36446c.ktx2",
+        "bytes": 175091,
+        "w": 1024,
+        "h": 1024,
+        "codec": "etc1s"
+      },
+      "low": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-color-512.47c80c50c3.ktx2",
+        "bytes": 51418,
+        "w": 512,
+        "h": 512,
+        "codec": "etc1s"
+      }
+    }
+  },
+  "/textures/pbr/wood-oak-natural/normal.webp": {
+    "url": "/textures/pbr-ktx2/wood-oak-natural-normal-1024.3214c2e24f.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-normal-1024.3214c2e24f.ktx2",
+        "bytes": 391729,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-normal-1024.3214c2e24f.ktx2",
+        "bytes": 391729,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-oak-natural/ao.webp": {
+    "url": "/textures/pbr-ktx2/wood-oak-natural-ao-1024.d53dd27da3.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-ao-1024.d53dd27da3.ktx2",
+        "bytes": 118949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-ao-1024.d53dd27da3.ktx2",
+        "bytes": 118949,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
+  },
+  "/textures/pbr/wood-oak-natural/roughness.webp": {
+    "url": "/textures/pbr-ktx2/wood-oak-natural-roughness-1024.deeb71b7f6.ktx2",
+    "variants": {
+      "mid": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-roughness-1024.deeb71b7f6.ktx2",
+        "bytes": 646016,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      },
+      "high": {
+        "url": "/textures/pbr-ktx2/wood-oak-natural-roughness-1024.deeb71b7f6.ktx2",
+        "bytes": 646016,
+        "w": 1024,
+        "h": 1024,
+        "codec": "uastc"
+      }
+    }
   }
 }

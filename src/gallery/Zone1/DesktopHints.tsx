@@ -16,6 +16,9 @@ export function DesktopHints() {
       <span>klik & geser / klik kanan putar kamera</span>
       <span>gulir perbesar kamera</span>
       <span>
+        <kbd>V</kbd> 1st / 3rd POV
+      </span>
+      <span>
         <kbd>N</kbd> kunci / lepas kursor
       </span>
       <span>

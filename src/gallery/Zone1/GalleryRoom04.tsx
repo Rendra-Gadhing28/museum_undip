@@ -8,6 +8,10 @@ import { PortalDoor } from './PortalDoor'
 import { RoomIntroBoard } from './RoomIntroBoard'
 import { HeritageWallSconce } from './ParallelDecorativeLights'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
+import {
+  ClassicalArchwaySurround,
+  ClassicalWallPanelMolding,
+} from './shared/ClassicalArchitecturalDetails'
 import { assetCache } from './cache'
 import { useGraphicsQuality } from '../graphics'
 import { Room04Architecture } from './Room04Architecture'
@@ -396,6 +400,16 @@ export function GalleryRoom04({
       <mesh position={[halfW, roomH / 2, 0]} rotation={[0, -Math.PI / 2, 0]} material={room04Mats.wall} geometry={geos.sideWall} />
       {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
       <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={room04Mats.wall} geometry={geos.frontWallCutout} />
+      <ClassicalArchwaySurround position={[0, 0, zFront - 0.02]} rotationY={Math.PI} />
+      {[-1, 1].map((side) => (
+        <ClassicalWallPanelMolding
+          key={`r4-front-panel-${side}`}
+          position={[side * 5.2, 2.95, zFront - 0.02]}
+          rotationY={Math.PI}
+          width={2.2}
+          height={2.4}
+        />
+      ))}
 
       {/* Sconce Modern Paralel di Dinding Kiri & Kanan */}
       {[-1, 1].map((side) =>

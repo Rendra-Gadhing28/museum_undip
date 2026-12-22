@@ -26,7 +26,7 @@ interface PreviewAvatarProps {
 }
 
 const ENTRANCE_RISE = 0.42 // naik dari bawah ke garis lantai
-const ENTRANCE_SETTLE = 0.6 // meredam pantulan setelah mendarat
+const ENTRANCE_SETTLE = 0.3 // meredam pantulan setelah mendarat
 const ENTRANCE_DURATION = ENTRANCE_RISE + ENTRANCE_SETTLE
 const CLOCKWISE_SPIN_SPEED = 0.45
 const BASE_PREVIEW_SCALE = 0.78
@@ -163,7 +163,7 @@ function PreviewAvatarModel({
           const list = Array.isArray(mat) ? mat : mat ? [mat] : []
           for (const m of list) {
             if (m.userData?.__previewCloned === true) {
-              m.opacity = rise
+              m.opacity = 0.25 + 0.75 * rise // langsung samar saat muncul, bukan dari 0
             }
           }
         }

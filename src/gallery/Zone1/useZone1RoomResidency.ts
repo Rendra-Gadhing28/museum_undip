@@ -61,11 +61,13 @@ export function useZone1RoomResidency({
   activeRoomId,
   targetRoomId,
   isAtriumActive,
+  isTourPlaying = false,
   readyRooms,
 }: {
   activeRoomId: Zone1RoomId | null
   targetRoomId: Zone1RoomId | 'main-atrium' | null
   isAtriumActive: boolean
+  isTourPlaying?: boolean
   readyRooms: Partial<Record<Zone1RoomId, boolean>>
 }) {
   const { quality } = useGraphicsQuality()
@@ -159,7 +161,7 @@ export function useZone1RoomResidency({
         continue
       }
 
-      if (!isAtriumActive || cfg.preloadRadius <= 0) {
+      if (!isAtriumActive || isTourPlaying || cfg.preloadRadius <= 0) {
         if (phase === 'PRELOADING') {
           progressiveLoader.cancelPrefetch(id)
           next[id] = 'PROXY'

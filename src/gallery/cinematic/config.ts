@@ -83,10 +83,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room1',
     chapterNumber: 1,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Prakarsa Undip For All',
+    title: 'Gallery Prakarsa Undip For All',
     description:
       'Narasi berdirinya Undip, Akta Yayasan 1956, SK 1960, PP 1961, dan Prasasti The Founders.',
-    telemetryLabel: 'PINTU 01 • PRAKARSA & PENEGERIAN (1956–1961)',
+    telemetryLabel: 'GALLERY 01 • PRAKARSA & PENEGERIAN (1956–1961)',
     duration: 4.5,
     cameraPoints: [
       [0, 2.7, 15.5],
@@ -108,10 +108,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room2',
     chapterNumber: 2,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Patriotisme Diponegoro',
+    title: 'Gallery Patriotisme Diponegoro',
     description:
       'Nilai jujur, berani, adil serta amanat Presiden Soekarno pada peresmian 1960.',
-    telemetryLabel: 'PINTU 02 • PATRIOTISME & AMANAT SOEKARNO',
+    telemetryLabel: 'GALLERY 02 • PATRIOTISME & AMANAT SOEKARNO',
     duration: 4.8,
     cameraPoints: [
       [-13.8, 2.7, 20.0],
@@ -133,10 +133,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room3',
     chapterNumber: 3,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Dharma Kepemimpinan',
+    title: 'Gallery Dharma Kepemimpinan',
     description:
       'Jejak pengabdian para rektor dalam menjaga marwah Tri Dharma Perguruan Tinggi.',
-    telemetryLabel: 'PINTU 03 • KEPEMIMPINAN REKTOR',
+    telemetryLabel: 'GALLERY 03 • KEPEMIMPINAN REKTOR',
     duration: 4.8,
     cameraPoints: [
       [13.8, 2.7, 12.0],
@@ -158,10 +158,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room4',
     chapterNumber: 4,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Widya Puraya',
+    title: 'Gallery Widya Puraya',
     description:
       'Maket ikonik dan transformasi kawasan kampus dari Pleburan hingga Tembalang.',
-    telemetryLabel: 'PINTU 04 • PLEBURAN–TEMBALANG',
+    telemetryLabel: 'GALLERY 04 • PLEBURAN–TEMBALANG',
     duration: 4.8,
     cameraPoints: [
       [-13.8, 2.7, 4.0],
@@ -183,10 +183,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'room5',
     chapterNumber: 5,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Ruang Puncak Jaya Wijaya',
+    title: 'Gallery Puncak Jaya Wijaya',
     description:
       'Pencapaian puncak, Muladi Dome, dan prestasi Undip tingkat nasional hingga internasional.',
-    telemetryLabel: 'PINTU 05 • BALKON MEZZANINE LANTAI 2',
+    telemetryLabel: 'GALLERY 05 • BALKON MEZZANINE LANTAI 2',
     duration: 5.4,
     cameraPoints: [
       [13.8, 2.7, -4.0],
@@ -208,10 +208,10 @@ export const CHAPTERS: ChapterConfig[] = [
     id: 'epilogue',
     chapterNumber: null,
     totalTechChapters: TOTAL_TECH_CHAPTERS,
-    title: 'Memasuki Ruang Pameran',
+    title: 'Memasuki Gallery Pameran',
     description:
-      'Menyusuri diorama sejarah dari Ruang 01 hingga Ruang 05 secara sinematik.',
-    telemetryLabel: 'TUR RUANG 01–05 • MULAI',
+      'Menyusuri diorama sejarah dari Gallery 01 hingga Gallery 05 secara sinematik.',
+    telemetryLabel: 'TUR GALLERY 01–05 • MULAI',
     duration: 3.6,
     cameraPoints: [
       [-11.2, 7.0, -18.0],

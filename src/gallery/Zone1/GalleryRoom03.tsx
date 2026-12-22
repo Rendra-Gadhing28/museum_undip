@@ -9,6 +9,12 @@ import { RoomIntroBoard } from './RoomIntroBoard'
 import { RectorPrasastiPodium } from './RectorPrasastiPodium'
 import { buildRectorBookExhibit } from './data/rectorBookHistory'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
+import {
+  ClassicalArchwaySurround,
+  ClassicalCeilingRibs,
+  ClassicalPerimeterCornice,
+  ClassicalWallPanelMolding,
+} from './shared/ClassicalArchitecturalDetails'
 import { assetCache } from './cache'
 
 interface GalleryRoom03Props {
@@ -463,6 +469,7 @@ export function GalleryRoom03({
 
       {/* Dinding Depan (Arah Pintu Keluar dengan bukaan lengkung 3.10m x 4.80m) */}
       <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.navyWall} geometry={geos.frontWallCutout} />
+      <ClassicalArchwaySurround position={[0, 0, zFront - 0.02]} rotationY={Math.PI} />
       {[-1, 1].map((side) => {
         const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
         const sideW = halfW - halfOpen
@@ -471,6 +478,12 @@ export function GalleryRoom03({
           <group key={`r3-front-trim-${side}`}>
             <mesh position={[sideX, 0.6, zFront - 0.04]} rotation={[0, Math.PI, 0]} material={mats.walnutWainscot} geometry={geos.frontWainscotSide} />
             <mesh position={[sideX, 1.22, zFront - 0.08]} rotation={[0, Math.PI, 0]} material={mats.goldTrim} geometry={geos.frontTrimSide} />
+            <ClassicalWallPanelMolding
+              position={[side * 5.0, 2.95, zFront - 0.02]}
+              rotationY={Math.PI}
+              width={2.2}
+              height={2.2}
+            />
           </group>
         )
       })}
@@ -634,6 +647,13 @@ export function GalleryRoom03({
 
       {/* 7. Plafon Elegan Navy-Gelap + Deretan Downlight LED Terang & Cove Hangat */}
       <mesh position={[0, roomH, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilingSurface} geometry={geos.ceiling} />
+      <ClassicalPerimeterCornice roomWidth={roomW} roomLength={roomL} yTop={roomH - 0.02} />
+      <ClassicalCeilingRibs
+        roomWidth={roomW}
+        roomLength={roomL}
+        yCeiling={roomH}
+        ribZPositions={[-6.3, -2.1, 2.1, 6.3]}
+      />
       {/* Cornice Sepanjang Sisi Kiri & Kanan */}
       <mesh position={[-halfW + 0.35, roomH - 0.2, 0]} material={mats.ivoryCornice} geometry={geos.cornice} />
       <mesh position={[halfW - 0.35, roomH - 0.2, 0]} material={mats.ivoryCornice} geometry={geos.cornice} />

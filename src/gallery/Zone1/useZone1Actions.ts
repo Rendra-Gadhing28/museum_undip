@@ -309,7 +309,8 @@ export function useZone1Actions() {
 
   const handleEnterRoom = useCallback(
     (roomId: Zone1RoomId) => {
-      if (draggedRef.current || !canTap('room')) return
+      draggedRef.current = false
+      if (!canTap('room')) return
       if (useZone1Store.getState().transitionPhase !== 'IDLE') return
       const portal = ZONE1_PORTAL_DOORS.find((p) => p.id === roomId)
       if (!portal) return
@@ -394,7 +395,8 @@ export function useZone1Actions() {
   ])
 
   const handleExitRoom = useCallback(() => {
-    if (draggedRef.current || !canTap('room')) return
+    draggedRef.current = false
+    if (!canTap('room')) return
     const state = useZone1Store.getState()
     if (state.transitionPhase !== 'IDLE') return
     if (!state.activeRoomId) {

@@ -55,8 +55,8 @@ export interface Zone1PortalDoor {
 export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   {
     id: 'yayasan-pendiri',
-    doorNumber: 'RUANG 01',
-    title: 'Ruang Prakarsa Undip For All',
+    doorNumber: 'GALLERY 01',
+    title: 'Gallery Prakarsa Undip For All',
     subtitle: 'Berdirinya Undip, Akta 1956, SK 1960 & PP 1961',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, 20.0],
@@ -73,8 +73,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   },
   {
     id: 'penegerian-soekarno',
-    doorNumber: 'RUANG 02',
-    title: 'Ruang Patriotisme Diponegoro',
+    doorNumber: 'GALLERY 02',
+    title: 'Gallery Patriotisme Diponegoro',
     subtitle: 'Jujur, Berani, Adil & Amanat Presiden Soekarno',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, 12.0],
@@ -89,8 +89,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   },
   {
     id: 'rektorat-pimpinan',
-    doorNumber: 'RUANG 03',
-    title: 'Ruang Dharma Kepemimpinan',
+    doorNumber: 'GALLERY 03',
+    title: 'Gallery Dharma Kepemimpinan',
     subtitle: 'Jejak Kepemimpinan Rektor Undip',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 0, 4.0],
@@ -102,8 +102,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   },
   {
     id: 'pembangunan-kampus',
-    doorNumber: 'RUANG 04',
-    title: 'Ruang Widya Puraya',
+    doorNumber: 'GALLERY 04',
+    title: 'Gallery Widya Puraya',
     subtitle: 'Maket Ikonik Pleburan & Tembalang',
     wall: 'right',
     position: [HALL.halfWidth - 0.04, 0, -4.0],
@@ -122,8 +122,8 @@ export const ZONE1_PORTAL_DOORS: Zone1PortalDoor[] = [
   },
   {
     id: 'muladi-dome',
-    doorNumber: 'RUANG 05',
-    title: 'Ruang Puncak Jaya Wijaya',
+    doorNumber: 'GALLERY 05',
+    title: 'Gallery Puncak Jaya Wijaya',
     subtitle: 'Pencapaian & Prestasi Nasional serta Internasional Undip',
     wall: 'left',
     position: [-(HALL.halfWidth - 0.04), 4.8, -18.0],

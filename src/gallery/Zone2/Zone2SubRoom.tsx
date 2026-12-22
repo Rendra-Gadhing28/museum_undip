@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
 import { assetCache } from '../Zone1/cache'
-import { Bookshelf } from '../Zone1/MuseumFurniture'
+import { GlassDisplayCabinet } from '../shared/GlassDisplayCabinet'
+import { GlassCabinetExhibitionCollection } from '../shared/GlassCabinetExhibitionCollection'
 import { ZONE2_PALETTE } from './layout'
 import {
   computeZone2SubRoomDimensions,
@@ -239,11 +240,27 @@ export function Zone2SubRoom({
         />
       )}
 
-      {/* 7. Wall Sconces & Historic Bookshelves */}
+      {/* 7. Wall Sconces & Glass Display Cabinets */}
       <HistoricalWallSconce position={[-(halfWidth - 0.12), 3.3, zBack + 2.2]} rotationY={Math.PI / 2} isMobile={isMobile} />
       <HistoricalWallSconce position={[halfWidth - 0.12, 3.3, zBack + 2.2]} rotationY={-Math.PI / 2} isMobile={isMobile} />
-      <Bookshelf position={[-(halfWidth - 1.5), 0, zBack + 0.7]} rotationY={0} />
-      <Bookshelf position={[halfWidth - 1.5, 0, zBack + 0.7]} rotationY={0} />
+      <GlassDisplayCabinet
+        name={`Zone2SubCabinetWest-${portal.id}`}
+        position={[-(halfWidth - 1.85), 0, zBack + 0.72]}
+        rotationY={0}
+        isHovered={hoveredId === `Zone2SubCabinetWest-${portal.id}`}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
+      <GlassDisplayCabinet
+        name={`Zone2SubCabinetEast-${portal.id}`}
+        position={[halfWidth - 1.85, 0, zBack + 0.72]}
+        rotationY={0}
+        isHovered={hoveredId === `Zone2SubCabinetEast-${portal.id}`}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
 
       {/* 8. Exit Historical Portal Door (Back to Zone 2 Base Zone Hall) */}
       <HistoricalPortalDoor

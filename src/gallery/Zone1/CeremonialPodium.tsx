@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CeremonialPodiumProps } from './types'
+import { museumAudio } from '../audio'
 const UNDIP_PROFILE_VIDEO_URL = '/video/undip-profile.mp4'
 // Sumber asli sudah 960x540 @ 399 kbps (12.72 MB); pakai URL yang sama agar tidak ada request 404
 const UNDIP_PROFILE_VIDEO_720_URL = UNDIP_PROFILE_VIDEO_URL
@@ -14,6 +16,9 @@ import {
 import { HALL } from './layout'
 import { assetCache } from './cache'
 import { MaterialLibrary, useGraphicsQuality } from '../graphics'
+
+const TV_AUDIO_MAX_RANGE_METERS = 20
+const _tvAudioWorldPos = new THREE.Vector3()
 
 /**
  * Modern Architectural LED Ring Pendant Chandelier
@@ -197,6 +202,8 @@ export function CeremonialPodium({
   const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null)
   const [posterTexture, setPosterTexture] = useState<THREE.Texture | null>(null)
   const videoElRef = useRef<HTMLVideoElement | null>(null)
+  const tvScreenRef = useRef<THREE.Mesh | null>(null)
+  const audioUnlockedRef = useRef(false)
 
   useEffect(() => {
     if (!showBoardVideo) return
@@ -223,10 +230,26 @@ export function CeremonialPodium({
     video.preload = 'none'
     video.muted = true
     video.defaultMuted = true
+    video.volume = 0
     video.loop = true
     video.playsInline = true
     video.crossOrigin = 'anonymous'
     videoElRef.current = video
+
+    const tryUnmuteOnGesture = () => {
+      audioUnlockedRef.current = true
+      if (!museumAudio.isMuted() && videoElRef.current === video) {
+        video.muted = false
+      }
+    }
+    window.addEventListener('pointerdown', tryUnmuteOnGesture, { once: true })
+    window.addEventListener('keydown', tryUnmuteOnGesture, { once: true })
+
+    const unsubscribeAudio = museumAudio.subscribe((isMuted) => {
+      if (videoElRef.current === video) {
+        video.muted = isMuted || !audioUnlockedRef.current
+      }
+    })
 
     const handleError = () => {
       if (!triedFallback) {
@@ -250,6 +273,9 @@ export function CeremonialPodium({
     }
 
     return () => {
+      window.removeEventListener('pointerdown', tryUnmuteOnGesture)
+      window.removeEventListener('keydown', tryUnmuteOnGesture)
+      unsubscribeAudio()
       video.removeEventListener('error', handleError)
       videoElRef.current = null
       video.pause()
@@ -274,6 +300,40 @@ export function CeremonialPodium({
     document.addEventListener('visibilitychange', syncPause)
     return () => document.removeEventListener('visibilitychange', syncPause)
   }, [isVideoPaused, showBoardVideo])
+
+  // Spatial audio attenuation for Papan TV UNDIP (max range 20m)
+  useFrame(({ camera }) => {
+    const video = videoElRef.current
+    if (!video || !showBoardVideo || quality === 'low') return
+
+    if (isVideoPaused || document.hidden || museumAudio.isMuted()) {
+      if (video.volume !== 0) video.volume = 0
+      if (!video.muted) video.muted = true
+      return
+    }
+
+    if (tvScreenRef.current) {
+      tvScreenRef.current.getWorldPosition(_tvAudioWorldPos)
+    } else {
+      _tvAudioWorldPos.set(position[0], position[1] + 2.2, position[2] + 0.24)
+    }
+
+    const dist = camera.position.distanceTo(_tvAudioWorldPos)
+    if (dist >= TV_AUDIO_MAX_RANGE_METERS) {
+      if (video.volume !== 0) video.volume = 0
+      return
+    }
+
+    if (audioUnlockedRef.current && video.muted) {
+      video.muted = false
+    }
+
+    const norm = THREE.MathUtils.clamp(1 - dist / TV_AUDIO_MAX_RANGE_METERS, 0, 1)
+    const targetVolume = Math.pow(norm, 1.5)
+    if (Math.abs(video.volume - targetVolume) > 0.01) {
+      video.volume = targetVolume
+    }
+  })
   const wallTitleTexture = useMemo(() => createUndipWallTypographyTexture(), [])
   const indoFlagTexture = useMemo(() => createIndonesianFlagTexture(), [])
   const undipFlagTexture = useMemo(() => createUndipFlagTexture(), [])
@@ -686,7 +746,7 @@ export function CeremonialPodium({
 
             {/* 3. VIDEO SHORT UNDIP (POSTER FALLBACK DI LOW) */}
             {showBoardVideo && (videoTexture || posterTexture) && (
-              <mesh position={[0, 0, 0.05]}>
+              <mesh ref={tvScreenRef} position={[0, 0, 0.05]}>
                 <planeGeometry args={[16.0, 5.4]} />
                 <meshBasicMaterial map={videoTexture ?? posterTexture!} toneMapped={false} />
               </mesh>

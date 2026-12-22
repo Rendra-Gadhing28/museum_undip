@@ -4,7 +4,8 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import type { Founder, HistoryExhibit } from './data/exhibits'
 import { SalonItem } from './HistoryArchivesWing'
-import { Bookshelf } from './MuseumFurniture'
+import { GlassDisplayCabinet } from '../shared/GlassDisplayCabinet'
+import { GlassCabinetExhibitionCollection } from '../shared/GlassCabinetExhibitionCollection'
 import { computeSubRoomDimensions } from './subRooms'
 import { assetCache } from './cache'
 import { getRoom01NeutralMaterials } from './room01/room01Materials'
@@ -184,9 +185,25 @@ export function GalleryRoom01({
         onHover={onHover}
       />
 
-      {/* Archival Bookshelves Flanking Rear Center Wall (clear of dado rail) */}
-      <Bookshelf position={[-7.2, 0, zBack + 0.48]} rotationY={0} />
-      <Bookshelf position={[7.2, 0, zBack + 0.48]} rotationY={0} />
+      {/* Glass Display Cabinets Flanking Rear Center Wall (clear of pilasters & dado rail) */}
+      <GlassDisplayCabinet
+        name="Room01DisplayCabinetWest"
+        position={[-7.0, 0, zBack + 0.65]}
+        rotationY={0}
+        isHovered={hoveredId === 'Room01DisplayCabinetWest'}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
+      <GlassDisplayCabinet
+        name="Room01DisplayCabinetEast"
+        position={[7.0, 0, zBack + 0.65]}
+        rotationY={0}
+        isHovered={hoveredId === 'Room01DisplayCabinetEast'}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
 
       {/* ============================================================
           F. LEFT WALL EXHIBITION (4 Historical Archive Frames in Arched Bays)

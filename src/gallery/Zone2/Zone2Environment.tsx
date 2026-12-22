@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
-import { Bookshelf } from '../Zone1/MuseumFurniture'
+import { GlassDisplayCabinet } from '../shared/GlassDisplayCabinet'
+import { GlassCabinetExhibitionCollection } from '../shared/GlassCabinetExhibitionCollection'
 import { assetCache } from '../Zone1/cache'
 import {
   ZONE2_DIRECTORY_POS,
@@ -410,9 +411,25 @@ export function Zone2Environment({
         onHover={onHover}
       />
 
-      {/* Reused Historic Library Bookshelves in rear corners */}
-      <Bookshelf position={[-9.2, 0, ZONE2_HALL.zBack + 0.72]} rotationY={0} />
-      <Bookshelf position={[9.2, 0, ZONE2_HALL.zBack + 0.72]} rotationY={0} />
+      {/* Glass Display Cabinets in rear corners */}
+      <GlassDisplayCabinet
+        name="Zone2HallDisplayCabinetWest"
+        position={[-9.2, 0, ZONE2_HALL.zBack + 0.72]}
+        rotationY={0}
+        isHovered={hoveredId === 'Zone2HallDisplayCabinetWest'}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
+      <GlassDisplayCabinet
+        name="Zone2HallDisplayCabinetEast"
+        position={[9.2, 0, ZONE2_HALL.zBack + 0.72]}
+        rotationY={0}
+        isHovered={hoveredId === 'Zone2HallDisplayCabinetEast'}
+        onHover={onHover}
+      >
+        <GlassCabinetExhibitionCollection />
+      </GlassDisplayCabinet>
 
       {/* ================================================================
           8. HISTORIC COFFERED CEILING & CHANDELIER

@@ -21,6 +21,7 @@ export function AudioToggleButton() {
   return (
     <button
       type="button"
+      className="gr-audio-toggle-btn"
       onClick={handleToggle}
       title={muted ? 'Nyalakan Efek Suara' : 'Matikan Efek Suara'}
       aria-label={muted ? 'Nyalakan efek suara' : 'Matikan efek suara'}
