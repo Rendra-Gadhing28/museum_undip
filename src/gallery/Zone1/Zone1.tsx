@@ -314,6 +314,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
     activeRoomId,
     targetRoomId,
     isAtriumActive,
+    isTourPlaying,
     readyRooms,
   })
 
@@ -672,7 +673,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
             )}
 
             {/* Predictive Prefetcher: Prepares Room 01 only when visitor approaches or hovers its portal */}
-            {!isIntroActive && hasEnteredMuseum && (
+            {!isIntroActive && !isTourPlaying && hasEnteredMuseum && (
               <PredictivePrefetcher
                 avatarPosRef={avatarPosRef}
                 active={isAtriumActive}
@@ -769,7 +770,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               ? roomResidency.isVisible('yayasan-pendiri') || targetRoomId === 'yayasan-pendiri'
               : isRoom01Active ||
                 targetRoomId === 'yayasan-pendiri' ||
-                (isAtriumActive && visiblePreviewRooms['yayasan-pendiri'])
+                (isAtriumActive && !isTourPlaying && visiblePreviewRooms['yayasan-pendiri'])
           }
           mounted={isRoom01Mounted}
           clipPlane={previewClipPlanes.r1}
@@ -812,7 +813,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               ? roomResidency.isVisible('penegerian-soekarno') || targetRoomId === 'penegerian-soekarno'
               : isRoom02Active ||
                 targetRoomId === 'penegerian-soekarno' ||
-                (isAtriumActive && visiblePreviewRooms['penegerian-soekarno'])
+                (isAtriumActive && !isTourPlaying && visiblePreviewRooms['penegerian-soekarno'])
           }
           mounted={isRoom02Mounted}
           clipPlane={previewClipPlanes.r2}
@@ -850,7 +851,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               ? roomResidency.isVisible('rektorat-pimpinan') || targetRoomId === 'rektorat-pimpinan'
               : isRoom03Active ||
                 targetRoomId === 'rektorat-pimpinan' ||
-                (isAtriumActive && visiblePreviewRooms['rektorat-pimpinan'])
+                (isAtriumActive && !isTourPlaying && visiblePreviewRooms['rektorat-pimpinan'])
           }
           mounted={isRoom03Mounted}
           clipPlane={previewClipPlanes.r3}
@@ -888,7 +889,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               ? roomResidency.isVisible('pembangunan-kampus') || targetRoomId === 'pembangunan-kampus'
               : isRoom04Active ||
                 targetRoomId === 'pembangunan-kampus' ||
-                (isAtriumActive && visiblePreviewRooms['pembangunan-kampus'])
+                (isAtriumActive && !isTourPlaying && visiblePreviewRooms['pembangunan-kampus'])
           }
           mounted={isRoom04Mounted}
           clipPlane={previewClipPlanes.r4}
@@ -926,7 +927,7 @@ export function Zone1Scene({ onIntroStateChange, skipPreloader = false }: Zone1S
               ? roomResidency.isVisible('muladi-dome') || targetRoomId === 'muladi-dome'
               : isRoom05Active ||
                 targetRoomId === 'muladi-dome' ||
-                (isAtriumActive && visiblePreviewRooms['muladi-dome'])
+                (isAtriumActive && !isTourPlaying && visiblePreviewRooms['muladi-dome'])
           }
           mounted={isRoom05Mounted}
         >
@@ -1033,6 +1034,8 @@ export function Zone1HUD() {
     transitionPhase,
     targetRoomId,
     transitionError,
+    cameraMode,
+    setCameraMode,
   } = useZone1Store()
   const {
     handleSelectFounder,
@@ -1149,8 +1152,50 @@ export function Zone1HUD() {
         visible={!isIntroActive && !roomCinematicActive && hasEnteredMuseum && !activePortal}
       />
 
-      {/* Tombol Efek Suara (SFX) di Pojok Kanan Atas */}
-      {!isIntroActive && !roomCinematicActive && <AudioToggleButton />}
+      {/* Tombol Efek Suara (SFX) & Mode Kamera POV di Pojok Kanan Atas */}
+      {!isIntroActive && !roomCinematicActive && (
+        <>
+          <button
+            type="button"
+            onClick={() => setCameraMode(cameraMode === 'first' ? 'third' : 'first')}
+            title="Ganti Mode Kamera (V)"
+            aria-label="Ganti Mode Kamera First-POV atau Third-Person"
+            style={{
+              position: 'fixed',
+              top: '16px',
+              right: '70px',
+              zIndex: 60,
+              background: 'rgba(15, 23, 42, 0.78)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(212, 175, 55, 0.45)',
+              color: '#f8fafc',
+              borderRadius: '999px',
+              padding: '8px 14px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              letterSpacing: '0.03em',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>{cameraMode === 'first' ? '1st POV' : '3rd POV'}</span>
+            <kbd
+              style={{
+                fontSize: '0.68rem',
+                padding: '1px 5px',
+                borderRadius: '4px',
+                background: 'rgba(212, 175, 55, 0.2)',
+                color: '#fde68a',
+              }}
+            >
+              V
+            </kbd>
+          </button>
+          <AudioToggleButton />
+        </>
+      )}
 
       {/* Subtle Desktop Hints */}
       {!isIntroActive && !roomCinematicActive && !isMobile && <DesktopHints />}
@@ -1205,7 +1250,9 @@ export function Zone1HUD() {
             {currentShot && (
               <div className="cinematic-caption-wrap" key={currentShot.id}>
                 <div className="cinematic-caption-meta">
-                  <span className="cinematic-chapter-badge">GALLERY 1</span>
+                  <span className="cinematic-chapter-badge">
+                    {roomMeta?.doorNumber ?? 'GALLERY 1'}
+                  </span>
                 </div>
                 <h2 className="cinematic-caption-title">
                   {roomMeta ? roomMeta.title : currentShot.title}

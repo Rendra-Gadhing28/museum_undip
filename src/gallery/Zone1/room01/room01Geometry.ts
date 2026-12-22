@@ -1,6 +1,7 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { applyWorldBoxUVs } from '../atrium/geometry/uvUtils'
+
+import { createSculptedCorinthianCapitalGeometry } from '../shared/ClassicalArchitecturalDetails'
 
 /**
  * Semicircular classical archivolt molding centered at springing line (y = 0),
@@ -83,64 +84,7 @@ export function createPilasterCapitalGeometry(
   height = 0.56,
   shaftDepth = 0.24,
 ): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = []
-  const mat = new THREE.Matrix4()
-  const q = new THREE.Quaternion()
-  const pos = new THREE.Vector3()
-  const scl = new THREE.Vector3(1, 1, 1)
-
-  const pushBox = (
-    w: number,
-    h: number,
-    d: number,
-    px: number,
-    py: number,
-    pz: number,
-  ) => {
-    const g = new THREE.BoxGeometry(w, h, d)
-    const nonIdx = g.toNonIndexed()
-    g.dispose()
-    q.identity()
-    pos.set(px, py, pz)
-    mat.compose(pos, q, scl)
-    nonIdx.applyMatrix4(mat)
-    nonIdx.deleteAttribute('uv')
-    parts.push(nonIdx)
-  }
-
-  // 1. Necking astragal
-  pushBox(shaftWidth + 0.06, height * 0.09, shaftDepth + 0.04, 0, height * 0.045, 0)
-
-  // 2. Lower calathus bell
-  pushBox(shaftWidth + 0.04, height * 0.34, shaftDepth + 0.03, 0, height * 0.26, 0)
-
-  // 3. Upper flared echinus / leaf crown
-  pushBox(shaftWidth + 0.12, height * 0.28, shaftDepth + 0.08, 0, height * 0.57, 0.015)
-
-  // 4. Stylized corner volute bolsters (left & right)
-  const voluteOffset = (shaftWidth + 0.14) / 2
-  const cyl = new THREE.CylinderGeometry(height * 0.11, height * 0.11, shaftDepth + 0.1, 12)
-  const cylNonIdx = cyl.toNonIndexed()
-  cyl.dispose()
-  cylNonIdx.deleteAttribute('uv')
-  for (const side of [-1, 1]) {
-    const c = cylNonIdx.clone()
-    q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
-    pos.set(side * voluteOffset, height * 0.68, 0.02)
-    mat.compose(pos, q, scl)
-    c.applyMatrix4(mat)
-    parts.push(c)
-  }
-  cylNonIdx.dispose()
-
-  // 5. Abacus necking & stepped abacus cap
-  pushBox(shaftWidth + 0.18, height * 0.12, shaftDepth + 0.11, 0, height * 0.77, 0.02)
-  pushBox(shaftWidth + 0.24, height * 0.16, shaftDepth + 0.15, 0, height * 0.92, 0.03)
-
-  const merged = mergeGeometries(parts, false)
-  parts.forEach((p) => p.dispose())
-  merged.computeVertexNormals()
-  return applyWorldBoxUVs(merged, 1.0)
+  return createSculptedCorinthianCapitalGeometry(shaftWidth, height, shaftDepth)
 }
 
 /**

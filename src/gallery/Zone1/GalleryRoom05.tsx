@@ -11,6 +11,14 @@ import { RoomIntroBoard } from './RoomIntroBoard'
 import { SubRoomLighting } from './SubRoomLighting'
 import { HeritageWallSconce, ParallelDecorativeLights } from './ParallelDecorativeLights'
 import { ARCHWAY_DIMENSIONS } from './atrium/archwayLayout'
+import {
+  ClassicalArchwaySurround,
+  ClassicalCeilingRibs,
+  ClassicalPerimeterCornice,
+  ClassicalWallPanelMolding,
+  createAtticColumnBaseGeometry,
+  createSculptedCorinthianCapitalGeometry,
+} from './shared/ClassicalArchitecturalDetails'
 import { assetCache } from './cache'
 import { assetLoaderPipeline } from '../runtime'
 import { useGraphicsQuality, ZoneGraphicsManager } from '../graphics'
@@ -1314,9 +1322,13 @@ function InstancedStoneColumns({ halfWidth }: { halfWidth: number }) {
 
   const geos = useMemo(() => {
     return {
-      plinth: assetCache.getGeometry('r5-col-plinth', () => new THREE.BoxGeometry(0.42, 0.45, 0.68)),
+      plinth: assetCache.getGeometry('r5-col-attic-plinth', () =>
+        createAtticColumnBaseGeometry(0.46, 0.45, 0.72),
+      ),
       shaft: assetCache.getGeometry('r5-col-shaft', () => new THREE.BoxGeometry(0.32, 4.9, 0.54)),
-      capital: assetCache.getGeometry('r5-col-capital', () => new THREE.BoxGeometry(0.44, 0.25, 0.7)),
+      capital: assetCache.getGeometry('r5-col-corinthian-cap', () =>
+        createSculptedCorinthianCapitalGeometry(0.32, 0.36, 0.54),
+      ),
     }
   }, [])
 
@@ -1327,7 +1339,7 @@ function InstancedStoneColumns({ halfWidth }: { halfWidth: number }) {
       const x = side * (halfWidth - 0.16)
       for (const z of ROOM05_COLUMN_Z_POSITIONS) {
         dummy.rotation.set(0, 0, 0)
-        dummy.position.set(x, 0.225, z)
+        dummy.position.set(x, 0, z)
         dummy.updateMatrix()
         plinthRef.current?.setMatrixAt(idx, dummy.matrix)
 
@@ -1335,7 +1347,7 @@ function InstancedStoneColumns({ halfWidth }: { halfWidth: number }) {
         dummy.updateMatrix()
         shaftRef.current?.setMatrixAt(idx, dummy.matrix)
 
-        dummy.position.set(x, 5.475, z)
+        dummy.position.set(x, 5.35, z)
         dummy.updateMatrix()
         capitalRef.current?.setMatrixAt(idx, dummy.matrix)
         idx++
@@ -1722,6 +1734,23 @@ export function GalleryRoom05({
         )
       })}
       <FrontGateArchSurround zFront={zFront} isMobile={isMobile} />
+      <ClassicalArchwaySurround position={[0, 0, zFront - 0.04]} rotationY={Math.PI} />
+      {[-1, 1].map((side) => (
+        <ClassicalWallPanelMolding
+          key={`r5-front-panel-${side}`}
+          position={[side * 6.8, 3.8, zFront - 0.02]}
+          rotationY={Math.PI}
+          width={2.6}
+          height={1.8}
+        />
+      ))}
+      <ClassicalPerimeterCornice roomWidth={roomW} roomLength={roomL} yTop={roomH - 0.02} />
+      <ClassicalCeilingRibs
+        roomWidth={roomW}
+        roomLength={roomL}
+        yCeiling={roomH}
+        ribZPositions={[-9.0, -4.5, 0, 4.5, 9.0]}
+      />
 
       {/* Pita Relief Batu Tipis di Atas Pita Foto Dinding Kiri (y = 5.4m) & 8 Kolom Batu Instanced */}
       <mesh position={[-(halfW - 0.05), 5.4, 0]} material={mats.reliefStone} geometry={geos.leftUpperRelief} />

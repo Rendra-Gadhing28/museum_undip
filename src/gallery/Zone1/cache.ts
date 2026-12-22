@@ -29,7 +29,7 @@ function resolveKtx2ManifestUrl(
 }
 
 function getLowConstantPbrProps(pbrType: PBRTextureType): { roughness: number; metalness: number } {
-  if (pbrType.includes('brass') || pbrType.includes('gold') || pbrType.includes('bronze')) {
+  if (pbrType.includes('brass') || pbrType.includes('gold') || pbrType.includes('bronze') || pbrType.includes('metal-anodized')) {
     return { roughness: 0.32, metalness: 0.82 }
   }
   if (pbrType.includes('wood') || pbrType.includes('walnut') || pbrType === 'coffee-table') {
@@ -48,7 +48,9 @@ const LOW_PBR_FALLBACK_COLORS: Record<PBRTextureType, string> = {
   'marble-undip': '#d8cdbb',
   'wood-dark': '#4a382b',
   'wood-light': '#6b4f35',
+  'wood-oak-natural': '#d6b892',
   'metal-gold': '#b89438',
+  'metal-anodized-black': '#1d2024',
   'coffee-table': '#5a4231',
   'plaster-white': '#e9e1d3',
   'granite-dark': '#444444',
@@ -85,7 +87,9 @@ export type PBRTextureType =
   | 'marble-undip'
   | 'wood-dark'
   | 'wood-light'
+  | 'wood-oak-natural'
   | 'metal-gold'
+  | 'metal-anodized-black'
   | 'coffee-table'
   | 'plaster-white'
   | 'granite-dark'

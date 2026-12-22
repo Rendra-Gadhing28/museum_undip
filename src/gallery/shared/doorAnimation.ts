@@ -10,8 +10,14 @@ const STATUS_COLOR_GREEN = new THREE.Color('#22c55e')
 const _tempStatusColor = new THREE.Color()
 
 export type DoorOpenDirection = 'inward' | 'outward'
+export type DoorMechanism = 'swing' | 'slide'
+export type DoorMotionState = 'CLOSED' | 'OPENING' | 'OPEN' | 'CLOSING'
 
 export interface DoorAnimationConfig {
+  /** Door opening mechanism: hinged swing or horizontal sliding */
+  mechanism: DoorMechanism
+  /** Maximum horizontal slide distance in meters per leaf when mechanism === 'slide' */
+  slideDistanceMeters: number
   /** Maximum swing angle in radians for each door leaf (default ~88 deg) */
   openAngleRad: number
   /** Swing direction relative to the door front (+Z): inward (-Z) or outward (+Z) */
@@ -27,6 +33,8 @@ export interface DoorAnimationConfig {
 }
 
 export const DEFAULT_DOOR_ANIMATION_CONFIG: DoorAnimationConfig = {
+  mechanism: 'swing',
+  slideDistanceMeters: 1.32,
   openAngleRad: (96 * Math.PI) / 180,
   openDirection: 'inward',
   anticipationDurationSec: 0.24,
@@ -56,6 +64,7 @@ export interface UseDoorAnimationOptions {
   onOpenStart?: () => void
   onOpenComplete?: () => void
   onCloseComplete?: () => void
+  onStateChange?: (state: DoorMotionState) => void
 }
 
 function prefersReducedMotion(): boolean {
@@ -83,6 +92,7 @@ export function useDoorAnimation({
   onOpenStart,
   onOpenComplete,
   onCloseComplete,
+  onStateChange,
 }: UseDoorAnimationOptions) {
   const { gl } = useThree()
   const proxyRef = useRef<DoorAnimationProxy>({
@@ -94,11 +104,13 @@ export function useDoorAnimation({
   })
   const lastAppliedAngleRef = useRef(0)
   const wasOpenRef = useRef(false)
+  const motionStateRef = useRef<DoorMotionState>('CLOSED')
   const callbacksRef = useRef({
     onHandleEngage,
     onOpenStart,
     onOpenComplete,
     onCloseComplete,
+    onStateChange,
   })
 
   useEffect(() => {
@@ -107,8 +119,9 @@ export function useDoorAnimation({
       onOpenStart,
       onOpenComplete,
       onCloseComplete,
+      onStateChange,
     }
-  }, [onHandleEngage, onOpenStart, onOpenComplete, onCloseComplete])
+  }, [onHandleEngage, onOpenStart, onOpenComplete, onCloseComplete, onStateChange])
 
   const mergedConfig: DoorAnimationConfig = {
     ...DEFAULT_DOOR_ANIMATION_CONFIG,
@@ -124,27 +137,36 @@ export function useDoorAnimation({
       return
     }
 
+    const setMotionState = (next: DoorMotionState) => {
+      if (motionStateRef.current === next) return
+      motionStateRef.current = next
+      callbacksRef.current.onStateChange?.(next)
+    }
+
     const ctx = gsap.context(() => {
       gsap.killTweensOf(proxy)
 
       if (isOpen) {
         wasOpenRef.current = true
+        setMotionState('OPENING')
         if (reduced) {
           proxy.handleAngle = 0
           proxy.leftAngle = mergedConfig.openAngleRad
           proxy.rightAngle = mergedConfig.openAngleRad
           proxy.portalGlow = 1
           proxy.progress = 1
+          setMotionState('OPEN')
           callbacksRef.current.onHandleEngage?.()
           callbacksRef.current.onOpenStart?.()
           callbacksRef.current.onOpenComplete?.()
           return
         }
 
+        const remainingRatio = Math.max(0.15, 1 - proxy.progress)
         const tl = gsap.timeline()
         tl.to(proxy, {
           handleAngle: mergedConfig.handleTurnRad,
-          duration: mergedConfig.anticipationDurationSec,
+          duration: mergedConfig.anticipationDurationSec * remainingRatio,
           ease: 'power2.out',
           onStart: () => {
             callbacksRef.current.onHandleEngage?.()
@@ -155,8 +177,8 @@ export function useDoorAnimation({
             {
               leftAngle: mergedConfig.openAngleRad,
               progress: 1,
-              duration: mergedConfig.openDurationSec,
-              ease: 'back.out(0.35)',
+              duration: mergedConfig.openDurationSec * remainingRatio,
+              ease: mergedConfig.mechanism === 'slide' ? 'power2.inOut' : 'back.out(0.35)',
               onStart: () => {
                 callbacksRef.current.onOpenStart?.()
               },
@@ -167,9 +189,10 @@ export function useDoorAnimation({
             proxy,
             {
               rightAngle: mergedConfig.openAngleRad,
-              duration: mergedConfig.openDurationSec,
-              ease: 'back.out(0.35)',
+              duration: mergedConfig.openDurationSec * remainingRatio,
+              ease: mergedConfig.mechanism === 'slide' ? 'power2.inOut' : 'back.out(0.35)',
               onComplete: () => {
+                setMotionState('OPEN')
                 callbacksRef.current.onOpenComplete?.()
               },
             },
@@ -179,7 +202,7 @@ export function useDoorAnimation({
             proxy,
             {
               portalGlow: 1,
-              duration: mergedConfig.openDurationSec * 0.72,
+              duration: mergedConfig.openDurationSec * 0.72 * remainingRatio,
               ease: 'sine.out',
             },
             '<+0.12',
@@ -195,25 +218,29 @@ export function useDoorAnimation({
           )
       } else {
         wasOpenRef.current = false
+        setMotionState('CLOSING')
         if (reduced) {
           proxy.handleAngle = 0
           proxy.leftAngle = 0
           proxy.rightAngle = 0
           proxy.portalGlow = 0
           proxy.progress = 0
+          setMotionState('CLOSED')
           callbacksRef.current.onCloseComplete?.()
           return
         }
 
+        const closeRatio = Math.max(0.15, proxy.progress)
         gsap.to(proxy, {
           leftAngle: 0,
           rightAngle: 0,
           handleAngle: 0,
           portalGlow: 0,
           progress: 0,
-          duration: mergedConfig.closeDurationSec,
+          duration: mergedConfig.closeDurationSec * closeRatio,
           ease: 'power2.inOut',
           onComplete: () => {
+            setMotionState('CLOSED')
             callbacksRef.current.onCloseComplete?.()
           },
         })
@@ -221,7 +248,8 @@ export function useDoorAnimation({
     })
 
     return () => {
-      ctx.revert()
+      // Kill active tweens without reverting proxy angles so closing animates from current open angle
+      ctx.kill()
     }
   }, [
     isOpen,
@@ -237,18 +265,55 @@ export function useDoorAnimation({
     const leftHinge = leftHingeRef.current
     const rightHinge = rightHingeRef.current
 
-    if (leftHinge) {
-      leftHinge.rotation.y = directionSign * proxy.leftAngle
+    const avgAngle = (proxy.leftAngle + proxy.rightAngle) * 0.5
+    if (mergedConfig.mechanism === 'slide') {
+      const slideNorm = mergedConfig.openAngleRad > 0 ? avgAngle / mergedConfig.openAngleRad : 0
+      const leftSlide =
+        mergedConfig.openAngleRad > 0
+          ? (proxy.leftAngle / mergedConfig.openAngleRad) * mergedConfig.slideDistanceMeters
+          : 0
+      const rightSlide =
+        mergedConfig.openAngleRad > 0
+          ? (proxy.rightAngle / mergedConfig.openAngleRad) * mergedConfig.slideDistanceMeters
+          : 0
+
+      if (leftHinge) {
+        leftHinge.position.x = -leftSlide
+        leftHinge.rotation.y = 0
+      }
+      if (rightHinge) {
+        rightHinge.position.x = rightSlide
+        rightHinge.rotation.y = 0
+      }
+      if (leftHandleRef?.current) {
+        leftHandleRef.current.rotation.z = -proxy.handleAngle * 0.15
+      }
+      if (rightHandleRef?.current) {
+        rightHandleRef.current.rotation.z = proxy.handleAngle * 0.15
+      }
+      if (Math.abs(slideNorm - lastAppliedAngleRef.current) > 0.0005) {
+        lastAppliedAngleRef.current = slideNorm
+        ZoneGraphicsManager.requestShadowUpdate(gl)
+      }
+    } else {
+      if (leftHinge) {
+        leftHinge.rotation.y = directionSign * proxy.leftAngle
+      }
+      if (rightHinge) {
+        rightHinge.rotation.y = -directionSign * proxy.rightAngle
+      }
+      if (leftHandleRef?.current) {
+        leftHandleRef.current.rotation.z = -proxy.handleAngle
+      }
+      if (rightHandleRef?.current) {
+        rightHandleRef.current.rotation.z = proxy.handleAngle
+      }
+      if (Math.abs(avgAngle - lastAppliedAngleRef.current) > 0.0005) {
+        lastAppliedAngleRef.current = avgAngle
+        ZoneGraphicsManager.requestShadowUpdate(gl)
+      }
     }
-    if (rightHinge) {
-      rightHinge.rotation.y = -directionSign * proxy.rightAngle
-    }
-    if (leftHandleRef?.current) {
-      leftHandleRef.current.rotation.z = -proxy.handleAngle
-    }
-    if (rightHandleRef?.current) {
-      rightHandleRef.current.rotation.z = proxy.handleAngle
-    }
+
     if (portalGlowMatRef?.current) {
       portalGlowMatRef.current.emissiveIntensity = 1.6 + proxy.portalGlow * 1.15
     }
@@ -262,12 +327,6 @@ export function useDoorAnimation({
       statusLightMatRef.current.color.copy(_tempStatusColor)
       statusLightMatRef.current.emissive.copy(_tempStatusColor)
       statusLightMatRef.current.emissiveIntensity = 1.25 + p * 1.15
-    }
-
-    const avgAngle = (proxy.leftAngle + proxy.rightAngle) * 0.5
-    if (Math.abs(avgAngle - lastAppliedAngleRef.current) > 0.0005) {
-      lastAppliedAngleRef.current = avgAngle
-      ZoneGraphicsManager.requestShadowUpdate(gl)
     }
   })
 

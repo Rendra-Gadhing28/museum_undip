@@ -15,6 +15,11 @@ import {
   type ArchitecturalFrameSpec,
 } from './ArchitecturalDisplayFrame'
 import { CircularOculusCeiling } from './CircularOculusCeiling'
+import {
+  ClassicalArchwaySurround,
+  ClassicalPerimeterCornice,
+  ClassicalWallPanelMolding,
+} from './shared/ClassicalArchitecturalDetails'
 import { CentralCircularExhibition } from './CentralCircularExhibition'
 import { SuspendedRadialPanels } from './SuspendedRadialPanels'
 
@@ -933,6 +938,7 @@ export function GalleryRoom02({
 
       {/* Dinding Depan (Cool Mineral Sage #AEBDB5 + Soft Architectural Grey #D0D2CD + Dark Warm Bronze #66503A) */}
       <mesh position={[0, 0, zFront]} rotation={[0, Math.PI, 0]} material={mats.mineralSageWall} geometry={ceilGeoms.frontWallCutout} receiveShadow />
+      <ClassicalArchwaySurround position={[0, 0, zFront - 0.02]} rotationY={Math.PI} />
       {[-1, 1].map((side) => {
         const halfOpen = ARCHWAY_DIMENSIONS.clearWidth / 2
         const sideW = halfW - halfOpen
@@ -941,12 +947,19 @@ export function GalleryRoom02({
           <group key={`r2-front-trim-${side}`}>
             <mesh position={[sideX, 0.6, zFront - 0.03]} rotation={[0, Math.PI, 0]} material={mats.softGreyWall} geometry={ceilGeoms.wainscotFrontSide} receiveShadow />
             <mesh position={[sideX, 1.22, zFront - 0.06]} rotation={[0, Math.PI, 0]} material={mats.wallDarkBronze} geometry={ceilGeoms.goldTrimFrontSide} />
+            <ClassicalWallPanelMolding
+              position={[side * 5.2, 2.95, zFront - 0.02]}
+              rotationY={Math.PI}
+              width={2.4}
+              height={2.4}
+            />
           </group>
         )
       })}
 
       {/* 3. Sculpted Contemporary Circular Oculus Ceiling (Phase 02.5) */}
       <CircularOculusCeiling roomWidth={roomW} roomLength={roomL} roomHeight={roomH} />
+      <ClassicalPerimeterCornice roomWidth={roomW} roomLength={roomL} yTop={roomH - 0.02} />
 
       {/* 3C. Enam Suspended Radial Panels (Phase 02.7) */}
       <SuspendedRadialPanels />

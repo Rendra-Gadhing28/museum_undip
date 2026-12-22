@@ -48,6 +48,8 @@ const TIER_MAX_SIZE = {
   'subroom-brass-antique': 512,
   'wood-dark': 1024,
   'wood-light': 1024,
+  'wood-oak-natural': 1024,
+  'metal-anodized-black': 1024,
   'plaster-white': 512,
   'granite-dark': 512,
   'metal-gold': 512,

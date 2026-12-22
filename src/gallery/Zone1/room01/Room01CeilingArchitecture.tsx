@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { assetCache } from '../cache'
 import { createCeilingRosetteGeometry } from '../atrium/geometry/ornaments'
+import { ClassicalPerimeterCornice } from '../shared/ClassicalArchitecturalDetails'
 import { getRoom01PBRMaterials } from './room01Materials'
 
 interface Room01CeilingArchitectureProps {
@@ -178,6 +179,14 @@ export function Room01CeilingArchitecture({
           material={mats.ceilingSlot}
         />
       ))}
+
+      {/* 6. Layered Perimeter Cornice along coffered bay opening */}
+      <ClassicalPerimeterCornice
+        roomWidth={roomW - 7.6}
+        roomLength={roomL - 7.2}
+        yTop={-0.60}
+        includeFrontBack={true}
+      />
     </group>
   )
 }

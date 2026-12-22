@@ -59,3 +59,41 @@ canvas {
   will-change: transform, opacity;
   transform: translateZ(0);
 }
+
+/* ============================================================
+   Sembunyikan UI Global (shared/hideUi.ts) — toggle via .gr-ui-hidden di <html>
+   ============================================================ */
+
+.gr-ui-hidden .gr-zone-sidebar-wrap,
+.gr-ui-hidden .gr-audio-toggle-btn,
+.gr-ui-hidden .undip-tts-wrapper,
+.gr-ui-hidden .z3-cinema-dock,
+.gr-ui-hidden .gr-wayfinding-hud,
+.gr-ui-hidden .gr-hints,
+.gr-ui-hidden .r5-topbar,
+.gr-ui-hidden .cinematic-skip-btn,
+.gr-ui-hidden .cinematic-statement-skip {
+  display: none !important;
+}
+
+.gr-ui-reveal-btn {
+  display: none;
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 95;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: rgba(10, 14, 23, 0.88);
+  color: #ffd700;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gr-ui-hidden .gr-ui-reveal-btn {
+  display: inline-flex;
+}

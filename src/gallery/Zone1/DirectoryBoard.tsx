@@ -84,7 +84,7 @@ function createDirectoryTexture(): THREE.CanvasTexture {
   ctx.fillText('MEZZANINE LANTAI 2 & TANGGA KEMBAR', mapX + 412, mapY + 58)
   ctx.fillStyle = '#d4af37'
   ctx.font = '13px sans-serif'
-  ctx.fillText('Akses ke Ruang 05 & Papan Nama Undip', mapX + 412, mapY + 84)
+  ctx.fillText('Akses ke Gallery 05 & Papan Nama Undip', mapX + 412, mapY + 84)
 
   // Central Statue Box
   ctx.fillStyle = '#1c2838'
@@ -122,8 +122,8 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // LEFT WALL DOORS (SISI KIRI - LANTAI 1)
   const leftDoors = [
-    { num: 'PINTU 02', title: 'Patriotisme Diponegoro', sub: 'Amanat Soekarno 1960', y: mapY + 140 },
-    { num: 'PINTU 01', title: 'Undip For All', sub: 'Akta, SK & PP (1956–1961)', y: mapY + 300 },
+    { num: 'GALLERY 02', title: 'Patriotisme Diponegoro', sub: 'Amanat Soekarno 1960', y: mapY + 140 },
+    { num: 'GALLERY 01', title: 'Undip For All', sub: 'Akta, SK & PP (1956–1961)', y: mapY + 300 },
   ]
   leftDoors.forEach((d) => {
     ctx.fillStyle = '#182638'
@@ -144,9 +144,9 @@ function createDirectoryTexture(): THREE.CanvasTexture {
 
   // RIGHT WALL DOORS (SISI KANAN - LANTAI 1 & MEZZANINE)
   const rightDoors = [
-    { num: 'PINTU 05 (Lt. 2)', title: 'Puncak Jaya Wijaya', sub: 'Prestasi Nasional & Dunia', y: mapY + 30 },
-    { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
-    { num: 'PINTU 03', title: 'Dharma Rektor', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
+    { num: 'GALLERY 05 (Lt. 2)', title: 'Puncak Jaya Wijaya', sub: 'Prestasi Nasional & Dunia', y: mapY + 30 },
+    { num: 'GALLERY 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
+    { num: 'GALLERY 03', title: 'Dharma Rektor', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
   ]
   rightDoors.forEach((d) => {
     ctx.fillStyle = '#182638'
@@ -169,14 +169,14 @@ function createDirectoryTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'left'
   ctx.fillStyle = '#d4af37'
   ctx.font = 'bold 26px Georgia, serif'
-  ctx.fillText('Daftar Ruangan Galeri Pameran:', 100, 835)
+  ctx.fillText('Daftar Gallery Pameran:', 100, 835)
 
   const directoryList = [
-    { tag: '01', name: 'Ruang Prakarsa Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Narasi Berdirinya Undip, Akta 1956, SK 1960, PP 1961 & The Founders.' },
-    { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Amanat Presiden Soekarno 1960.' },
-    { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Jejak kepemimpinan para Rektor Undip beserta masa bakti.' },
-    { tag: '04', name: 'Ruang Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
-    { tag: '05', name: 'Ruang Puncak Jaya Wijaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Pencapaian, Muladi Dome, & Prestasi Nasional hingga Internasional.' },
+    { tag: '01', name: 'Gallery Prakarsa Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Narasi Berdirinya Undip, Akta 1956, SK 1960, PP 1961 & The Founders.' },
+    { tag: '02', name: 'Gallery Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Amanat Presiden Soekarno 1960.' },
+    { tag: '03', name: 'Gallery Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Jejak kepemimpinan para Rektor Undip beserta masa bakti.' },
+    { tag: '04', name: 'Gallery Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
+    { tag: '05', name: 'Gallery Puncak Jaya Wijaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Pencapaian, Muladi Dome, & Prestasi Nasional hingga Internasional.' },
   ]
 
   directoryList.forEach((item, idx) => {

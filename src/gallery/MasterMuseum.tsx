@@ -10,6 +10,7 @@ import { museumAudio } from './audio'
 import { GraphicsDebugHUD, GraphicsQualityProvider, useGraphicsQuality } from './graphics'
 import { MuseumCanvas, SceneLifecycleProvider } from './runtime'
 import { isDebugHudEnabled } from './runtime/sentryMonitor'
+import { toggleUiHidden } from './shared/hideUi'
 import {
   SESSION_IDLE_TIMEOUT_MS,
   clearPreloaderSession,
@@ -236,6 +237,20 @@ function MasterMuseumContent() {
       )}
       {/* Kontrol Aksesibilitas Suara (TTS) Global untuk Disabilitas */}
       <AccessibilityTTSBar />
+      {/* Tombol tampilkan-ulang UI (hanya tampil saat semua bilah tersembunyi) */}
+      <button
+        type="button"
+        className="gr-ui-reveal-btn"
+        onClick={() => {
+          museumAudio.unlock()
+          museumAudio.playUiClick()
+          toggleUiHidden()
+        }}
+        aria-label="Tampilkan kembali bilah kontrol"
+      >
+        <span aria-hidden="true">👁</span>
+        <span>Tampilkan UI</span>
+      </button>
       {/* HUD Diagnostik Grafis (Hanya aktif di DEV atau ?hud=1) */}
       {hasEnteredMuseum && isDebugHudEnabled() && <GraphicsDebugHUD />}
       {/* Loading Overlay Transisi Antar-Zona Elegan */}
@@ -384,6 +399,19 @@ function MasterMuseumContent() {
                 >
                   <span aria-hidden="true">{isFullscreen ? '🗗' : '⛶'}</span>
                   <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="gr-zone-fullscreen-btn"
+                  onClick={() => {
+                    museumAudio.unlock()
+                    museumAudio.playUiClick()
+                    toggleUiHidden()
+                  }}
+                  title="Sembunyikan semua bilah kontrol"
+                >
+                  <span aria-hidden="true">👁</span>
+                  <span>Sembunyikan UI</span>
                 </button>
               </div>
             </div>

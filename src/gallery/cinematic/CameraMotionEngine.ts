@@ -137,6 +137,10 @@ export class CameraMotionEngine {
     this.currentPos.set(px, py, pz)
     this.posVel.set(vx, vy, vz)
 
+    if (dims) {
+      clampCameraToRoomBounds(this.currentPos, dims, obstacles, 0.45, 0.55)
+    }
+
     const [lx, lvx] = dampScalar(this.currentLook.x, this.desiredLook.x, this.lookVel.x, smoothTime, dt)
     const [ly, lvy] = dampScalar(this.currentLook.y, this.desiredLook.y, this.lookVel.y, smoothTime, dt)
     const [lz, lvz] = dampScalar(this.currentLook.z, this.desiredLook.z, this.lookVel.z, smoothTime, dt)

@@ -5,7 +5,7 @@ import { BOUNDS, START_POSITION } from './layout'
 import { ZONE1_PORTAL_DOORS, type Zone1RoomId } from './subRooms'
 import { getPersistedMuseumState } from '../shared/sessionTimeout'
 import type { FrameCameraFocusTarget } from '../shared/frameCameraFocus'
-import type { HallBounds } from '../shared/thirdPersonCamera'
+import type { CameraViewMode, HallBounds } from '../shared/thirdPersonCamera'
 import {
   CHAPTERS,
   ROOM_CINEMATIC_SHOTS,
@@ -59,6 +59,7 @@ interface Zone1StoreState {
   roomCinematicStatus: Record<Zone1RoomId, RoomCinematicStatus>
   readyRooms: Partial<Record<Zone1RoomId, boolean>>
   roomDoorTransitionPending: boolean
+  cameraMode: CameraViewMode
 
   setSelectedExhibit: (exhibit: SelectedExhibit | null) => void
   setFocusTarget: (target: FrameCameraFocusTarget | null) => void
@@ -87,6 +88,7 @@ interface Zone1StoreState {
   markRoomReady: (roomId: Zone1RoomId) => void
   clearRoomReady: (roomId: Zone1RoomId) => void
   setRoomDoorTransitionPending: (pending: boolean) => void
+  setCameraMode: (mode: CameraViewMode) => void
 }
 
 export type RoomCinematicStatus =
@@ -157,6 +159,7 @@ export const useZone1Store = create<Zone1StoreState>((set) => ({
   roomCinematicStatus: { ...INITIAL_ROOM_CINEMATIC_STATUS },
   readyRooms: {},
   roomDoorTransitionPending: false,
+  cameraMode: 'first',
 
   setSelectedExhibit: (selectedExhibit) => set({ selectedExhibit }),
   setFocusTarget: (focusTarget) => set({ focusTarget }),
@@ -220,6 +223,7 @@ export const useZone1Store = create<Zone1StoreState>((set) => ({
       return { readyRooms: next }
     }),
   setRoomDoorTransitionPending: (roomDoorTransitionPending) => set({ roomDoorTransitionPending }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
 }))
 
 export type Zone1BoundsType = typeof BOUNDS

@@ -74,6 +74,7 @@ export function WayfindingHUD({
   return (
     <div
       ref={pillRef}
+      className="gr-wayfinding-hud"
       role="status"
       aria-live="polite"
       style={{

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { ThirdPersonControlsProps } from './types'
@@ -18,14 +18,19 @@ import { MobileCenterInteractScanner } from '../shared/MobileCenterInteractScann
 import {
   DEFAULT_CAM_DISTANCE,
   DEFAULT_CAM_PITCH,
+  FIRST_PERSON_MAX_PITCH,
+  FIRST_PERSON_MIN_PITCH,
+  FIRST_PERSON_TRANSITION_THRESHOLD,
   GRAVITY,
   MAX_CAM_DISTANCE,
   MAX_CAM_PITCH,
   MIN_CAM_DISTANCE,
   MIN_CAM_PITCH,
+  computeFirstPersonCameraPose,
   computeThirdPersonCameraPose,
   lerpAngle,
 } from '../shared/thirdPersonCamera'
+import { useZone1Store } from './useZone1Store'
 import { FrameFocusAnimator } from '../shared/frameCameraFocus'
 import { museumAudio } from '../audio'
 import { COLUMN_COLLIDERS } from './atrium/atriumLayout'
@@ -47,9 +52,11 @@ const ZONE1_FURNITURE_OBSTACLES: AABBCollider[] = [
   { minX: 2.8, maxX: 5.2, minZ: -10.4, maxZ: -9.2, maxY: 3.0 },
   // 3. Papan Informasi Direktori Museum (Lantai 1)
   { minX: 3.6, maxX: 5.4, minZ: 8.6, maxZ: 10.4, maxY: 3.0 },
-  // 4. Rak Buku Sayap Kiri & Kanan (Lantai 1, mengikuti HALL.halfWidth)
+  // 4. Rak Buku & Lemari Kaca Display Sayap Kiri & Kanan (Lantai 1, mengikuti HALL.halfWidth)
   { minX: 20.7, maxX: 22.5, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
   { minX: -22.5, maxX: -20.7, minZ: 10.0, maxZ: 13.0, maxY: 3.5 },
+  { minX: 21.45, maxX: 22.15, minZ: 25.95, maxZ: 29.05, maxY: 4.0 },
+  { minX: -22.15, maxX: -21.45, minZ: 25.95, maxZ: 29.05, maxY: 4.0 },
   // 5. Empat Pilar Jembatan Mezzanine (Lantai 1)
   { minX: -11.7, maxX: -10.3, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
   { minX: -4.7, maxX: -3.3, minZ: -14.7, maxZ: -13.3, maxY: 4.8 },
@@ -141,11 +148,19 @@ export function ThirdPersonControls({
 }: ThirdPersonControlsProps) {
   const { camera, gl } = useThree()
   const keys = useRef(new Set<string>())
+  const cameraMode = useZone1Store((s) => s.cameraMode)
+  const setCameraMode = useZone1Store((s) => s.setCameraMode)
+  const cameraModeRef = useRef(cameraMode)
+  cameraModeRef.current = cameraMode
 
   // Camera orbit state
   const camYaw = useRef(0)
-  const camPitch = useRef(DEFAULT_CAM_PITCH)
-  const camDistance = useRef(DEFAULT_CAM_DISTANCE)
+  const camPitch = useRef(cameraMode === 'first' ? 0 : DEFAULT_CAM_PITCH)
+  const camDistance = useRef(cameraMode === 'first' ? 0 : DEFAULT_CAM_DISTANCE)
+  const targetCamDistance = useRef(cameraMode === 'first' ? 0 : DEFAULT_CAM_DISTANCE)
+  const thirdPersonZoomRef = useRef(DEFAULT_CAM_DISTANCE)
+  const [isAvatarClippedHidden, setIsAvatarClippedHidden] = useState(cameraMode === 'first')
+  const isAvatarClippedHiddenRef = useRef(cameraMode === 'first')
 
   // Character state (feet at y = 0 or 4.94 for Mezzanine)
   const initialFloorY = (spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8 ? 4.94 : 0
@@ -170,6 +185,19 @@ export function ThirdPersonControls({
   const lastSavedTimeRef = useRef(0)
   const restCamPosRef = useRef(new THREE.Vector3())
   const restLookAtRef = useRef(new THREE.Vector3())
+  const fpCamPosRef = useRef(new THREE.Vector3())
+  const fpLookAtRef = useRef(new THREE.Vector3())
+  const wasDisabledRef = useRef(disabled)
+  const wasCinematicLockedRef = useRef(cinematicLocked)
+
+  useEffect(() => {
+    if (cameraMode === 'first') {
+      targetCamDistance.current = 0
+    } else {
+      targetCamDistance.current = Math.max(MIN_CAM_DISTANCE, thirdPersonZoomRef.current)
+      camPitch.current = clampThirdPersonPitch(camPitch.current)
+    }
+  }, [cameraMode])
 
   useEffect(() => {
     onFocusArrivedRef.current = onFocusArrived
@@ -216,7 +244,7 @@ export function ThirdPersonControls({
     pos.current = [sx, floorY, sz]
     vy.current = 0
     camYaw.current = spawnYaw + Math.PI
-    camPitch.current = DEFAULT_CAM_PITCH
+    camPitch.current = cameraModeRef.current === 'first' ? 0 : DEFAULT_CAM_PITCH
     charYaw.current = spawnYaw
     onStairsRef.current = false
     floorYRef.current = floorY
@@ -229,23 +257,30 @@ export function ThirdPersonControls({
   }, [spawnPosition, spawnYaw, isSubRoom, subRoomObstacles, externalPosRef])
 
   useEffect(() => {
+    const wasDisabled = wasDisabledRef.current
+    wasDisabledRef.current = disabled
     disabledRef.current = disabled
-    if (!disabled) {
+    if (!disabled && wasDisabled) {
       const floorY = !isSubRoom && ((spawnPosition[1] && spawnPosition[1] > 2.0) || spawnPosition[2] <= -13.8) ? 4.94 : 0
       pos.current = [spawnPosition[0], floorY, spawnPosition[2]]
       vy.current = 0
       camYaw.current = spawnYaw + Math.PI
-      camPitch.current = DEFAULT_CAM_PITCH
+      camPitch.current = 0
       charYaw.current = spawnYaw
+      camDistance.current = 0
+      targetCamDistance.current = 0
+      setCameraMode('first')
       onStairsRef.current = false
       keys.current.clear()
       drag.current = null
       floorYRef.current = floorY
       focusAnimatorRef.current.reset()
     }
-  }, [disabled, spawnPosition, spawnYaw, isSubRoom])
+  }, [disabled, spawnPosition, spawnYaw, isSubRoom, setCameraMode])
 
   useEffect(() => {
+    const wasLocked = wasCinematicLockedRef.current
+    wasCinematicLockedRef.current = cinematicLocked
     cinematicLockedRef.current = cinematicLocked
     if (cinematicLocked) {
       keys.current.clear()
@@ -258,13 +293,30 @@ export function ThirdPersonControls({
           // Ignore restricted pointer lock exit errors
         }
       }
+    } else if (wasLocked && !disabledRef.current) {
+      // Smoothly hand off into First-POV after all room/door cinematics complete
+      camYaw.current = spawnYaw + Math.PI
+      camPitch.current = 0
+      charYaw.current = spawnYaw
+      camDistance.current = 0
+      targetCamDistance.current = 0
+      setCameraMode('first')
+      focusAnimatorRef.current.reset()
     }
-  }, [cinematicLocked])
+  }, [cinematicLocked, spawnYaw, setCameraMode])
 
   // Keyboard Event Listeners
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (disabledRef.current || cinematicLockedRef.current) return
+
+      // Toggle First-POV / Third-Person on 'KeyV'
+      if (event.code === 'KeyV' || event.key.toLowerCase() === 'v') {
+        event.preventDefault()
+        const nextMode = cameraModeRef.current === 'first' ? 'third' : 'first'
+        setCameraMode(nextMode)
+        return
+      }
 
       // Toggle pointer lock on 'KeyN'
       if (event.code === 'KeyN' || event.key.toLowerCase() === 'n') {
@@ -347,10 +399,12 @@ export function ThirdPersonControls({
 
     const onPointerMove = (event: PointerEvent) => {
       if (disabledRef.current || cinematicLockedRef.current) return
+      const clampActivePitch =
+        cameraModeRef.current === 'first' ? clampFirstPersonPitch : clampThirdPersonPitch
       const locked = document.pointerLockElement === element
       if (locked) {
         camYaw.current -= event.movementX * LOOK_SENSITIVITY
-        camPitch.current = clampPitch(camPitch.current + event.movementY * LOOK_SENSITIVITY)
+        camPitch.current = clampActivePitch(camPitch.current + event.movementY * LOOK_SENSITIVITY)
         return
       }
       const active = drag.current
@@ -359,7 +413,7 @@ export function ThirdPersonControls({
       const dy = event.clientY - active.y
       if (Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD) draggedRef.current = true
       camYaw.current -= dx * DRAG_SENSITIVITY
-      camPitch.current = clampPitch(camPitch.current + dy * DRAG_SENSITIVITY)
+      camPitch.current = clampActivePitch(camPitch.current + dy * DRAG_SENSITIVITY)
       active.x = event.clientX
       active.y = event.clientY
     }
@@ -380,14 +434,28 @@ export function ThirdPersonControls({
     const onWheel = (event: WheelEvent) => {
       if (disabledRef.current || cinematicLockedRef.current || panelOpenRef.current || focusAnimatorRef.current.phase !== 'idle') return
       event.preventDefault()
+      if (cameraModeRef.current === 'first') {
+        if (event.deltaY > 0) {
+          thirdPersonZoomRef.current = MIN_CAM_DISTANCE
+          targetCamDistance.current = MIN_CAM_DISTANCE
+          setCameraMode('third')
+        }
+        return
+      }
+
       const baseDist =
         event.deltaY < 0
-          ? Math.min(camDistance.current, lastEffectiveDistRef.current)
-          : camDistance.current
-      camDistance.current = Math.max(
-        MIN_CAM_DISTANCE,
-        Math.min(MAX_CAM_DISTANCE, baseDist + event.deltaY * 0.004),
-      )
+          ? Math.min(targetCamDistance.current, lastEffectiveDistRef.current)
+          : targetCamDistance.current
+      const nextDist = baseDist + event.deltaY * 0.004
+      if (event.deltaY < 0 && nextDist < MIN_CAM_DISTANCE - 0.15) {
+        targetCamDistance.current = 0
+        setCameraMode('first')
+        return
+      }
+      const clamped = Math.max(MIN_CAM_DISTANCE, Math.min(MAX_CAM_DISTANCE, nextDist))
+      thirdPersonZoomRef.current = clamped
+      targetCamDistance.current = clamped
     }
 
     const onContextMenu = (event: MouseEvent) => {
@@ -414,8 +482,10 @@ export function ThirdPersonControls({
   useEffect(() => {
     if (resetSignal === 0) return
     camYaw.current = 0
-    camPitch.current = DEFAULT_CAM_PITCH
-    camDistance.current = DEFAULT_CAM_DISTANCE
+    camPitch.current = 0
+    camDistance.current = 0
+    targetCamDistance.current = 0
+    setCameraMode('first')
     pos.current = [START_POSITION[0], 0, START_POSITION[2]]
     charYaw.current = Math.PI
     vy.current = 0
@@ -706,17 +776,70 @@ export function ThirdPersonControls({
       externalPosRef.current[2] = pos.current[2]
     }
 
-    // Compute default third-person orbit camera pose behind stationary or moving character
-    const restPose = computeThirdPersonCameraPose(
-      pos.current,
-      camYaw.current,
-      camPitch.current,
+    // Smoothly damp camera distance between First-POV (0) and Third-Person
+    camDistance.current = THREE.MathUtils.lerp(
       camDistance.current,
-      bounds,
-      restCamPosRef.current,
-      restLookAtRef.current,
+      targetCamDistance.current,
+      Math.min(1, dt * 10),
     )
-    lastEffectiveDistRef.current = restPose.position.distanceTo(restPose.lookAt)
+
+    const shouldHideAvatar = camDistance.current < 0.65
+    if (shouldHideAvatar !== isAvatarClippedHiddenRef.current) {
+      isAvatarClippedHiddenRef.current = shouldHideAvatar
+      setIsAvatarClippedHidden(shouldHideAvatar)
+    }
+
+    if (shouldHideAvatar) {
+      charYaw.current = lerpAngle(charYaw.current, camYaw.current + Math.PI, Math.min(1, dt * 15))
+    }
+
+    // Compute camera pose (First-POV, smooth blend, or Third-Person orbit)
+    let restPose: { position: THREE.Vector3; lookAt: THREE.Vector3 }
+    if (camDistance.current <= 0.05) {
+      restPose = computeFirstPersonCameraPose(
+        pos.current,
+        camYaw.current,
+        camPitch.current,
+        bounds,
+        restCamPosRef.current,
+        restLookAtRef.current,
+      )
+      lastEffectiveDistRef.current = 0
+    } else if (camDistance.current < FIRST_PERSON_TRANSITION_THRESHOLD) {
+      const fpPose = computeFirstPersonCameraPose(
+        pos.current,
+        camYaw.current,
+        camPitch.current,
+        bounds,
+        fpCamPosRef.current,
+        fpLookAtRef.current,
+      )
+      const tpPose = computeThirdPersonCameraPose(
+        pos.current,
+        camYaw.current,
+        camPitch.current,
+        camDistance.current,
+        bounds,
+        restCamPosRef.current,
+        restLookAtRef.current,
+      )
+      const alpha = (camDistance.current - 0.05) / (FIRST_PERSON_TRANSITION_THRESHOLD - 0.05)
+      restCamPosRef.current.lerpVectors(fpPose.position, tpPose.position, alpha)
+      restLookAtRef.current.lerpVectors(fpPose.lookAt, tpPose.lookAt, alpha)
+      restPose = { position: restCamPosRef.current, lookAt: restLookAtRef.current }
+      lastEffectiveDistRef.current = restPose.position.distanceTo(restPose.lookAt)
+    } else {
+      restPose = computeThirdPersonCameraPose(
+        pos.current,
+        camYaw.current,
+        camPitch.current,
+        camDistance.current,
+        bounds,
+        restCamPosRef.current,
+        restLookAtRef.current,
+      )
+      lastEffectiveDistRef.current = restPose.position.distanceTo(restPose.lookAt)
+    }
 
     // Let FrameFocusAnimator glide the camera if focusing on a bingkai or returning
     if (!focusAnimatorRef.current.step(dt, camera, restPose.position, restPose.lookAt)) {
@@ -766,13 +889,17 @@ export function ThirdPersonControls({
           rotationYRef={charYaw}
           animStateRef={animState}
           avatarId={avatarId}
-          visible={!disabled && (!cinematicLocked || isScriptedAvatarVisible)}
+          visible={!disabled && (!cinematicLocked || isScriptedAvatarVisible) && !isAvatarClippedHidden}
         />
       </Suspense>
     </>
   )
 }
 
-function clampPitch(value: number): number {
+function clampThirdPersonPitch(value: number): number {
   return Math.max(MIN_CAM_PITCH, Math.min(MAX_CAM_PITCH, value))
+}
+
+function clampFirstPersonPitch(value: number): number {
+  return Math.max(FIRST_PERSON_MIN_PITCH, Math.min(FIRST_PERSON_MAX_PITCH, value))
 }

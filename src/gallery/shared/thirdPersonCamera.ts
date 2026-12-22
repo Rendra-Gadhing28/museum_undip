@@ -6,9 +6,15 @@ export const MAX_CAM_DISTANCE = 20
 export const DEFAULT_CAM_PITCH = 0.28
 export const MIN_CAM_PITCH = -0.22
 export const MAX_CAM_PITCH = 1.15
+export const FIRST_PERSON_MIN_PITCH = -1.05
+export const FIRST_PERSON_MAX_PITCH = 0.95
+export const FIRST_PERSON_EYE_OFFSET = 1.65
+export const FIRST_PERSON_TRANSITION_THRESHOLD = 0.7
 export const CAM_PIVOT_HEIGHT = 1.35
 export const JUMP_VELOCITY = 6.8
 export const GRAVITY = 20.0
+
+export type CameraViewMode = 'first' | 'third'
 
 export interface HallBounds {
   minX: number
@@ -71,6 +77,34 @@ export function computeThirdPersonCameraPose(
   const camY = Math.min(bounds.maxY ?? Infinity, Math.max(0.25, py + vDist * t))
 
   outPosition.set(camX, camY, camZ)
+  return { position: outPosition, lookAt: outLookAt }
+}
+
+/**
+ * Computes the First-Person (First-POV) camera pose at avatar eye height,
+ * clamped safely inside hall/room bounds.
+ */
+export function computeFirstPersonCameraPose(
+  charPos: readonly [number, number, number],
+  yaw: number,
+  pitch: number,
+  bounds: HallBounds,
+  outPosition = new THREE.Vector3(),
+  outLookAt = new THREE.Vector3(),
+): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  const pad = 0.25
+  const px = THREE.MathUtils.clamp(charPos[0], bounds.minX - pad, bounds.maxX + pad)
+  const pz = THREE.MathUtils.clamp(charPos[2], bounds.minZ - pad, bounds.maxZ + pad)
+  const py = Math.min(bounds.maxY ?? Infinity, charPos[1] + FIRST_PERSON_EYE_OFFSET)
+
+  outPosition.set(px, py, pz)
+
+  const cosPitch = Math.cos(pitch)
+  const dirX = -Math.sin(yaw) * cosPitch
+  const dirY = -Math.sin(pitch)
+  const dirZ = -Math.cos(yaw) * cosPitch
+
+  outLookAt.set(px + dirX * 10, py + dirY * 10, pz + dirZ * 10)
   return { position: outPosition, lookAt: outLookAt }
 }
 

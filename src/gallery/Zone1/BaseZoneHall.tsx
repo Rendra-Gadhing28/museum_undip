@@ -1,6 +1,7 @@
 import { HALL } from './layout'
 import { PortalDoor } from './PortalDoor'
-import { Bookshelf } from './MuseumFurniture'
+import { GlassDisplayCabinet } from '../shared/GlassDisplayCabinet'
+import { GlassCabinetExhibitionCollection } from '../shared/GlassCabinetExhibitionCollection'
 import { MuseumClock } from './MuseumClock'
 import { DirectoryBoard } from './DirectoryBoard'
 import { AtriumArchitecture } from './atrium/AtriumArchitecture'
@@ -55,8 +56,24 @@ export function BaseZoneHall({
       {/* 16. Fasilitas & Papan Direktori Museum (Jam & Lemari disembunyikan pada mode Low) */}
       {!isLowQuality && (
         <>
-          <Bookshelf position={[halfW - 0.35, 0, 27.5]} rotationY={-Math.PI / 2} />
-          <Bookshelf position={[-halfW + 0.35, 0, 27.5]} rotationY={Math.PI / 2} />
+          <GlassDisplayCabinet
+            name="GlassDisplayCabinetEast"
+            position={[halfW - 0.72, 0, 27.5]}
+            rotationY={-Math.PI / 2}
+            isHovered={hoveredId === 'GlassDisplayCabinetEast'}
+            onHover={onHover}
+          >
+            <GlassCabinetExhibitionCollection />
+          </GlassDisplayCabinet>
+          <GlassDisplayCabinet
+            name="GlassDisplayCabinetWest"
+            position={[-halfW + 0.72, 0, 27.5]}
+            rotationY={Math.PI / 2}
+            isHovered={hoveredId === 'GlassDisplayCabinetWest'}
+            onHover={onHover}
+          >
+            <GlassCabinetExhibitionCollection />
+          </GlassDisplayCabinet>
           <MuseumClock position={[-4.2, 0, HALL.zFront - 0.35]} rotationY={Math.PI} scale={2.4} />
         </>
       )}

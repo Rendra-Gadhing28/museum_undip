@@ -59,6 +59,11 @@ export default defineConfig({
               priority: 35,
             },
             {
+              name: 'vendor-sentry',
+              test: /node_modules[\\/]@sentry[\\/]/,
+              priority: 30,
+            },
+            {
               name: 'vendor-react',
               test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
               priority: 10,
